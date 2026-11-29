@@ -6,7 +6,7 @@ export const G = { flags:{}, colliders:[], platforms:[], ramps:[], inter:[], npc
 
 // ---------- renderer / scene ----------
 const canvas = $('c');
-const R = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+const R = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' }); G.R = R;
 R.setPixelRatio(Math.min(devicePixelRatio, 1)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
 const scene = new THREE.Scene(); G.scene = scene; G.R = R; G.skyU = null;
@@ -398,7 +398,7 @@ addEventListener('mousemove', e => { PAD.on = false; if(document.pointerLockElem
 const PAD = G.pad = { f:0, s:0, run:false, gas:0, steer:0, brake:false, on:false }, padPrev = [], padNav = { t:0 };
 const padKey = code => { for(const type of ['keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles:true })); };
 const PADMAP = { 0:'Space', 1:'KeyB', 2:'KeyE', 3:'KeyV', 8:'KeyM', 9:'Escape', 12:'ArrowUp', 13:'ArrowDown', 14:'ArrowLeft', 15:'ArrowRight' };
-function pollPad(dt){ const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => g && g.connected && g.buttons.length >= 10); if(!gp){ PAD.f = PAD.s = PAD.gas = PAD.steer = 0; PAD.run = PAD.brake = false; return; }
+function pollPad(dt){ const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => g && g.connected && g.buttons.length >= 10); if(!gp && G.vr && G.xrPad){ G.xrPad(dt); return; } if(!gp){ PAD.f = PAD.s = PAD.gas = PAD.steer = 0; PAD.run = PAD.brake = false; return; }
   const dz = v => Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82, ax = gp.axes, lx = dz(ax[0] || 0), ly = dz(ax[1] || 0), rx = dz(ax[2] || 0), ry = dz(ax[3] || 0), b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), bv = i => gp.buttons[i] ? gp.buttons[i].value : 0;
   if(lx || ly || rx || ry || gp.buttons.some(x => x.pressed)) PAD.on = true;
   PAD.f = -ly; PAD.s = lx; PAD.run = b(7) || b(10) || b(5); PAD.gas = bv(7) - bv(6); PAD.steer = -lx; PAD.brake = b(0);
@@ -545,15 +545,15 @@ function nearestInter(){ let best = null, bd = 1e9;
 
 // ---------- main loop ----------
 let last = performance.now();
-function frame(now){ requestAnimationFrame(frame); step(now); }
+function frame(now){ step(now); }
 function step(now){ const dt = Math.min(.05, (now - last) / 1000); last = now; pollPad(dt); if(G.paused){ R.render(scene, cam); return; }
   G.t += dt; updatePlayer(dt); for(const n of G.npcs.slice()) n.update(dt); for(const t of G.ticks.slice()) t(dt);
   (G.markers || []).forEach(m => { m.userData.ar.position.y = 3 + Math.sin(G.t * 3) * .25; m.userData.ar.rotation.y += dt * 2; });
-  updateCam(dt);
+  updateCam(dt); G.xrSync && G.xrSync();
   const fx = G.camOverride ? cam.position : P.p, sx = Math.round(fx.x / 4) * 4, sz = Math.round(fx.z / 4) * 4; sun.position.set(sx + G.sunDir.x * 120, G.sunDir.y * 120, sz + G.sunDir.z * 120); sun.target.position.set(sx, 0, sz);
   G.frameN = (G.frameN || 0) + 1; if(G.detail && G.frameN % 6 === 0){ const cx = cam.position.x, cz = cam.position.z, D = G.detailDist || 95; for(const d of G.detail){ const dx = d.x - cx, dz = d.z - cz, lim = D + d.r * 8; d.m.visible = dx * dx + dz * dz < lim * lim; } } if((G.frameN % 3 === 0 && !G.indoors) || G.shadowNow){ sun.shadow.needsUpdate = true; G.shadowNow = false; }
   sky.position.copy(cam.position); skyU.time.value = G.t; hud(); R.render(scene, cam); }
-requestAnimationFrame(frame);
+R.setAnimationLoop(frame);   // also drives WebXR (VR) frames
 G.advance = sec => { for(let i = 0; i < sec * 20; i++){ last = performance.now() - 50; step(performance.now()); } }; // debug/testing aid
 setInterval(() => { const n = performance.now(); if(n - last > 160) step(n); }, 40); // keeps running when rAF is throttled
 

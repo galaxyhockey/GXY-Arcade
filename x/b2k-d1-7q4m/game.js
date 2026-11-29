@@ -4,6 +4,7 @@ import { initTraffic } from './traffic.js';
 import './world.js';
 import './audio.js';
 import './radio.js';
+import './vr.js';
 import * as LIFE from './life.js';
 import { initUI } from './ui.js';
 import { initPlanner } from './planner.js';
