@@ -8,7 +8,7 @@ const { THREE, G, P } = E;
 const R = G.R, cam = G.cam, $ = id => document.getElementById(id);
 if(R && navigator.xr){
   R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor'); R.xr.setFramebufferScaleFactor(.85);
-  const btn = VRButton.createButton(R); btn.style.zIndex = 60; btn.id = 'vrbtn'; document.body.appendChild(btn);
+  const btn = VRButton.createButton(R); btn.style.zIndex = 60; btn.id = 'vrbtn'; document.body.appendChild(btn); navigator.xr.isSessionSupported('immersive-vr').then(ok => { if(!ok) btn.style.display = 'none'; }, () => btn.style.display = 'none');
   const rig = new THREE.Group(); G.scene.add(rig); G.vrRig = rig;
   // floating text panel, head-locked a metre and a half ahead, slightly below eye level
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 600; const cx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;

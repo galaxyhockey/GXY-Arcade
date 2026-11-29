@@ -1,0 +1,14 @@
+{
+  "name": "Back in the 2000s VR (Alpha)",
+  "short_name": "B2K VR",
+  "start_url": "./?nointro&vr=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#141830",
+  "theme_color": "#141830",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
