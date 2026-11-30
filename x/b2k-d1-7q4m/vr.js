@@ -39,6 +39,8 @@ if(R && navigator.xr){
   const wrap = (t, x, y, w, lh, max = 6) => { const words = t.split(/\s+/); let line = '', n = 0; for(const wd of words){ const tryL = line ? line + ' ' + wd : wd; if(cx.measureText(tryL).width > w && line){ cx.fillText(line, x, y + n * lh); line = wd; if(++n >= max) return n; } else line = tryL; } if(line) cx.fillText(line, x, y + n * lh); return n + 1; };
   const vrTick = dt => { if(!R.xr.isPresenting) return; if((drawT -= dt) > 0) return; drawT = .1;
     const dlg = $('dlg'), ch = $('choices'), pr = $('prompt'), card = $('card'), toastEl = document.querySelector('#toast,.toast'), parts = [];
+    const mid = ['slots', 'settings', 'about', 'help', 'pause', 'title'].find(id => { const e = $(id); return e && e.style.display !== 'none' && getComputedStyle(e).display !== 'none' && (id !== 'title' || document.body.classList.contains('inmenu')); });
+    if(mid){ const bs = [...$(mid).querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent); if(bs.length) parts.push(['ch', bs.map(b => (b === document.activeElement ? '▶ ' : '   ') + b.textContent.trim()).join('\n')]); }
     if(vis(card)) parts.push(['card', card.innerText]); if(vis(dlg)) parts.push(['dlg', (dlg.querySelector('.who')?.textContent || '') + '|' + (dlg.querySelector('.txt')?.textContent || '')]);
     if(vis(ch)) parts.push(['ch', [...ch.children].map(c => (c.classList.contains('on') ? '▶ ' : '   ') + c.textContent).join('\n')]); if(vis(pr)) parts.push(['pr', pr.textContent]); if(vis(toastEl)) parts.push(['to', toastEl.innerText]);
     const txt = JSON.stringify(parts); if(txt === lastTxt) return; lastTxt = txt; panel.visible = parts.length > 0; if(!parts.length) return;
@@ -50,4 +52,8 @@ if(R && navigator.xr){
       if(k === 'pr'){ cx.fillStyle = '#7ee0ff'; cx.font = 'bold 34px Arial'; cx.fillText('A — ' + v.replace(/^[EX]/, '').trim(), 40, Math.max(y, 540)); }
       if(k === 'to'){ cx.fillStyle = '#c8e8c8'; cx.font = '28px Arial'; y += 34 * wrap(v.replace(/\n/g, ' '), 40, y, 940, 34, 3); } }
     tex.needsUpdate = true; }; vrTick.amb = true; G.ticks.push(vrTick);
+  // Quest app (?vr=1): go straight into VR; if the headset wants a tap first, the first tap/trigger does it
+  if(new URLSearchParams(location.search).has('vr')){ let busy = false; E.setQuality('LOW'); R.shadowMap.enabled = false;
+    const go = () => { if(busy || R.xr.isPresenting) return; busy = true; navigator.xr.requestSession('immersive-vr', { optionalFeatures:['local-floor', 'bounded-floor', 'hand-tracking'] }).then(s => R.xr.setSession(s)).catch(() => {}).finally(() => { busy = false; }); };
+    go(); for(const ev of ['click', 'pointerdown', 'keydown', 'touchend']) addEventListener(ev, go, true); }
 }
