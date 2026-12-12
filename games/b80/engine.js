@@ -23,7 +23,7 @@ function defMap(id, o){ M[id] = Object.assign({ blds:[], warps:{}, signs:{}, wal
 const inside = (m, x, y) => { const g = M[m].g; if(g[y][x] !== 'D') return [x, y, 'down']; return y === g.length - 1 || (g[y + 1] && SOLID.has(g[y + 1][x])) ? [x, y - 1, 'up'] : [x, y + 1, 'down']; };
 const link = (a, ax, ay, b, bx, by) => { M[a].warps[ax + ',' + ay] = [b, ...inside(b, bx, by)]; M[b].warps[bx + ',' + by] = [a, ...inside(a, ax, ay)]; };
 const SOLID = new Set('TYBfmGx#COKbuedSMQJVPwclAZFNUEnvXhR!'.split(''));
-SOLID.delete('h'); SOLID.delete('R'); SOLID.add('D'); SOLID.add('^'); SOLID.add('%');
+SOLID.delete('h'); SOLID.delete('R'); SOLID.add('D'); SOLID.add('^'); SOLID.add('%'); SOLID.add('&');
 
 // ---------- tiles (original pixel art) ----------
 function tile(ch, x, y, m){ const X = x * TS, Y = y * TS, n = (x * 7 + y * 13) % 5;
@@ -37,7 +37,7 @@ function tile(ch, x, y, m){ const X = x * TS, Y = y * TS, n = (x * 7 + y * 13) %
     case '=': R(X, Y, 16, 16, '#55565c'); if(m.dashY === y && x % 2) R(X + 2, Y + 15, 10, 2, '#e6c84a'); break;
     case '|': R(X, Y, 16, 16, '#55565c'); if(m.dashX === x && y % 2) R(X + 15, Y + 3, 2, 10, '#e6c84a'); break;
     case '-': R(X, Y, 16, 16, '#bdb6a6'); R(X, Y + 15, 16, 1, '#a39c8c'); R(X + 15, Y, 1, 16, '#a39c8c'); break;
-    case 'p': R(X, Y, 16, 16, '#c7c0ae'); R(X + 3, Y + 6, 4, 1, '#b3ab98'); break;
+    case '&': case 'p': R(X, Y, 16, 16, '#c7c0ae'); R(X + 3, Y + 6, 4, 1, '#b3ab98'); break;
     case 'L': R(X, Y, 16, 16, '#4a4b50'); if(y % 3 === 0) R(X + 1, Y, 1, 16, '#ddd'); break;
     case 'z': R(X, Y, 16, 16, '#ecd9a0'); R(X + n * 2 + 2, Y + n + 4, 1, 1, '#d8c080'); break;
     case 'W': R(X, Y, 16, 16, '#3a8ad8'); R(X + (n * 3 + (Date.now() / 300 | 0)) % 12, Y + 5 + n, 4, 1, '#8ac8f8'); break;
@@ -162,7 +162,7 @@ const mission = () => MISSIONS[st.mission], stepDef = () => mission() && mission
 function inherited(key, sub){ const m = mission(); if(!m) return; for(let i = Math.min(st.step, m.steps.length - 1); i >= 0; i--){ const s = m.steps[i][key]; if(s !== undefined && (sub === undefined || s[sub] !== undefined)) return sub === undefined ? s : s[sub]; } return sub === undefined ? m[key] : m[key] && m[key][sub]; }
 function castFor(map){ const list = inherited('npcs', map) || []; return list.map(([id, x, y, dir, o]) => ent(id, x, y, dir, o)); }
 function refreshCast(){ npcs = castFor(cur); st.time = inherited('time') || 'day'; }
-function setupMap(name, x, y, dir){ cur = name; pl = ent('jacob', x, y, dir); if(st.flags.look) Object.assign(pl.look, st.flags.look); if(!M[name].out) onBike = false; pl.look.bike = onBike; refreshCast(); banner = { text:M[name].name, t:2 }; }
+function setupMap(name, x, y, dir){ cur = name; if(M[name].onEnter) M[name].onEnter(); pl = ent('jacob', x, y, dir); if(st.flags.look) Object.assign(pl.look, st.flags.look); if(!M[name].out) onBike = false; pl.look.bike = onBike; refreshCast(); banner = { text:M[name].name, t:2 }; }
 function warpTo(w){ if(fadeTo) return; fadeTo = w; fade = .001; }
 function go(map, x, y, dir = 'down'){ return new Promise(r => { warpTo([map, x, y, dir, null, r]); }); }
 

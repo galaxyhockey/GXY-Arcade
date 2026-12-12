@@ -20,7 +20,8 @@ const GO = s => 'GAME-ORIGINAL: ' + s;
   fill(g, 21, 26, 7, 7, 'k'); g[32][24] = '+'; g[29][27] = '+'; g[26][24] = '+'; g[29][21] = '+'; fill(g, 22, 34, 5, 1, 'f'); fill(g, 30, 29, 1, 4, 'n');
   fill(g, 34, 24, 11, 5, 'L'); g[26][37] = 'R'; g[25][41] = 'R'; fill(g, 34, 30, 11, 4, 'L'); g[31][36] = 'v'; g[31][39] = 'v'; g[32][42] = 'v'; fill(g, 7, 23, 1, 1, 'p'); fill(g, 38, 23, 1, 1, 'p');
   [[2, 31], [13, 32], [17, 28], [31, 25], [46, 30], [2, 25]].forEach(([x, y]) => g[y][x] = 'T');
-  m.props = [{ draw(){ const X = 3 * TS, Y = 24 * TS; R(X, Y - 6, 9 * TS, 5, '#8a3a2a'); R(X, Y - 2, 9 * TS, 2, '#6a2a1a'); [0, 8.6].forEach(i => { R(X + i * TS, Y, 2, 5 * TS, '#6a4a2a'); }); } }];
+  m.onEnter = () => fill(g, 17, 10, 3, 1, st.flags.truck ? '&' : 'p');
+  m.props = [{ draw(){ if(st.flags.truck) vehicle(17 * TS, 10 * TS - 3, { col:'#5a5e68', bed:true, len:48 }); } }, { draw(){ const X = 3 * TS, Y = 24 * TS; R(X, Y - 6, 9 * TS, 5, '#8a3a2a'); R(X, Y - 2, 9 * TS, 2, '#6a2a1a'); [0, 8.6].forEach(i => { R(X + i * TS, Y, 2, 5 * TS, '#6a4a2a'); }); } }];
   m.signs = { '19,7':GO('The front door. Everybody uses the back.'), '17,9':GO('Our mailbox.'), '25,9':GO("Dad's grill."), '18,13':GO('The garage.'), '7,7':GO("The neighbors' house."), '7,15':GO("The neighbors' house."), '24,17':GO("The neighbors' house."), '33,7':GO("The neighbors' house."), '34,15':GO("The neighbors' house."),
     '11,25':GO('The food table.'), '15,24':GO('The swings.'), '37,26':GO('A bike ramp.'), '41,25':GO('A bike ramp.') };
 }
@@ -30,8 +31,8 @@ const GO = s => 'GAME-ORIGINAL: ' + s;
   defMap('house', { g, name:'HOME', carpet:'#8a7a5a', floor:'o', signs:{ '2,2':GO('The oven.'), '5,2':GO('The kitchen sink.'), '8,2':GO('A houseplant.'), '10,2':GO('The TV.') } }); }
 { const g = room(10, 8, 'q'); put(g, [['w', 4, 1], ['c', 3, 1], ['l', 5, 1], ['S', 1, 2], ['S', 8, 2], ['e', 7, 4, 1, 2], ['d', 3, 2], ['h', 1, 6], ['F', 6, 1]]);
   defMap('room', { g, name:"JACOB'S ROOM", wall:'#8fb0d8', signs:{ '3,1':'A St Louis Cardinals banner.', '5,1':'A St Louis Blues banner.', '4,1':GO('My bedroom window.'), '1,2':GO('An alcove with baseball equipment and shelving.'), '8,2':GO('An alcove with baseball equipment and shelving.'), '3,2':GO('My dresser.'), '6,1':GO('My Cardinals poster of Ozzie Smith.') } }); }
-{ const g = room(12, 9, 'y'); put(g, [['A', 3, 2, 4], ['b', 5, 5, 2], ['u', 8, 6, 3], ['V', 9, 2], ['H', 10, 3], ['J', 1, 7], ['S', 1, 3]]);
-  defMap('basement', { g, name:'BASEMENT', carpet:'#6a5a4a', wall:'#c8b898', signs:{ '3,2':GO('The bar.'), '9,2':GO('The basement TV.'), '1,7':GO('The stereo system and the record shelf.'), '1,3':GO('My hockey stick rack and the metal hockey net.') } }); }
+{ const g = room(12, 9, 'y'); put(g, [['A', 2, 3, 4], ['d', 10, 7], ['b', 4, 6, 2], ['u', 8, 6, 3], ['V', 9, 2], ['H', 10, 3], ['J', 1, 7], ['S', 1, 3]]);
+  defMap('basement', { g, name:'BASEMENT', carpet:'#6a5a4a', wall:'#c8b898', signs:{ '10,7':GO('The storage room.'), '2,3':GO('The bar.'), '9,2':GO('The basement TV.'), '1,7':GO('The stereo system and the record shelf.'), '1,3':GO('My hockey stick rack and the metal hockey net.') } }); }
 M.house.warps['12,3'] = ['room', 2, 5, 'right']; M.room.warps['1,6'] = ['house', 12, 4, 'down'];
 M.house.warps['12,8'] = ['basement', 9, 3, 'left']; M.basement.warps['10,3'] = ['house', 11, 8, 'left'];
 link('belle', 22, 7, 'house', 3, 9); link('belle', 19, 7, 'house', 10, 9); delete M.belle.signs['19,7'];
@@ -65,7 +66,7 @@ link('fairview', 16, 8, 'target', 8, 11, 'down', 'up'); link('fairview', 17, 8, 
 // ===== Swansea: Matt's street =====
 { const m = defMap('swansea', { g:outdoor(30, 18), name:'SWANSEA', out:true, dashY:11 }), g = m.g;
   fill(g, 0, 10, 30, 1, '-'); fill(g, 0, 11, 30, 2, '='); fill(g, 0, 13, 30, 1, '-');
-  bld(m, 11, 3, 7, 5, { wall:'#d8d0b0', roof:'#3a4a5a', doors:[3] }); bld(m, 3, 3, 6, 5, { wall:'#c8b8a0', roof:'#6a3a2a', doors:[] }); bld(m, 21, 3, 6, 5, { wall:'#b0c0d0', roof:'#4a3a3a', doors:[] });
+  bld(m, 11, 3, 7, 5, { wall:'#23305e', roof:'#e8e8f0', doors:[3] }); bld(m, 3, 3, 6, 5, { wall:'#c8b8a0', roof:'#6a3a2a', doors:[] }); bld(m, 21, 3, 6, 5, { wall:'#b0c0d0', roof:'#4a3a3a', doors:[] });
   fill(g, 14, 8, 1, 2, 'p'); fill(g, 13, 8, 1, 2, 'p'); [[2, 15], [10, 16], [24, 15], [28, 8]].forEach(([x, y]) => g[y][x] = 'T'); }
 { const g = room(12, 9, 'y', 5); put(g, [['V', 6, 2], ['u', 5, 5, 3], ['C', 1, 2, 3], ['P', 10, 2]]); defMap('matthouse', { g, name:"MATT'S HOUSE", carpet:'#6a7a8a', wall:'#d8c8a8' }); }
 link('swansea', 14, 7, 'matthouse', 5, 8, 'down', 'up');
