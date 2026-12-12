@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 760" width="540" height="760" shape-rendering="crispEdges">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1040"/><stop offset=".55" stop-color="#7a2a6a"/><stop offset="1" stop-color="#ff8a3a"/></linearGradient></defs>
+<rect width="540" height="760" fill="url(#sky)"/>
+<g fill="#ffd23f"><rect x="330" y="380" width="140" height="20"/><rect x="320" y="410" width="160" height="16"/><rect x="330" y="436" width="140" height="12"/><rect x="345" y="458" width="110" height="8"/></g>
+<g stroke="#ff5fa2" stroke-width="3" opacity=".7"><path d="M0 560 L540 560 M0 590 L540 590 M0 630 L540 630 M0 680 L540 680 M0 740 L540 740 M270 540 L0 760 M270 540 L90 760 M270 540 L180 760 M270 540 L270 760 M270 540 L360 760 M270 540 L450 760 M270 540 L540 760"/></g>
+<rect x="0" y="530" width="540" height="12" fill="#0b0820"/>
+<g transform="translate(150 470)"><rect x="0" y="0" width="16" height="16" fill="#5a3a1a"/><rect x="0" y="16" width="16" height="16" fill="#f0c8a0"/><rect x="-4" y="32" width="24" height="24" fill="#c8102e"/><rect x="0" y="56" width="16" height="20" fill="#eee"/><rect x="20" y="20" width="6" height="40" fill="#c8a060"/></g>
+<text x="270" y="130" font-family="Courier New, monospace" font-weight="bold" font-size="64" fill="#fff" text-anchor="middle">BACK IN</text>
+<text x="270" y="210" font-family="Courier New, monospace" font-weight="bold" font-size="64" fill="#ff5fa2" text-anchor="middle">THE 80s</text>
+<text x="270" y="255" font-family="Courier New, monospace" font-weight="bold" font-size="26" fill="#ffd23f" text-anchor="middle">SUMMER 1984</text>
+<text x="270" y="300" font-family="Courier New, monospace" font-size="18" fill="#fff" text-anchor="middle" opacity=".8">EXPERIMENTAL</text>
+</svg>

@@ -23,7 +23,7 @@ function defMap(id, o){ M[id] = Object.assign({ blds:[], warps:{}, signs:{}, wal
 const inside = (m, x, y) => { const g = M[m].g; if(g[y][x] !== 'D') return [x, y, 'down']; return y === g.length - 1 || (g[y + 1] && SOLID.has(g[y + 1][x])) ? [x, y - 1, 'up'] : [x, y + 1, 'down']; };
 const link = (a, ax, ay, b, bx, by) => { M[a].warps[ax + ',' + ay] = [b, ...inside(b, bx, by)]; M[b].warps[bx + ',' + by] = [a, ...inside(a, ax, ay)]; };
 const SOLID = new Set('TYBfmGx#COKbuedSMQJVPwclAZFNUEnvXhR!'.split(''));
-SOLID.delete('h'); SOLID.delete('R'); SOLID.add('D'); SOLID.add('^'); SOLID.add('%'); SOLID.add('&');
+SOLID.delete('h'); SOLID.delete('R'); SOLID.add('D'); SOLID.add('^'); SOLID.add('%'); SOLID.add('&'); SOLID.add('$');
 
 // ---------- tiles (original pixel art) ----------
 function tile(ch, x, y, m){ const X = x * TS, Y = y * TS, n = (x * 7 + y * 13) % 5;
@@ -51,6 +51,7 @@ function tile(ch, x, y, m){ const X = x * TS, Y = y * TS, n = (x * 7 + y * 13) %
     case 'f': grass(); R(X + 2, Y, 2, 16, m.fence || '#e9e2d0'); R(X + 12, Y, 2, 16, m.fence || '#e9e2d0'); R(X, Y + 4, 16, 2, m.fence || '#d8d0bc'); R(X, Y + 11, 16, 2, m.fence || '#d8d0bc'); break;
     case 'G': R(X, Y, 16, 16, '#c7c0ae'); R(X + 3, Y + 4, 10, 8, '#222'); R(X + 4, Y + 5, 8, 2, '#c44'); R(X + 5, Y + 12, 1, 4, '#333'); R(X + 10, Y + 12, 1, 4, '#333'); break;
     case 'x': grass(); break;
+    case '$': grass(); R(X + 7, Y + 4, 2, 12, '#777'); R(X + 1, Y + 1, 14, 5, '#1e6a3a'); R(X + 2, Y + 2, 12, 3, '#2a8a4a'); R(X + 3, Y + 3, 10, 1, '#fff'); break;
     case 'm': grass(); R(X + 7, Y + 7, 2, 9, '#4a3a2a'); R(X + 4, Y + 3, 8, 5, '#2c4b8a'); break;
     case 'n': R(X, Y, 16, 16, '#7a7a80'); for(let i = 0; i < 16; i += 4) R(X, Y + i, 16, 2, '#b8b8c0'); break;
     case 'v': R(X, Y, 16, 16, '#4a4b50'); R(X + 1, Y + 2, 14, 12, ['#8a2a2a', '#2a4a8a', '#d8d0b8', '#3a6a3a'][n % 4]); R(X + 3, Y + 4, 10, 3, '#9ab'); break;
@@ -161,7 +162,7 @@ const mission = () => MISSIONS[st.mission], stepDef = () => mission() && mission
 // Persisting step state: npcs per map and time of day come from the latest step (or the mission) that sets them.
 function inherited(key, sub){ const m = mission(); if(!m) return; for(let i = Math.min(st.step, m.steps.length - 1); i >= 0; i--){ const s = m.steps[i][key]; if(s !== undefined && (sub === undefined || s[sub] !== undefined)) return sub === undefined ? s : s[sub]; } return sub === undefined ? m[key] : m[key] && m[key][sub]; }
 function castFor(map){ const list = inherited('npcs', map) || []; return list.map(([id, x, y, dir, o]) => ent(id, x, y, dir, o)); }
-function refreshCast(){ npcs = castFor(cur); st.time = inherited('time') || 'day'; }
+function refreshCast(){ npcs = castFor(cur); st.time = st.flags.time || inherited('time') || 'day'; }
 function setupMap(name, x, y, dir){ cur = name; if(M[name].onEnter) M[name].onEnter(); pl = ent('jacob', x, y, dir); if(st.flags.look) Object.assign(pl.look, st.flags.look); if(!M[name].out) onBike = false; pl.look.bike = onBike; refreshCast(); banner = { text:M[name].name, t:2 }; }
 function warpTo(w){ if(fadeTo) return; fadeTo = w; fade = .001; }
 function go(map, x, y, dir = 'down'){ return new Promise(r => { warpTo([map, x, y, dir, null, r]); }); }
@@ -180,18 +181,18 @@ async function walk(id, path){ const e = id === 'jacob' ? pl : npc(id); if(!e) r
 const face = (id, dir) => { const e = id === 'jacob' ? pl : npc(id); if(e) e.dir = dir; };
 function showCard(a, b, s = 3){ card = { a, b, t:s }; return wait(s + .1); }
 function toast(text, s = 2.4){ banner = { text, t:s }; }
-function setTime(tm){ st.time = tm; }
+function setTime(tm){ st.time = st.flags.time = tm; }
 function setLook(o){ st.flags.look = Object.assign(st.flags.look || {}, o); Object.assign(pl.look, o); }
 function autosave(){ save(); toast('AUTOSAVED', 1.2); }
 
 // ---------- minigames / scenes ----------
 // Batting: press A as the pitch crosses the plate. Book results are shown after; grades never change the story.
-function bat(o = {}){ return new Promise(res => { if(window.__auto) return res(['HIT']); const n = o.pitches || 5, out = []; let i = 0, ball = null, msg = 'PRESS A TO SWING', mt = 0, swing = 0, delay = 1.2;
+function bat(o = {}){ return new Promise(res => { if(window.__auto) return res(o.force || ['HIT']); const n = o.pitches || 5, out = []; let i = 0, ball = null, msg = 'PRESS A TO SWING', mt = 0, swing = 0, delay = 1.2;
   scene = { kind:'bat', update(dt){ if(mt > 0) mt -= dt; if(swing > 0) swing -= dt;
       if(!ball){ if((delay -= dt) <= 0){ if(i >= n){ scene = null; return res(out); } ball = { y:0, v:110 + Math.random() * 50 + (o.hard || 0) * 25, curve:(Math.random() - .5) * (o.hard ? 30 : 10), x:0 }; } return; }
       ball.y += ball.v * dt; ball.x = Math.sin(ball.y / 40) * ball.curve * .1;
-      if(ball.y > 150){ out.push('MISS'); msg = 'STRIKE!'; mt = 1; ball = null; i++; delay = 1.1; } },
-    press(k){ if(k !== 'a' || !ball || swing > 0) return; swing = .25; const err = Math.abs(ball.y - 118) / ball.v; let r = err < .03 ? 'HOME RUN' : err < .07 ? 'HIT' : err < .12 ? 'FOUL' : 'MISS';
+      if(ball.y > 150){ out.push(o.force && o.force[i] === 'HOME RUN' ? 'MISS' : (o.force && o.force[i]) || 'MISS'); msg = 'STRIKE!'; mt = 1; ball = null; i++; delay = 1.1; } },
+    press(k){ if(k !== 'a' || !ball || swing > 0) return; swing = .25; const err = Math.abs(ball.y - 118) / ball.v; let r = err < .03 ? 'HOME RUN' : err < .07 ? 'HIT' : err < .12 ? 'FOUL' : 'MISS'; if(o.force && o.force[i]) r = o.force[i];
       out.push(r); msg = r === 'MISS' ? 'SWING AND A MISS' : r + '!'; mt = 1; ball = null; i++; delay = 1.1; },
     draw(){ R(0, 0, 240, 160, '#3f8a3a'); R(70, 0, 100, 160, '#c8925a'); R(104, 20, 32, 12, '#b07a48'); R(112, 124, 16, 8, '#fff');
       person(112, 22, 'down', 0, LOOK[o.pitcher || 'teamB']); person(96, 116, 'right', swing > 0 ? 1 : 0, Object.assign({}, pl.look, { bike:false }));
@@ -270,7 +271,7 @@ async function advance(){ const m = mission(); st.step++;
     if(!nm){ obj('Free roam. More chapters are coming in the next draft.'); save(); return; }
     busy = true; await showCard('END OF ' + m.id, 'NEXT: ' + nm.id + '  ' + nm.title.toUpperCase(), 2.4); busy = false; return startMission(); }
   refreshCast(); const s = stepDef(); obj(s.obj || objective); save(); if(s.on && s.on.auto) fire('auto'); else if(s.on && s.on.enter === cur) fire('enter'); }
-async function startMission(){ const m = mission(); st.step = 0; st.time = m.time || 'day'; busy = true; await showCard(m.date.toUpperCase(), m.id + '  ' + m.title.toUpperCase(), 3); busy = false;
+async function startMission(){ const m = mission(); st.step = 0; st.flags.time = null; st.time = m.time || 'day'; busy = true; await showCard(m.date.toUpperCase(), m.id + '  ' + m.title.toUpperCase(), 3); busy = false;
   const [map, x, y, dir] = m.start; onBike = false; setupMap(map, x, y, dir); save(); const s = stepDef(); obj(s.obj || ''); if(s.on && s.on.auto) fire('auto'); }
 async function run(fn){ busy = true; try{ await fn(); } finally { busy = false; } }
 
@@ -327,7 +328,7 @@ function drawWorld(){ const m = M[cur], mw = m.g[0].length * TS, mh = m.g.length
     if(tm !== 'rain'){ c.globalCompositeOperation = 'lighter'; for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++) if(m.g[y][x] === 'x'){ const g = c.createRadialGradient(x * TS + 8, y * TS - 4, 2, x * TS + 8, y * TS - 4, 34); g.addColorStop(0, 'rgba(255,220,140,.35)'); g.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = g; c.fillRect(x * TS - 30, y * TS - 40, 76, 76); } c.globalCompositeOperation = 'source-over'; } }
   c.restore();
   if(st.time === 'rain' && m.out){ c.strokeStyle = 'rgba(200,220,255,.55)'; c.lineWidth = 1; c.beginPath(); for(let i = 0; i < 70; i++){ const rx = (i * 37 + t * 220) % 260 - 10, ry = (i * 53 + t * 380) % 170 - 10; c.moveTo(rx, ry); c.lineTo(rx - 3, ry + 8); } c.stroke(); }
-  if(m.sepia){ c.fillStyle = 'rgba(160,120,60,.35)'; c.fillRect(0, 0, 240, 160); } }
+  if(m.sepia){ c.globalCompositeOperation = 'color'; c.fillStyle = '#a07a48'; c.fillRect(0, 0, 240, 160); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(255,230,190,.12)'; c.fillRect(0, 0, 240, 160); } }
 function drawUI(){
   if(banner){ c.font = FONT(6); const w = c.measureText(banner.text).width + 12; R(4, 4, w, 16, 'rgba(10,12,30,.85)'); R(4, 19, w, 1, '#ffd23f'); c.fillStyle = '#fff'; c.fillText(banner.text, 10, 15); }
   if(dlg) drawDlg(); if(choice) drawChoice(); if(pause) drawPause();

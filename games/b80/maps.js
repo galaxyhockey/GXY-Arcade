@@ -91,7 +91,7 @@ link('swansea', 14, 7, 'matthouse', 5, 8, 'down', 'up');
   bld(m, 2, 3, 6, 5, { wall:'#e8c8a0', roof:'#8a5a3a', doors:[3] }); bld(m, 14, 3, 6, 5, { wall:'#c8d8e8', roof:'#4a5a7a', doors:[3] });
   fill(g, 5, 8, 1, 3, 'p'); fill(g, 17, 8, 1, 3, 'p'); fill(g, 5, 20, 1, 4, 'p'); fill(g, 17, 20, 1, 4, 'p');
   [[22, 3], [24, 8], [23, 18], [26, 22], [28, 5], [21, 23]].forEach(([x, y]) => g[y][x] = 'Y'); fill(g, 26, 16, 4, 3, 'p'); g[17][27] = 'n';
-  m.signs = { '5,7':GO("Justin's house."), '17,7':GO("Daniel's house."), '27,17':GO('The fireworks launch area.') }; }
+  g[10][13] = '$'; g[9][8] = '$'; m.signs = { '13,10':'Manuel Drive', '8,9':'Rediron Street', '5,7':GO("Justin's house."), '17,7':GO("Daniel's house."), '27,17':GO('The fireworks launch area.') }; }
 { const g = room(10, 8, 'o', 4); put(g, [['M', 1, 2, 3], ['M', 6, 2, 3], ['Q', 6, 5, 3]]); defMap('beachshop', { g, name:'BEACH SHOP', wall:'#f8f0d0' }); }
 { const g = room(12, 9, 'y', 5); put(g, [['u', 2, 5, 3], ['V', 3, 2], ['b', 7, 4, 2], ['C', 9, 2, 2], ['!', 6, 2]]); defMap('daniel', { g, name:"DANIEL'S HOUSE", carpet:'#8a9aa8', wall:'#e8e0c8', signs:{ '6,2':GO('The phone.') } }); }
 link('beach', 5, 19, 'condo', 5, 8, 'down', 'up'); link('beach', 17, 19, 'beachshop', 4, 7, 'down', 'up'); link('beach', 17, 7, 'daniel', 5, 8, 'down', 'up');
