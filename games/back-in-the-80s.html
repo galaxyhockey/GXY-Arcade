@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Back in the 80s (Experimental)</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#0b0a14;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#pad{position:fixed;left:0;right:0;bottom:0;height:180px;display:none}
+.tb{position:absolute;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.28);color:#fff;font:10px 'Press Start 2P';border-radius:12px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="pad">
+  <div class="tb" data-k="up" style="left:62px;top:14px;width:50px;height:50px">▲</div>
+  <div class="tb" data-k="down" style="left:62px;top:114px;width:50px;height:50px">▼</div>
+  <div class="tb" data-k="left" style="left:12px;top:64px;width:50px;height:50px">◀</div>
+  <div class="tb" data-k="right" style="left:112px;top:64px;width:50px;height:50px">▶</div>
+  <div class="tb" data-k="a" style="right:20px;top:36px;width:66px;height:66px;border-radius:50%">A</div>
+  <div class="tb" data-k="bike" style="right:96px;top:96px;width:54px;height:54px;border-radius:50%">BIKE</div>
+  <div class="tb" data-k="menu" style="left:50%;margin-left:-40px;top:130px;width:80px;height:30px">MENU</div>
+</div>
+<!-- Back in the 80s: The Game — Draft #1 (experimental). Missions M01–M14 from the author's manuscript, summer 1984. -->
+<script src="b80/engine.js"></script>
+<script src="b80/maps.js"></script>
+<script src="b80/m01.js"></script>
+<script src="b80/m02.js"></script>
+<script src="b80/m03.js"></script>
+<script>boot();</script>
+</body></html>

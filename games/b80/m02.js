@@ -1,0 +1,68 @@
+// M02 — Birthday Bash (June 10, 1984). Narration and dialogue verbatim from the manuscript.
+{ const fam = [['dad', 4, 3, 'down'], ['mom', 2, 4, 'right'], ['nick', 5, 4, 'left']], dogs = [['rex', 5, 7, 'left', { wander:2 }], ['sadie', 2, 7, 'left', { wander:3 }]];
+  const party = [['dad', 5, 26, 'down'], ['mom', 7, 26, 'down'], ['nick', 9, 26, 'down'], ['mama', 5, 28, 'up'], ['papa', 7, 28, 'up'], ['deanne', 12, 25, 'left'], ['mike', 12, 26, 'left'], ['guest1', 9, 28, 'up'], ['kid1', 3, 26, 'right']];
+  const gang = [['matt', 18, 26, 'left'], ['eric', 13, 27, 'right'], ['joseph', 15, 27, 'up'], ['josh', 17, 27, 'left']];
+  MISSIONS.push({ id:'M02', title:'Birthday Bash', date:'Week 2 - June 10th 1984', time:'day', start:['room', 6, 5, 'left'],
+  npcs:{ house:fam.concat(dogs) }, idle:{ dad:GO('Dad smiles.'), mom:GO('Mom smiles.'), nick:GO('Nick is eating his cupcake.') },
+  lock: to => ['belle', 'house', 'room', 'basement'].includes(to) ? null : GO('Not today.'),
+  steps:[
+    { on:{ auto:1 }, obj:'', run: () => N('*Alarm clock beeps* I turn over to my left, half asleep. The alarm clock reads 7:00 am. I get up sloppy and head to my dresser.') },
+    { on:{ check:['room', 3, 2] }, obj:'Get dressed at your dresser', lock:{ house:GO('I should get dressed first.') }, run: async () => {
+        setLook({ shirt:'#c41e3a', trim:'#fff', pants:'#c8b080' }); await N('I put on my St Louis Cardinals shirt and my tan khakis and head downstairs and I arrive in the kitchen.'); await go('house', 4, 6, 'up');
+        await N('I’m greeted by my dad, mom and brother.'); await say('FAMILY', 'They all in unison say “Happy Birthday!”'); await say('JACOB', '“I know, I know I\'m 15 years old. Don\'t stress me too much or you’ll make me 50 haha” I said laughing');
+        await say('NICK', '“Here\'s a birthday cupcake for you bro!” says my brother'); await say('JACOB', '“Thanks Nick,” I said.'); despawn('mom'); despawn('nick');
+        await N('My mom and brother disperse from the room and it\'s just me and my dad.'); await say('JACOB', 'I say to my dad “How\'s it going”');
+        await say('DAD', '“It’s good, especially because it\'s your 15th birthday, and you have a lot of responsibilities now” he says'); await say('JACOB', '“Thanks dad” I said, then I hugged him.'); M.house.g[6][12] = '%'; autosave(); } },
+    { on:{ at:['house', 8, 2, 12, 8] }, obj:'Head to the living room', npcs:{ house:[['dad', 4, 3, 'down']].concat(dogs) }, lock:{ belle:GO('I want to look around first.') },
+      run: () => N('I headed to the living room where I found 5 neatly set up presents by the couch. There\'s a tall square box, a shorter rectangular box, a square box, a tall rectangular box and another square box.') },
+    { on:{ check:['house', 12, 6] }, obj:'Look at the presents', lock:{ belle:GO('The presents...') }, run: async () => { const d = npc('dad'); if(d){ await walk('dad', [[8, 3], [8, 5]]); face('dad', 'right'); }
+        await say('DAD', 'I was eager to open them but dad came in the room and said “Don’t open those presents Jacob, wait till the party.”'); await say('JACOB', '“Dang” I say, sad that I can\'t open the presents yet.'); } },
+    { on:{ at:['belle', 20, 10] }, obj:'Head out through the backyard gate', npcs:{ house:[['dad', 8, 5, 'right']].concat(dogs), belle:[['matt', 17, 10, 'right', { look:{ bike:true } }]] },
+      run: async () => { const m = npc('matt'); if(m) m.look.bike = true; await N('I walk outside and exit my backyard through the gates to find Matt waiting for me on his bike.'); await say('MATT', '“Wanna go on a birthday bike ride man!” he says.'); await say('JACOB', '“You bet I wanna” I say.'); } },
+    { on:{ check:['belle', 18, 13] }, obj:'Get your bike from the garage', run: async () => { await N('I pull open the garage and grab my bike. I go back inside and tell dad I\'ll be back soon.'); st.flags.bike = true; onBike = true; pl.look.bike = true;
+        await say('JACOB', 'I came back out with my bike and I told Matt “Let’s Go!” and we rode through our neighborhood'); despawn('matt'); toast('PRESS B (OR BIKE) TO HOP ON / OFF', 3); } },
+    { on:{ at:['belle', 1, 23, 46, 34] }, obj:'Ride to the park on Morgan Street', npcs:{ belle:gang }, run: async () => { await N('and we ended up at the park. All my friends were there, Eric, Joseph and Josh.');
+        await say('JOSEPH', '“Happy birthday dude!” Joseph says'); await say('JOSH', '“Happy birthday man, 15 already!” Josh adds'); await say('ERIC', '“Happy birthday Jacob!” Eric adds');
+        await say('JACOB', '“Thank you guys!” I say, Matt gestures toward his back pocket and he grabs a $20 bill.'); await say('MATT', '“Here you go Jacob! A birthday gift from all of us” he says');
+        await say('JACOB', '“Thanks, you really didn\'t have too” I say'); await say('JOSH', '“It’s our pleasure man” Josh says'); st.flags.cash = (st.flags.cash || 0) + 20; toast('+$20', 2); } },
+    { on:{ check:['belle', 14, 24, 16, 24] }, obj:'Go swing on the swings', run: async () => { await N('We walk over to the swings and we swing on the swings.');
+        await say('JOSH', 'Josh says “I need to get home soon, I really wanna open up my Atari 2600”'); await say('JACOB', '“C’mon man, stay for my party” I say'); await say('JOSH', '“I’m just yanking your chain man” Josh says laughing');
+        await say('JACOB', '“I should have expected” I say, laughing. I really should have expected because Josh is a jokester. “I really should get back home, my party starts in 2 hours” I say.'); await say('ERIC', '“Okay, we’ll see you there” Eric and Josh say'); } },
+    { on:{ at:['belle', 20, 10] }, obj:'Bike back home with Matt', npcs:{ belle:[['rex', 23, 10, 'left', { wander:2 }], ['sadie', 22, 11, 'left', { wander:2 }]] }, run: async () => {
+        await N('Me and Matt bike our way back to my house and I arrive back home. I open the back gate to find my dogs jumping up on me. I love on them for a little bit before I head inside and upstairs to my room and I take a quick nap.');
+        onBike = false; await go('room', 6, 5, 'left'); await showCard('11:00 AM', '', 1.6);
+        await N('I woke up at 11:00 am. It’s an hour before my party and the family is already gone but my brother. I go downstairs and take a quick 10 minute shower and then I go upstairs.'); } },
+    { on:{ check:['room', 1, 2, 8, 2] }, obj:'Grab your baseball gear from an alcove', npcs:{ house:[['nick', 4, 7, 'up']].concat(dogs), belle:[] }, lock:{ house:GO('I need my baseball stuff first.') }, run: async () => {
+        await N('I grab my baseball equipment, my St Louis Cardinals Ozzie Smith jersey and my Big League Chew.'); setLook({ num:'1' }); } },
+    { on:{ talk:'nick' }, obj:'Find Nick downstairs', run: async () => { await N('I love on my dogs and head back downstairs to find my brother waiting for me.'); await say('NICK', '“Ready bro” Nick says');
+        await say('JACOB', '“Yup!’ I say as we leave the house and we grab our bikes and leave.'); onBike = true; await go('belle', 18, 14, 'down'); pl.look.bike = true; } },
+    { on:{ at:['belle', 1, 23, 46, 34] }, obj:'Ride to the park with Nick', npcs:{ house:dogs, belle:[['nick', 17, 14, 'down', { look:{ small:true, bike:true } }], ['mama', 36, 29, 'right'], ['papa', 37, 29, 'left']].concat(party.filter(p => !['mama', 'papa'].includes(p[0]))) },
+      run: async () => { const n = npc('nick'); await N('We trek through the neighborhood and we arrive at the park. There is a canopy with 15 benches under it. The baseball field is close to the canopy and the air is cooler than normal. My grandparents arrived at the park in their oldsmobile.'); } },
+    { on:{ talk:['mama', 'papa'] }, obj:'Greet Mama and Papa at their car', run: async () => { await say('JACOB', 'I come up to their car to greet them. “Hi mama, Hi papa!” I say'); await say('MAMA', '“Hi Jacob, Happy birthday!” Mama said');
+        await say('PAPA', '“Hey! How old are you, 26? 12? Haha! I’m just joking around with you, Happy 15th birthday!” Papa said'); await say('JACOB', '“Thank you guys” I say, guiding them to the benches under the canopy.'); } },
+    { on:{ at:['belle', 3, 24, 11, 24] }, obj:'Walk to the back of the canopy for your speech', npcs:{ belle:party }, run: async () => {
+        await say('JACOB', 'I walk up to the back of the canopy and I call everybody to pay attention to me and I say “Welcome to my party everybody!, I wanna thank you for being so gracious with the gifts and thank you for coming in general so yea. Let\'s get this party started!”');
+        await N('Everybody claps as I move away toward the food. I ran into my Aunt Deanne and Uncle Mike in the food line.'); } },
+    { on:{ talk:['deanne', 'mike'] }, obj:'Get in the food line', run: async () => { await say('DEANNE', '“Happy birthday Jacob” Aunt Deanne says'); await say('MIKE', '“Happy birthday Jacob, hope you like the gift!” Uncle Mike says');
+        await say('JACOB', '“I always like your gifts, Aunt Deanne and Uncle Mike!” I say hugging them. We all eat and then it\'s time for the Presents.'); } },
+    { on:{ talk:'dad' }, obj:'Open presents with Dad', run: async () => { await say('DAD', 'My dad hands me the first present “This ones from us” he says'); await say('JACOB', '“Okay!” I say grabbing the present. Everybody is circling around me under the canopy.');
+        await say('JACOB', 'I opened the present and it\'s a brand new baseball bat, a Louisville Slugger. I exclaim “Thank you Dad and Mom!” as this was my newest baseball bat my old one was 3 years old and was starting to wear out.');
+        await say('MOM', '“Your welcome buddy” Mom says'); await say('DAD', '“Anything for you Jacob” Dad says'); await N('Dad hands me a new present. This one is small and square.'); await say('DAD', '“This ones from Aunt Deanne and Uncle Mike” Dad says');
+        await N('I grab the present and I start opening it. It\'s a deck of new baseball cards. It was a nice small present and I was happy.'); await say('JACOB', '“Thank you Aunt Deanne and Uncle Mike” i say'); await say('MIKE', '“Just for you sport!” Uncle Mike says');
+        await say('DEANNE', '“We knew you would like it” Aunt Deanne says'); await say('JACOB', '“I do like it!” I say hugging them.');
+        await N('We finish opening the presents. I got a baseball bat, baseball cards, a new St Louis Cardinals jersey and $15. I was living the dream but next i gotta put the new baseball bat to good use for the Family Baseball Game. This year it\'s Parents vs Kids.');
+        st.flags.cash = (st.flags.cash || 0) + 15; M.house.g[6][12] = 'y'; autosave();
+        await bat({ title:'PARENTS VS KIDS', pitches:4, pitcher:'dad' }); await N('The parents did good but the kids are the greatest so we won 7 - 4.'); await showCard('FINAL', 'KIDS 7 - PARENTS 4', 2.2); setTime('evening');
+        await N('It’s now 5 pm and we get ready to head home but then the gang came up to me and asked me if I wanted to go to the bike ramp area. I could never turn down doing cool tricks with my bike so I went.'); } },
+    { on:{ at:['belle', 34, 24, 44, 28] }, obj:'Ride to the bike ramp area', npcs:{ belle:[['matt', 36, 25, 'right'], ['joseph', 39, 27, 'up'], ['josh', 43, 24, 'left'], ['eric', 35, 27, 'right']] }, run: async () => {
+        await tricks({ tries:4 }); await N('We spent the next hour doing the coolest tricks with our bikes. Wowing ourselves and upping the bar each time we did a new trick.');
+        spawn('dad', 38, 23, 'down'); await walk('dad', [[38, 24]]); await N('Dad came over to tell us that the partys over and it\'s time to head home.'); await say('JACOB', '“Okay, It was a nice party” I said, giving dad a hug.'); } },
+    { on:{ check:['belle', 36, 31] }, obj:'Get in the station wagon (the first car in the lot)', npcs:{ belle:[] }, run: async () => {
+        onBike = false; pl.look.bike = false; await ride({ car:{ col:'#7a5a3a', wood:true, bikeOnRoof:true, len:46 }, label:'HEADING HOME' }, () => N('I headed for our station wagon and got in. I put my bike on the roof of the car and tied it down. We took the ride home as the sun was setting.'));
+        setTime('night'); await go('house', 10, 7, 'up'); await N('We all got home and went to the living room. We sat down on the couch to watch the news.');
+        await say('NEWS', '“...Today’s weather was nice. We had 10 mph winds so it was gusty today! Our high today was 89 degrees and our low is 71 degrees. Here\'s our upcoming 3 day forecast. It will be nice on Monday with a high of 90 and a low 81. Tuesday, a cold front and rain showers are going to move in during the morning and the rain will disperse by the evening, the high will be 81 and the low will be 69. Lastly on Wednesday it will be sunny with a high of 93 and a low of 78.”');
+        await say('JACOB', 'I go to dad and say “Thank god practice isn’t canceled, that would’ve made me mad”'); await say('DAD', '“Your sure right” Dad says “I really want you to make the team on Wednesday”');
+        await say('JACOB', '“I sure will dad” I say “I’m gonna go to bed”'); await say('DAD', '“Goodnight Jacob” Dad says'); await say('NICK', '“I better hit the hay too” says Nick'); await say('DAD', '“Goodnight Nick” Dad adds'); await say('MOM', '“Goodnight Nick and Jacob” Mom says'); } },
+    { on:{ check:['room', 7, 4, 7, 5] }, obj:'Head upstairs to bed', npcs:{ house:[['dad', 9, 5, 'down'], ['mom', 11, 5, 'down'], ['nick', 10, 5, 'down']].concat(dogs) }, lock:{ belle:GO("It's late.") },
+      run: () => N('I head upstairs and to my bedroom. The moon’s light glistens and goes through the trees into my bedroom. I go to bed at about 9:00 to 10:00 pm. Today was a great day.') }
+  ] }); }
