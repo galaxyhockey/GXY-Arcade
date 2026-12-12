@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Brand Clicker '27 (Test v0.3)</title>
+<title>Brand Clicker '27</title>
 <style>
 :root{--glass:rgba(16,18,28,.62);--line:rgba(255,255,255,.14);--txt:#f4f6ff;--mut:#a9b0c7;--acc:#ff8c1a;
   --Starter:#9aa3b5;--Common:#b8c0cc;--Uncommon:#4ade80;--Rare:#38bdf8;--Epic:#a78bfa;--Legendary:#fbbf24;--Chroma:#f472b6;--3D:linear-gradient(90deg,#00e5ff,#ff00e5,#ffe600);--Exclusive:linear-gradient(90deg,#ff2d95,#7c4dff);--Event:#ff7043;--Secret:linear-gradient(90deg,#e21836,#ffd400)}
@@ -203,9 +203,9 @@ async function bcHeal(){ if(sessionStorage.getItem('bcHealed')) return; sessionS
 <script src="bc27/v03.js?v=7"></script>
 <script src="bc27/schnucks.js?v=9"></script>
 <script src="bc27/gta6.js?v=10"></script>
-<script src="bc27/boxes3.js?v=3"></script>
-<script src="bc27/battles2.js?v=5"></script>
-<script src="bc27/collect.js?v=1"></script>
+<script src="bc27/boxes3.js?v=6"></script>
+<script src="bc27/battles2.js?v=8"></script>
+<script src="bc27/collect.js?v=2"></script>
 <script>if(!window.BC_ORIG || !window.BC_V02 || !window.BC_RM_KIT || !window.BC_EVENTS) bcHeal();</script>
 <script>
 const O = BC_ORIG, V = BC_V02, $ = id => document.getElementById(id);
@@ -239,9 +239,10 @@ const BOXES = [
 ];
 BOXES.push({ k:'d3', name:'3D Box', desc:'Legendary & Chroma brands, with an ultra-rare chance of a 3D edition', price:60000, cube:true,
   w:Object.fromEntries([...ALL.filter(b => ['Legendary', 'Chroma'].includes(b.rarity)).map(b => [b.id, 10]), ...BC_3D.map(([id]) => [id, 1])]) });
-for(const [id, name, slug, rarity, eth] of BC_NEWBRANDS) { const b = { id, name, rarity, eth, logo:`bc27/logos/${slug}.svg` }; ALL.push(b); BR[id] = b; COLLECT.push(b); }
+for(const [id, name, slug, rarity, eth] of BC_NEWBRANDS) { const b = { id, name, rarity, eth, logo:`bc27/logos/${slug.includes('.') ? slug : slug + '.svg'}` }; ALL.push(b); BR[id] = b; COLLECT.push(b); }
 for(const nb of BC_NEWBOXES) BOXES.push(nb);
 for(const b of BOXES) if(!b.w && !b.mystery) b.w = V.boxes[b.k].weights;
+for(const [k, add] of Object.entries(BC_BOXADD)){ const b = BOXES.find(x => x.k === k); if(b) b.w = Object.assign({}, b.w, add); }
 { const mb = BOXES.find(x => x.mystery), w = {}; for(const x of BOXES) if(x !== mb && x.w) for(const id of Object.keys(x.w)) w[id] = ({ Common:30, Uncommon:20, Rare:12, Epic:6, Legendary:2, Chroma:1, '3D':.1 })[BR[id] && BR[id].rarity] || 5; mb.w = w; }
 const cube = (s = 70) => `<div class="cube" style="width:${s}px;height:${s}px">${['', 'rotateY(90deg)', 'rotateY(180deg)', 'rotateY(-90deg)', 'rotateX(90deg)', 'rotateX(-90deg)'].map(t => `<i style="transform:${t} translateZ(${s / 2}px)">3D</i>`).join('')}</div>`;
 const boxArt = b => b.cube ? cube() : b.art ? `<img src="${b.art}" alt="">` : `<div class="bx" style="background:${b.bg}">${b.emoji}<small>${b.name.toUpperCase()}</small></div>`;
@@ -471,10 +472,12 @@ let setCache = 0, setT = 0;
 function gmult(){ if(Date.now() - setT > 1000){ setT = Date.now(); setCache = setsDone().length; } return (1 + .1 * S.stars) * (1 + .05 * setCache); }
 
 // ---------- weekly event box ----------
-const WEEK = Math.floor((Date.now() / 864e5 + 3) / 7), EV = BC_EVENTS[(WEEK + 3) % BC_EVENTS.length];
+const WEEK = Math.floor((Date.now() / 864e5 + 3) / 7), KO = BC_KICKOFF, KOLIVE = Date.now() >= KO.start && Date.now() < KO.end,
+  EV = KOLIVE ? Object.assign({}, KO.ev, { brands:[...KO.ev.brands, ...KO.teams] }) : BC_EVENTS[(WEEK + 3) % BC_EVENTS.length];
+for(const [id, nm, logo] of KO.teams) if(!BR[id]){ const b = { id, name:nm, rarity:'Event', eth:1500, logo:'bc27/logos/' + logo }; ALL.push(b); BR[id] = b; COLLECT.push(b); }
 BOXES.push({ k:'event', event:true, name:EV.name + ' Box', price:2000, emoji:EV.emoji, bg:EV.bg,
-  desc:`This week only: ${EV.brands.map(b => b[1]).join(' & ')} + featured brands`, w:Object.fromEntries([...EV.brands.map(b => [b[0], 3]), ...EV.extra.map(i => [i, 8])]) });
-function weekLeft(){ const end = (WEEK + 1) * 7 - 3, ms = end * 864e5 - Date.now(); return `${Math.floor(ms / 864e5)}d ${Math.floor(ms / 36e5) % 24}h`; }
+  desc:KOLIVE ? `NFL Playoffs: NFL, ESPN, Wilson${KO.teams.length ? ' + all ' + KO.teams.length + ' playoff teams' : ' · playoff teams revealed when the bracket is set'}` : `This week only: ${EV.brands.map(b => b[1]).join(' & ')} + featured brands`, w:Object.fromEntries([...EV.brands.map(b => [b[0], 3]), ...EV.extra.map(i => [i, 8])]) });
+function weekLeft(){ const end = (WEEK + 1) * 7 - 3, ms = (KOLIVE ? KO.end : end * 864e5) - Date.now(); return `${Math.floor(ms / 864e5)}d ${Math.floor(ms / 36e5) % 24}h`; }
 
 // ---------- sounds (generated, no files) ----------
 let AC;
@@ -504,7 +507,7 @@ function rollBox(b, extra){ const w = weights(b, extra), tot = Object.values(w).
   return id; }
 function gain(id){ const b = BR[id], dup = S.owned.includes(id), eth = (b.eth || 0) * (dup && S.items.dupe ? 2 : 1), before = setsDone().length;
   S.eth += eth; if(eth > 0) S.st.eth += eth; S.counts[id] = (S.counts[id] || 0) + 1; S.mast[id] = (S.mast[id] || 0) + 1;
-  if(!dup){ S.owned.push(id); S.pass.xp += 100; S.pass2.xp += 100; }
+  if(!dup){ S.owned.push(id); S.pass.xp += 100; S.pass2.xp += 100; if(b.rarity === 'Event' && window.GXY) GXY.event('brand-clicker-27', 'events'); }
   const after = setsDone().length; if(after > before){ toast(`🏁 Set complete! +5% everything (${after} sets)`); setT = 0; }
   if(window.GXY){ GXY.event('brand-clicker-27', 'collection', S.owned.length); GXY.event('brand-clicker-27', 'sets', after); }
   bcLB && bcLB.dirty(); return { dup, eth }; }
@@ -719,6 +722,7 @@ window.bcLB = { dirty(){ dirty = true; }, async load(){ const el = document.getE
     el.innerHTML = (signed ? '' : '<p class="note">Sign in to GXY Cloud from the Library to appear on the leaderboard.</p>') + (rows.length ? rows.map((r, i) => `<div class="tier" style="grid-template-columns:44px 1fr auto${r.uid === me ? ';outline:2px solid var(--acc)' : ''}"><b>${['🥇','🥈','🥉'][i] || i + 1}</b><span><b>${String(r.name).replace(/[<>&]/g, '')}</b>${r.stars ? ' ⭐' + r.stars : ''}</span><span>${r.score} brands</span></div>`).join('') : '<p class="note">No collectors ranked yet. Be the first!</p>');
   }catch(e){ el.innerHTML = '<p class="note">Couldn\'t load the leaderboard (' + (e.code || e.message) + ').</p>'; } } };
 </script>
+<script src="bc27/intro.js?v=1"></script>
 <script src="../assets/gxy.js"></script>
 <script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
 </body></html>

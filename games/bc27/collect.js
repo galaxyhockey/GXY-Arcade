@@ -60,7 +60,7 @@ function renderMuseum(){ const own = new Set(S.owned), list = COLLECT.filter(b =
   $('muBody').querySelectorAll('[data-z]').forEach(s => s.onclick = () => s.dataset.z && zoom(+s.dataset.z)); }
 
 // ---------- Pack Opening Room ----------
-let rk = 'standard', ripping = false;
+let rk = 'standard', ripping = false, free = false;
 const shelfIds = () => S.owned.slice().sort((a, b) => RORD.indexOf(BR[b].rarity) - RORD.indexOf(BR[a].rarity)).slice(0, 8);
 function renderRoom(msg){ const b = BOXES.find(x => x.k === rk) || BOXES[0], p = boxPrice(b), cur = b.eth ? S.eth : S.bi;
   $('roomBody').innerHTML = `<div class="room"><div class="wall"></div><div class="neon">PACK ROOM</div>
@@ -68,23 +68,23 @@ function renderRoom(msg){ const b = BOXES.find(x => x.k === rk) || BOXES[0], p =
     <div class="floor"></div><div class="table"></div><div class="burst" id="rmBurst"></div>
     <div class="pk" id="rmPk">${boxArt(b)}</div><div class="cardout" id="rmCard"></div></div>
     <p class="note" id="rmMsg">${msg || `${b.name} · ${fmt(p)} ${b.eth ? 'Ξ' : 'Brand Items'}`}</p>
-    <button class="btn" id="rmGo" style="width:100%" ${cur < p || ripping ? 'disabled' : ''}>Rip it open · ${fmt(p)} ${b.eth ? 'Ξ' : 'BI'}</button>
+    <button class="btn" id="rmGo" style="width:100%" ${(cur < p && !free) || ripping ? 'disabled' : ''}>${free ? '🎁 Open your FREE starter pack' : `Rip it open · ${fmt(p)} ${b.eth ? 'Ξ' : 'BI'}`}</button>
     <div class="filters" style="margin-top:10px">${BOXES.filter(x => x.price > 0).map(x => `<button class="f${x.k === rk ? ' on' : ''}" data-rk="${x.k}">${x.name}</button>`).join('')}</div>`;
   $('roomBody').querySelectorAll('[data-rk]').forEach(x => x.onclick = () => { if(!ripping){ rk = x.dataset.rk; renderRoom(); } });
   $('rmGo').onclick = rip; }
 
 async function rip(){ const b = BOXES.find(x => x.k === rk), p = boxPrice(b); if(ripping) return;
-  if(b.eth){ if(S.eth < p) return; S.eth -= p; } else { if(S.bi < p) return; S.bi -= p; }
-  ripping = true; $('rmGo').disabled = true; S.boxes++; S.pass.xp += 40; S.pass2.xp += 40; mon(); save(); sfx('shake');
+  const wasFree = free; if(free) free = false; else if(b.eth){ if(S.eth < p) return; S.eth -= p; } else { if(S.bi < p) return; S.bi -= p; }
+  ripping = true; if(window.GXY) GXY.event('brand-clicker-27', 'room'); $('rmGo').disabled = true; S.boxes++; S.pass.xp += 40; S.pass2.xp += 40; mon(); save(); sfx('shake');
   const id = rollBox(b, []), br = BR[id], pk = $('rmPk');
   pk.classList.add('shake'); await wait(1400); pk.classList.remove('shake'); pk.classList.add('gone');
   const bu = $('rmBurst'); bu.style.setProperty('--g', `var(--${br.rarity})`); bu.classList.add('on'); sfx(rarSfx(br.rarity));
   const r = gain(id); $('rmCard').innerHTML = card(id); await wait(80); $('rmCard').classList.add('on'); save(); mon();
   $('rmMsg').innerHTML = `<b>${br.name}</b> · ${br.rarity} · ${r.dup ? 'Duplicate' : 'New card!'} ${r.eth ? `· ${r.eth > 0 ? '+' : ''}${fmt(r.eth)} Ξ` : ''}`;
-  await wait(2600); ripping = false; renderRoom($('rmMsg').innerHTML); }
+  await wait(2600); ripping = false; renderRoom($('rmMsg').innerHTML); if(wasFree) toast('Next up: try ⚔️ Brand Battles in the More menu!'); }
 
 // sheets + hub buttons
 document.body.insertAdjacentHTML('beforeend', `<div class="sheet" id="museum"><div class="glass"><div class="sh"><h2>🏛️ Brand Museum</h2><button class="x" data-close>✕</button></div><div id="muBody"></div></div></div>
   <div class="sheet" id="room"><div class="glass"><div class="sh"><h2>📦 Pack Opening Room</h2><button class="x" data-close>✕</button></div><div id="roomBody"></div></div></div>`);
-window.BC_COLLECT = { renderMuseum, renderRoom, card };
+window.BC_COLLECT = { renderMuseum, renderRoom, card, free:k => { rk = k; free = true; openSheet('room'); } };
 })();

@@ -13,17 +13,18 @@ css.textContent = `
 .b2mv{display:grid;grid-template-columns:1fr 1fr;gap:6px}.b2mv button{border:0;border-radius:10px;padding:9px 6px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;text-align:left}
 .b2mv button small{display:block;font-weight:500;opacity:.85;font-size:10px}.b2mv button:disabled{opacity:.4}
 @keyframes b2hit{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}.b2 .mon.hit{animation:b2hit .3s 2;opacity:.7}
+@media(max-width:600px){#btBody,#roomBody,#muBody{padding-bottom:110px}}
 @keyframes b2lunge{50%{transform:translate(18px,-10px) scale(1.08)}}.b2 .mon.go{animation:b2lunge .3s}`;
 document.head.appendChild(css);
 
 // types: a ring — each beats the next one (x1.5) and is weak to the previous one (x0.67)
 const RING = ['Tech', 'Gaming', 'Stream', 'Retro', 'Food', 'Sport', 'Car', 'Money'];
 const TCOL = { Tech:'#7c4dff', Gaming:'#00a152', Stream:'#e50914', Retro:'#ff2e88', Food:'#ff7a00', Sport:'#1e88e5', Car:'#c62828', Money:'#b8860b', Brand:'#607d8b' };
-const BOXTYPE = { tech:'Tech', game:'Gaming', stream:'Stream', retro:'Retro', food:'Food', sport:'Sport', nhl:'Sport', car:'Car', money:'Money' };
+const BOXTYPE = { everyday:'Money', snack:'Food', tech:'Tech', game:'Gaming', stream:'Stream', retro:'Retro', food:'Food', sport:'Sport', nhl:'Sport', car:'Car', money:'Money' };
 const eff = (a, d) => { const i = RING.indexOf(a), j = RING.indexOf(d); if(i < 0 || j < 0) return 1; return (i + 1) % 8 === j ? 1.5 : (j + 1) % 8 === i ? .67 : 1; };
 let TYPE;
 const NAMETYPE = { 'New Balance':'Sport', Jordan:'Sport', Corsair:'Tech', MSI:'Tech', Alienware:'Tech', SpaceX:'Tech', NASA:'Tech', Razer:'Gaming', Pokémon:'Gaming', 'Nintendo Switch':'Gaming',
-  Schnucks:'Food', 'GTA VI':'Gaming', 'Linus Tech Tips':'Tech', Nokia:'Retro', Kodak:'Retro', Blockbuster:'Retro', NBC:'Stream', FOX:'Stream', 'Warner Bros.':'Stream', HBO:'Stream', Crunchyroll:'Stream', ASUS:'Tech', FILA:'Sport', Ticketmaster:'Sport',
+  Schnucks:'Food', 'GTA VI':'Gaming', 'Linus Tech Tips':'Tech', Nokia:'Retro', Kodak:'Retro', Blockbuster:'Retro', NBC:'Stream', FOX:'Stream', 'Warner Bros.':'Stream', HBO:'Stream', Crunchyroll:'Stream', ASUS:'Tech', FILA:'Sport', Ticketmaster:'Sport', NFL:'Sport', ESPN:'Stream', Wilson:'Sport',
   Sprite:'Food', 'Sprite Cranberry':'Food', "Reese's":'Food', Oreo:'Food', 'Dr. Pepper':'Food', 'RC Cola':'Food', Powerade:'Sport', Gatorade:'Sport', Spotify:'Stream', Logitech:'Tech', UNO:'Retro' };
 const typeOf = id => { if(!TYPE){ TYPE = {}; for(const b of BOXES) if(BOXTYPE[b.k]) for(const k of Object.keys(b.w || {})) TYPE[k] = TYPE[k] || BOXTYPE[b.k]; }
   if(TYPE[id]) return TYPE[id]; const nm = BR[id].name.replace(/ (3D|2000s)$/, ''), nt = NAMETYPE[nm]; if(nt) return nt;
@@ -94,7 +95,7 @@ const REST = { Starter:1, Common:1, Uncommon:2, Rare:4, Epic:8, Legendary:15, Ev
 const restLeft = id => Math.max(0, ((S.brest || {})[id] || 0) - Date.now());
 const mmss = ms => ms >= 6e4 ? Math.ceil(ms / 6e4) + 'm' : Math.ceil(ms / 1e3) + 's';
 function end(won){ const d = BC_B2DIFF[diff]; S.brest = S.brest || {}; for(const u of B.me) S.brest[u.id] = Date.now() + REST[BR[u.id].rarity] * 6e4 * (u.hp ? 1 : 1.5); B = null; busy = false; S.st.battles++; S.bcd = Date.now() + 15000;
-  if(won){ S.st.wins++; S.eth += d.eth; S.st.eth += d.eth; S.pass.xp += 60; S.pass2.xp += 60; sfx('rare'); if(window.GXY) GXY.event('brand-clicker-27', 'wins'); } else sfx('common');
+  if(won){ S.st.wins++; S.eth += d.eth; S.st.eth += d.eth; S.pass.xp += 60; S.pass2.xp += 60; sfx('rare'); if(window.GXY){ GXY.event('brand-clicker-27', 'wins'); if(diff === 'hard') GXY.event('brand-clicker-27', 'hardwins'); } } else sfx('common');
   save(); mon(); render(won ? `🏆 Victory! +${fmt(d.eth)} Ξ and +60 pass XP` : '💀 All your brands fainted. Rest up and try again.'); }
 
 window.BC_B2DIFF = { easy:{ name:'Easy', pool:['Common', 'Uncommon', 'Rare'], eth:150 }, normal:{ name:'Normal', pool:['Rare', 'Epic', 'Legendary'], eth:500 }, hard:{ name:'Hard', pool:['Legendary', 'Event', 'Chroma', 'Exclusive', '3D'], eth:1500 } };

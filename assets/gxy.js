@@ -104,6 +104,10 @@
     A('brand-clicker-27','bc-tier30','🎟️','Tier 30','Reach tier 30 on a Brand Clicker Battle Pass',150,'brand-clicker-27.tier',30),
     A('brand-clicker-27','bc-rebirth','🔁','Born Again','Rebirth in Brand Clicker',100,'brand-clicker-27.rebirths',1),
     A('brand-clicker-27','bc-wins','⚔️','Brand Warrior','Win 10 Brand Battles',100,'brand-clicker-27.wins',10),
+    A('brand-clicker-27','bc-hard','🔥','Champion','Win a Hard Brand Battle',150,'brand-clicker-27.hardwins',1),
+    A('brand-clicker-27','bc-room','📦','Pack Ripper','Open 25 packs in the Pack Room',75,'brand-clicker-27.room',25),
+    A('brand-clicker-27','bc-events','🎪','Limited Edition','Collect 5 Event brands',100,'brand-clicker-27.events',5),
+    A('brand-clicker-27','bc-curator','🏛️','Curator','Collect 150 brands for the Brand Museum',300,'brand-clicker-27.collection',150),
     A('gxy-football','fb-league','🛠️','Commissioner','Create a custom YOUFL league',50,'gxy-football.leagues',1),
   ];
   const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier)$/;
