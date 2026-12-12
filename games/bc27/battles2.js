@@ -89,20 +89,24 @@ async function turn(k){ if(busy || !B) return; busy = true; const me = B.me[B.i]
   if(!fo.hp && ++B.j >= 3) return end(true); if(!me.hp && ++B.i >= 3) return end(false);
   busy = false; draw(!fo.hp ? `Rival sends out ${BR[B.fo[B.j].id].name}!` : !me.hp ? `Go, ${BR[B.me[B.i].id].name}!` : ''); }
 
-function end(won){ const d = BC_B2DIFF[diff]; B = null; busy = false; S.st.battles++; S.bcd = Date.now() + 15000;
+// per-brand rest after a battle (minutes by rarity) — stronger brands sit out longer
+const REST = { Starter:1, Common:1, Uncommon:2, Rare:4, Epic:8, Legendary:15, Event:15, Exclusive:20, Secret:20, Chroma:25, '3D':45 };
+const restLeft = id => Math.max(0, ((S.brest || {})[id] || 0) - Date.now());
+const mmss = ms => ms >= 6e4 ? Math.ceil(ms / 6e4) + 'm' : Math.ceil(ms / 1e3) + 's';
+function end(won){ const d = BC_B2DIFF[diff]; S.brest = S.brest || {}; for(const u of B.me) S.brest[u.id] = Date.now() + REST[BR[u.id].rarity] * 6e4 * (u.hp ? 1 : 1.5); B = null; busy = false; S.st.battles++; S.bcd = Date.now() + 15000;
   if(won){ S.st.wins++; S.eth += d.eth; S.st.eth += d.eth; S.pass.xp += 60; S.pass2.xp += 60; sfx('rare'); if(window.GXY) GXY.event('brand-clicker-27', 'wins'); } else sfx('common');
   save(); mon(); render(won ? `🏆 Victory! +${fmt(d.eth)} Ξ and +60 pass XP` : '💀 All your brands fainted. Rest up and try again.'); }
 
 window.BC_B2DIFF = { easy:{ name:'Easy', pool:['Common', 'Uncommon', 'Rare'], eth:150 }, normal:{ name:'Normal', pool:['Rare', 'Epic', 'Legendary'], eth:500 }, hard:{ name:'Hard', pool:['Legendary', 'Event', 'Chroma', 'Exclusive', '3D'], eth:1500 } };
 function render(note){ if(B) return draw(); const cd = Math.max(0, Math.ceil(((S.bcd || 0) - Date.now()) / 1000));
-  picks = picks.filter(id => S.owned.includes(id));
-  $('btBody').innerHTML = `${note ? `<div class="b2msg">${note}</div>` : ''}<p class="note">Pick 3 brands and battle a rival team, turn by turn. Types come from each brand's box: ${RING.map(t => `<span class="ty" style="background:${TCOL[t]};color:#fff;border-radius:9px;padding:1px 6px;font-size:10px">${t}</span>`).join(' ▸ ')} ▸ back to Tech. Each beats the next one.</p>
+  picks = picks.filter(id => S.owned.includes(id) && !restLeft(id));
+  $('btBody').innerHTML = `${note ? `<div class="b2msg">${note}</div>` : ''}<p class="note">Pick 3 brands and battle a rival team, turn by turn. Brands rest after a battle: 1 min for Common up to 45 min for 3D (×1.5 if they fainted). Types come from each brand's box: ${RING.map(t => `<span class="ty" style="background:${TCOL[t]};color:#fff;border-radius:9px;padding:1px 6px;font-size:10px">${t}</span>`).join(' ▸ ')} ▸ back to Tech. Each beats the next one.</p>
     <div class="filters">${Object.entries(BC_B2DIFF).map(([k, d]) => `<button class="f${k === diff ? ' on' : ''}" data-d="${k}">${d.name} · ${fmt(d.eth)} Ξ</button>`).join('')}</div>
     <p class="note">Your team: ${picks.map(id => `<b>${BR[id].name}</b>`).join(', ') || 'tap 3 brands below'}</p>
     <button class="btn" id="btGo" ${picks.length < 3 || cd ? 'disabled' : ''}>${cd ? `Rest ${cd}s` : 'Battle!'}</button>
-    <div class="grid" style="margin-top:10px">${S.owned.slice().sort((a, b) => power(b) - power(a)).map(id => `<div class="cell${picks.includes(id) ? ' on' : ''}" data-t="${id}"><img src="${BR[id].logo}" alt=""><b>${BR[id].name}</b><span class="lv" style="background:${TCOL[typeOf(id)]}">${typeOf(id)}</span></div>`).join('')}</div>`;
+    <div class="grid" style="margin-top:10px">${S.owned.slice().sort((a, b) => power(b) - power(a)).map(id => `<div class="cell${picks.includes(id) ? ' on' : ''}" data-t="${id}" style="${restLeft(id) ? 'opacity:.4' : ''}">${restLeft(id) ? `<span style="position:absolute;top:4px;right:6px;font-size:10px">😴 ${mmss(restLeft(id))}</span>` : ''}<img src="${BR[id].logo}" alt=""><b>${BR[id].name}</b><span class="lv" style="background:${TCOL[typeOf(id)]}">${typeOf(id)}</span></div>`).join('')}</div>`;
   $('btBody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { diff = b.dataset.d; render(); });
-  $('btBody').querySelectorAll('[data-t]').forEach(c => c.onclick = () => { const id = +c.dataset.t; picks = picks.includes(id) ? picks.filter(x => x !== id) : picks.length < 3 ? [...picks, id] : picks; render(); });
+  $('btBody').querySelectorAll('[data-t]').forEach(c => c.onclick = () => { const id = +c.dataset.t; if(restLeft(id)) return toast(`${BR[id].name} is resting · ${mmss(restLeft(id))} left`); picks = picks.includes(id) ? picks.filter(x => x !== id) : picks.length < 3 ? [...picks, id] : picks; render(); });
   if($('btGo')) $('btGo').onclick = () => { if(picks.length < 3 || (S.bcd || 0) > Date.now()) return; const pool = COLLECT.filter(b => BC_B2DIFF[diff].pool.includes(b.rarity)), foe = [];
     while(foe.length < 3){ const b = pool[Math.floor(Math.random() * pool.length)]; if(!foe.includes(b.id)) foe.push(b.id); }
     B = { me:picks.map(mk), fo:foe.map(mk), i:0, j:0 }; busy = false; draw(`A rival challenges you! They send out ${BR[foe[0]].name}!`); };
