@@ -471,7 +471,7 @@ let setCache = 0, setT = 0;
 function gmult(){ if(Date.now() - setT > 1000){ setT = Date.now(); setCache = setsDone().length; } return (1 + .1 * S.stars) * (1 + .05 * setCache); }
 
 // ---------- weekly event box ----------
-const WEEK = Math.floor((Date.now() / 864e5 + 3) / 7), EV = BC_EVENTS[WEEK % BC_EVENTS.length];
+const WEEK = Math.floor((Date.now() / 864e5 + 3) / 7), EV = BC_EVENTS[(WEEK + 3) % BC_EVENTS.length];
 BOXES.push({ k:'event', event:true, name:EV.name + ' Box', price:2000, emoji:EV.emoji, bg:EV.bg,
   desc:`This week only: ${EV.brands.map(b => b[1]).join(' & ')} + featured brands`, w:Object.fromEntries([...EV.brands.map(b => [b[0], 3]), ...EV.extra.map(i => [i, 8])]) });
 function weekLeft(){ const end = (WEEK + 1) * 7 - 3, ms = end * 864e5 - Date.now(); return `${Math.floor(ms / 864e5)}d ${Math.floor(ms / 36e5) % 24}h`; }
