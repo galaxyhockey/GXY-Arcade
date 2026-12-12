@@ -170,7 +170,7 @@ html,body{margin:0;height:100%;background:#05060a;overflow:hidden;font-family:sy
 </div></div>
 <div class="sheet" id="trade"><div class="glass"><div class="sh"><h2>🔄 Trade · Gift Codes</h2><button class="x" data-close>✕</button></div><div id="trBody"></div></div></div>
 <div class="sheet" id="more"><div class="glass"><div class="sh"><h2>More</h2><button class="x" data-close>✕</button></div>
-  <div class="hub"><button data-open="rebirth"><span>🔁</span>Rebirth</button><button data-open="battle"><span>⚔️</span>Brand Battles</button><button data-open="sets"><span>🏁</span>Collection Sets</button>
+  <div class="hub"><button data-open="rebirth"><span>🔁</span>Rebirth</button><button data-open="battle"><span>⚔️</span>Brand Battles</button><button data-open="sets"><span>🏁</span>Collection Sets</button><button data-open="museum"><span>🏛️</span>Brand Museum</button><button data-open="room"><span>📦</span>Pack Room</button>
   <button data-open="trade"><span>🎁</span>Trade</button><button data-open="stats"><span>📊</span>Stats</button><button data-open="lb"><span>🏆</span>Leaderboard</button><button data-open="set"><span>⚙️</span>Settings</button></div></div></div>
 <div class="sheet" id="rebirth"><div class="glass"><div class="sh"><h2>🔁 Rebirth</h2><button class="x" data-close>✕</button></div><div id="rbBody"></div></div></div>
 <div class="sheet" id="sets"><div class="glass"><div class="sh"><h2>🏁 Collection Sets</h2><button class="x" data-close>✕</button></div><div id="setBody"></div></div></div>
@@ -203,6 +203,9 @@ async function bcHeal(){ if(sessionStorage.getItem('bcHealed')) return; sessionS
 <script src="bc27/v03.js?v=7"></script>
 <script src="bc27/schnucks.js?v=9"></script>
 <script src="bc27/gta6.js?v=10"></script>
+<script src="bc27/boxes3.js?v=3"></script>
+<script src="bc27/battles2.js?v=4"></script>
+<script src="bc27/collect.js?v=1"></script>
 <script>if(!window.BC_ORIG || !window.BC_V02 || !window.BC_RM_KIT || !window.BC_EVENTS) bcHeal();</script>
 <script>
 const O = BC_ORIG, V = BC_V02, $ = id => document.getElementById(id);
@@ -236,7 +239,10 @@ const BOXES = [
 ];
 BOXES.push({ k:'d3', name:'3D Box', desc:'Legendary & Chroma brands, with an ultra-rare chance of a 3D edition', price:60000, cube:true,
   w:Object.fromEntries([...ALL.filter(b => ['Legendary', 'Chroma'].includes(b.rarity)).map(b => [b.id, 10]), ...BC_3D.map(([id]) => [id, 1])]) });
-for(const b of BOXES) if(!b.w) b.w = V.boxes[b.k].weights;
+for(const [id, name, slug, rarity, eth] of BC_NEWBRANDS) { const b = { id, name, rarity, eth, logo:`bc27/logos/${slug}.svg` }; ALL.push(b); BR[id] = b; COLLECT.push(b); }
+for(const nb of BC_NEWBOXES) BOXES.push(nb);
+for(const b of BOXES) if(!b.w && !b.mystery) b.w = V.boxes[b.k].weights;
+{ const mb = BOXES.find(x => x.mystery), w = {}; for(const x of BOXES) if(x !== mb && x.w) for(const id of Object.keys(x.w)) w[id] = ({ Common:30, Uncommon:20, Rare:12, Epic:6, Legendary:2, Chroma:1, '3D':.1 })[BR[id] && BR[id].rarity] || 5; mb.w = w; }
 const cube = (s = 70) => `<div class="cube" style="width:${s}px;height:${s}px">${['', 'rotateY(90deg)', 'rotateY(180deg)', 'rotateY(-90deg)', 'rotateX(90deg)', 'rotateX(-90deg)'].map(t => `<i style="transform:${t} translateZ(${s / 2}px)">3D</i>`).join('')}</div>`;
 const boxArt = b => b.cube ? cube() : b.art ? `<img src="${b.art}" alt="">` : `<div class="bx" style="background:${b.bg}">${b.emoji}<small>${b.name.toUpperCase()}</small></div>`;
 
@@ -429,7 +435,7 @@ function renderPass(){
   $('bpHead').innerHTML = `<p class="note">Tier <b>${t}</b> / ${BP.tiers} · ${t >= BP.tiers ? 'Max tier!' : `${fmt(into)} / ${BP.xpPerTier} XP`} · Earn XP: tap +1, open a box +40, new brand +100</p>
     <div class="bar"><i style="width:${t >= BP.tiers ? 100 : into / BP.xpPerTier * 100}%"></i></div>
     ${S.pass.prem ? '<p class="note">⭐ Premium pass active</p>' : `<button class="btn eth" id="bpBuy" ${S.eth < BP.premium ? 'disabled' : ''}>Unlock Premium track · ${fmt(BP.premium)} Ξ</button><p class="note">Premium is paid with in-game Ethereum only.</p>`}
-    <div class="tier" style="background:none"><span></span><b style="font-size:12px">FREE</b><b style="font-size:12px">⭐ PREMIUM</b></div>`;
+    ${ADMIN ? '<button class="btn alt" id="bpAdmin">🛠 Admin: unlock + claim everything</button>' : ''}<div class="tier" style="background:none"><span></span><b style="font-size:12px">FREE</b><b style="font-size:12px">⭐ PREMIUM</b></div>`;
   if($('bpBuy')) $('bpBuy').onclick = () => { if(S.eth < BP.premium) return; S.eth -= BP.premium; S.pass.prem = 1; save(); mon(); renderPass(); toast('Premium pass unlocked!'); };
   let rows = '';
   for(let i = 1; i <= BP.tiers; i++){ const T = BP.track[i], cell = side => { const key = i + side, got = S.pass.got[key], can = t >= i && (side === 'f' || S.pass.prem);
@@ -629,6 +635,9 @@ for(const [id, nm, slug] of BC_SEASON2.brands) if(!BR[id]){ const b = { id, name
 for(const [code, c] of Object.entries(BC_CODES)) if(!BR[c.id]){ const b = { id:c.id, name:c.name, rarity:'Secret', eth:5000, secret:true, is3d:!!c.is3d, retro:!!c.retro, logo:c.logo || BC_CODE_LOGO }; ALL.push(b); BR[c.id] = b; COLLECT.push(b); }
 for(const ev of BC_EVENTS) for(const [id, nm, slug] of ev.brands) if(!BR[id]){ const b = { id, name:nm, rarity:'Event', eth:2000, logo:`bc27/logos/${slug}.svg` }; ALL.push(b); BR[id] = b; COLLECT.push(b); }
 let curPass = 1;
+// admin mode: Ctrl+Shift+J toggles (session only, never saved)
+let ADMIN = 0;
+addEventListener('keydown', e => { if(e.ctrlKey && e.shiftKey && e.code === 'KeyJ'){ e.preventDefault(); ADMIN ^= 1; toast('Admin mode ' + (ADMIN ? 'ON' : 'OFF')); if($('bpTiers').offsetParent) renderPass(); } });
 const tierP = i => Math.min(PASSES[i].def.tiers, Math.floor(PASSES[i].st().xp / PASSES[i].def.xpPerTier));
 const THEMES = { neon:'Neon Night', ice:'Frostbite Ice' };
 function rwHtml(r){ const [t, v] = r;
@@ -646,9 +655,12 @@ function renderPass(){
     <p class="note">Tier <b>${t}</b> / ${D.tiers} · ${t >= D.tiers ? 'Max tier!' : `${fmt(into)} / ${D.xpPerTier} XP`} · Earn XP: tap +1, box +40, new brand +100, battle win +60 (both passes level together)</p>
     <div class="bar"><i style="width:${t >= D.tiers ? 100 : into / D.xpPerTier * 100}%"></i></div>
     ${st.prem ? '<p class="note">⭐ Premium pass active</p>' : `<button class="btn eth" id="bpBuy" ${S.eth < D.premium ? 'disabled' : ''}>Unlock Premium track · ${fmt(D.premium)} Ξ</button><p class="note">Premium is paid with in-game Ethereum only.</p>`}
-    <div class="tier" style="background:none"><span></span><b style="font-size:12px">FREE</b><b style="font-size:12px">⭐ PREMIUM</b></div>`;
+    ${ADMIN ? '<button class="btn alt" id="bpAdmin">🛠 Admin: unlock + claim everything</button>' : ''}<div class="tier" style="background:none"><span></span><b style="font-size:12px">FREE</b><b style="font-size:12px">⭐ PREMIUM</b></div>`;
   $('bpHead').querySelectorAll('[data-pass]').forEach(b => b.onclick = () => { curPass = +b.dataset.pass; renderPass(); });
   if($('bpBuy')) $('bpBuy').onclick = () => { if(S.eth < D.premium) return; S.eth -= D.premium; st.prem = 1; save(); mon(); renderPass(); sfx('buy'); toast('Premium pass unlocked!'); };
+  if($('bpAdmin')) $('bpAdmin').onclick = () => { st.xp = Math.max(st.xp, D.tiers * D.xpPerTier); st.prem = 1;
+    for(let i = 1; i <= D.tiers; i++) for(const sd of 'fp') if(!st.got[i + sd]){ st.got[i + sd] = 1; grant(sd === 'f' ? D.track[i].free : D.track[i].prem); }
+    save(); mon(); renderPass(); toast('Admin: ' + D.name + ' fully unlocked'); };
   let rows = '';
   for(let i = 1; i <= D.tiers; i++){ const T = D.track[i], cell = side => { const key = i + side, got = st.got[key], can = t >= i && (side === 'f' || st.prem);
       return `<div class="rw">${rwHtml(side === 'f' ? T.free : T.prem)}${got ? '<span style="margin-left:auto">✅</span>' : can ? `<button class="btn" data-bp="${key}">Claim</button>` : '<span style="margin-left:auto">🔒</span>'}</div>`; };
@@ -669,10 +681,10 @@ window.bcLB = window.bcLB || { dirty(){}, load(){ $('lbBody').innerHTML = '<p cl
 function renderLB(){ bcLB.load(); }
 
 // ---------- sheets + wiring ----------
-const RENDER = { shop:renderShop, pc:renderPC, up:renderUp, mkt:renderMkt, items:renderItems, pass:renderPass, rebirth:renderRebirth, sets:renderSets, stats:renderStats, battle:renderBattle, trade:renderTrade, lb:renderLB };
+const RENDER = { shop:renderShop, pc:renderPC, up:renderUp, mkt:renderMkt, items:renderItems, pass:renderPass, rebirth:renderRebirth, sets:renderSets, stats:renderStats, battle:() => BC_B2.render(), museum:() => BC_COLLECT.renderMuseum(), room:() => BC_COLLECT.renderRoom(), trade:renderTrade, lb:renderLB };
 function openSheet(id){ if(busy) return; closeSheets(); if(RENDER[id]) RENDER[id](); $(id).classList.add('on'); }
 function closeSheets(){ document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on')); }
-let rt = 0; function refreshOpen(){ const s = document.querySelector('.sheet.on'); if(s && RENDER[s.id] && !['pc', 'pass', 'battle', 'trade', 'lb', 'stats'].includes(s.id) && Date.now() - rt > 700){ rt = Date.now(); RENDER[s.id](); } }
+let rt = 0; function refreshOpen(){ const s = document.querySelector('.sheet.on'); if(s && RENDER[s.id] && !['pc', 'pass', 'battle', 'trade', 'lb', 'stats', 'museum', 'room'].includes(s.id) && Date.now() - rt > 700){ rt = Date.now(); RENDER[s.id](); } }
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('.sheet').forEach(s => s.onclick = e => { if(e.target === s) closeSheets(); });
