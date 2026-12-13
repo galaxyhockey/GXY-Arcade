@@ -77,6 +77,18 @@ function start(o){
   }
   // career: lock control to the user's player
   G.lock = G.sk.find(p => p.you) || null;
+  // online: host simulates, guest only sends input and draws snapshots
+  G.net = o.net || null; G.guest = o.netRole === 'guest'; G.rs = G.net ? 1 - us : null; G.rin = { x:0, y:0, m:0 }; G.ctrl2 = null; G.sendT = 0;
+  if(G.net){
+    G.net.on(m => { if(!G) return;
+      if(m.t === 'in') G.rin = m.d;
+      else if(m.t === 'act') act(m.b, true, m.c);
+      else if(m.t === 's') snapIn(m);
+      else if(m.t === 'ov') ov(m.h);
+      else if(m.t === 'say'){ G.lines = m.l; say(null); }
+      else if(m.t === 'bye'){ ov(''); toast('The other player left the game.'); HKLive.done(true); } });
+    G.net.onclose = () => { if(G && G.state !== 'final'){ toast('Connection lost.'); const o2 = G.o; G = null; ov(''); cancelAnimationFrame(raf); (o2.onQuit || goModes)(); } };
+  }
   showScreen2('live'); cv = document.getElementById('lvCv'); ctx = cv.getContext('2d');
   document.getElementById('lvTouch').classList.toggle('on', matchMedia('(pointer:coarse)').matches);
   faceoff(); intro();
@@ -99,12 +111,33 @@ function pickCtrl(){
   if(G.lock){ G.ctrl = G.lock; return; }
   const mine = G.sk.filter(p => p.team === G.us && onIce(p));
   const pk = G.puck; G.ctrl = pk.car && pk.car.team === G.us ? pk.car : mine.sort((a, b) => dist(a, pk) - dist(b, pk))[0];
+  if(G.rs != null){ const th = G.sk.filter(p => p.team === G.rs && onIce(p)); G.ctrl2 = pk.car && pk.car.team === G.rs ? pk.car : th.sort((a, b) => dist(a, pk) - dist(b, pk))[0]; }
+}
+const ctrlOf = s => s === G.us ? G.ctrl : s === G.rs ? G.ctrl2 : null;
+/* ---- online snapshots ---- */
+function snapOut(){
+  const pk = G.puck, ix = p => p ? G.sk.indexOf(p) : -1;
+  G.net.send({ t:'s', p:G.sk.map(s => [Math.round(s.x), Math.round(s.y), +(s.dir || 0).toFixed(2), s.box ? 1 : 0, s.stun > 0 ? 1 : 0]), g:G.gl.map(g => Math.round(g.y)), k:[Math.round(pk.x), Math.round(pk.y)],
+    c:[ix(G.ctrl), ix(G.ctrl2), ix(pk.car)], sc:G.score, sh:G.shots, hi:G.hits, cl:G.clock, pe:G.per, ot:G.ot, pp:G.pp, st:G.state, ho:G.hold, lg:G.lastGoal ? [G.lastGoal.s, G.lastGoal.sc.name] : 0 });
+}
+function snapIn(m){
+  m.p.forEach((a, i) => { const s = G.sk[i]; if(!s) return; s.x = a[0]; s.y = a[1]; s.dir = a[2]; s.box = a[3]; s.stun = a[4]; });
+  m.g.forEach((y, i) => G.gl[i].y = y); G.puck.x = m.k[0]; G.puck.y = m.k[1];
+  G.ctrl = G.sk[m.c[1]] || null; G.ctrl2 = G.sk[m.c[0]] || null; G.puck.car = G.sk[m.c[2]] || null;
+  Object.assign(G, { score:m.sc, shots:m.sh, hits:m.hi, clock:m.cl, per:m.pe, ot:m.ot, pp:m.pp, hold:m.ho });
+  if(m.lg) G.lastGoal = { s:m.lg[0], sc:{ name:m.lg[1] } };
+  if(m.st === 'replay' && G.state !== 'replay'){ G.rep = { f:G.buf.slice(-150), t:0 }; document.getElementById('lvRep').innerHTML = '<div class="lvrep">⟲ REPLAY</div>'; }
+  if(m.st !== 'replay' && G.state === 'replay') document.getElementById('lvRep').innerHTML = '';
+  if(m.st === 'play' && G.state !== 'play' && m.ho > 0) G.buf = [];
+  G.state = m.st;
+  if(m.st === 'play'){ G.buf.push({ p:G.sk.map(s => [s.x, s.y, s.dir, s.box]), g:G.gl.map(g => g.y), k:[G.puck.x, G.puck.y] }); if(G.buf.length > 240) G.buf.shift(); }
+  bug();
 }
 
 /* ---------------- broadcast: commentary, bug, overlays ---------------- */
 const pickL = a => a[Math.floor(Math.random() * a.length)];
 const ln = p => p.name.split(' ').slice(-1)[0];
-function say(t){ G.lines.unshift(t); G.lines.length = 2; document.getElementById('lvTick').innerHTML = '🎙️ ' + G.lines.filter(Boolean).join(' &nbsp;·&nbsp; '); }
+function say(t){ if(t != null){ G.lines.unshift(t); G.lines.length = 2; if(G.net && !G.guest) G.net.send({ t:'say', l:G.lines }, true); } document.getElementById('lvTick').innerHTML = '🎙️ ' + G.lines.filter(Boolean).join(' &nbsp;·&nbsp; '); }
 const C = {
   shot:p => pickL([`${ln(p)} lets it fly!`, `Shot from ${ln(p)}!`, `${ln(p)} winds up…`, `${ln(p)} fires on net!`]),
   save:g => pickL([`Big save by ${ln(g)}!`, `${ln(g)} turns it aside.`, `Glove save, ${ln(g)}!`, `${ln(g)} says no!`]),
@@ -120,7 +153,9 @@ function bug(){
   const pp = G.pp[0] > 0 || G.pp[1] > 0 ? `<div class="pp">PP ${G.teams[G.pp[0] > 0 ? 1 : 0].abbr}</div>` : '';
   document.getElementById('lvBug').innerHTML = `<div class="net">GSN</div><div class="tm" style="background:${a.color}">${esc(a.abbr)}<span class="sc">${G.score[1]}</span></div><div class="tm" style="background:${h.color}">${esc(h.abbr)}<span class="sc">${G.score[0]}</span></div><div class="clk">${per} ${m}:${String(s).padStart(2, '0')}</div>${pp}`;
 }
-function ov(html){ document.getElementById('lvOv').innerHTML = html ? `<div class="lvov">${html}</div>` : ''; }
+function ov(html){ if(G && G.net && !G.guest) G.net.send({ t:'ov', h:html || '' }, true);
+  if(G && G.guest && html) html = html.replace(/<button[^>]*HKLive\.go\(\)[^>]*>.*?<\/button>/, '<div style="opacity:.8">Waiting for the host…</div>');
+  document.getElementById('lvOv').innerHTML = html ? `<div class="lvov">${html}</div>` : ''; }
 const tcard = t => `<div class="t" style="background:${t.color};color:${t.color2 || '#fff'}">${esc(t.abbr)}<small>${esc(t.city)} ${esc(t.name || '')}</small><small>OVR ${t.rating}</small></div>`;
 function intro(){
   G.state = 'intro'; const [h, a] = G.teams;
@@ -146,18 +181,19 @@ function stars(){
 addEventListener('keydown', e => { if(!G || !document.getElementById('scr-live').classList.contains('active')) return;
   const k = e.key.toLowerCase(); if([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if(keys[k]) return; keys[k] = true;
-  if(k === 'e') act('pass'); if(k === 'q') act('switch'); if(k === 'p') HKLive.pause();
+  if(k === 'e') act('pass'); if(k === 'q') act('switch'); if(k === 'p' && !G.net) HKLive.pause();
   if(k === ' ' && G.state === 'play' && !(G.puck.car && G.puck.car === G.ctrl)) act('check');
   if((k === ' ' || k === 'enter') && G.state === 'replay') G.rep.t = 1e9; });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if(k === ' ' && G) act('shootRelease'); });
 let charge = 0;
-function act(b){
+function act(b, remote, rc){
   if(!G || G.state !== 'play' || G.paused || G.hold > 0) return;
-  const me = G.ctrl, pk = G.puck; if(!me) return;
-  if(b === 'switch'){ if(G.lock) return; const mine = G.sk.filter(p => p.team === G.us && onIce(p) && p !== me).sort((a, c) => dist(a, pk) - dist(c, pk)); if(mine[0]) G.ctrl = mine[0]; }
-  if(b === 'pass' && pk.car === me) pass(me, bestMate(me, inputDir()));
+  if(G.guest){ if(b === 'shootRelease' && !charge) return; G.net.send({ t:'act', b, c:charge }, true); if(b === 'shootRelease') charge = 0; return; }
+  const me = remote ? G.ctrl2 : G.ctrl, side = remote ? G.rs : G.us, ch = remote ? rc : charge, d = remote ? G.rin : inputDir(), pk = G.puck; if(!me) return;
+  if(b === 'switch'){ if(G.lock) return; const mine = G.sk.filter(p => p.team === side && onIce(p) && p !== me).sort((a, c) => dist(a, pk) - dist(c, pk)); if(mine[0]){ if(remote) G.ctrl2 = mine[0]; else G.ctrl = mine[0]; } }
+  if(b === 'pass' && pk.car === me) pass(me, bestMate(me, d));
   if(b === 'check') check(me);
-  if(b === 'shootRelease' && pk.car === me && charge > 0){ shoot(me, aimFor(me), .45 + Math.min(charge, .8) / .8 * .55); charge = 0; }
+  if(b === 'shootRelease' && pk.car === me && ch > 0){ shoot(me, aimFor(me), .45 + Math.min(ch, .8) / .8 * .55); if(!remote) charge = 0; }
 }
 // touch controls
 (function(){
@@ -221,7 +257,7 @@ function loose(c){ const pk = G.puck; pk.car = null; pk.vx = c.vx * .6 + rnd(-90
 function penalty(p){
   p.box = G.perLen * .1; G.pp[p.team] = p.box; p.x = W / 2 + (p.team ? 40 : -40); p.y = -40;
   if(G.puck.car === p) loose(p);
-  say(C.pen(p, G.teams[p.team])); if(G.ctrl === p) pickCtrl();
+  say(C.pen(p, G.teams[p.team])); if(G.ctrl === p || G.ctrl2 === p) pickCtrl();
 }
 
 /* ---------------- AI ---------------- */
@@ -244,7 +280,7 @@ function aiSkater(p, dt){
     tx = clampN(c.x + d * fwd, 150, W - 150); ty = H / 2 + lane * 140 * -1 * -1;
   } else {
     const chaser = G.sk.filter(q => q.team === p.team && onIce(q) && !q.stun).sort((a, b) => dist(a, pk) - dist(b, pk))[0];
-    if(chaser === p && !(p.team === G.us && G.ctrl && G.ctrl !== p && dist(G.ctrl, pk) < 160)){ tx = pk.x + pk.vx * .15; ty = pk.y + pk.vy * .15;
+    if(chaser === p && !(ctrlOf(p.team) && ctrlOf(p.team) !== p && dist(ctrlOf(p.team), pk) < 160)){ tx = pk.x + pk.vx * .15; ty = pk.y + pk.vy * .15;
       if(pk.car && dist(p, pk.car) < 30 && Math.random() < dt * (.6 + skill * .5)) check(p); }
     else {                                           // defend: between puck and own net
       const own = d > 0 ? GL : GR, lane = { C:0, LW:-1, RW:1, LD:-.5, RD:.5 }[p.role] * d * -1, f = p.role.endsWith('D') ? .38 : .62;
@@ -281,10 +317,12 @@ function update(dt){
   if(me && !me.stun){ steer(me, d.x * 100, d.y * 100, d.m ? 1.05 * d.m : 0, dt); if(!d.m){ me.vx *= Math.pow(.15, dt); me.vy *= Math.pow(.15, dt); }
     if(d.m) me.dir = Math.atan2(d.y, d.x);
     if(pk.car === me && keys[' ']) charge += dt; }
+  const you2 = G.ctrl2, d2 = G.rin;
+  if(you2 && !you2.stun){ steer(you2, d2.x * 100, d2.y * 100, d2.m ? 1.05 * d2.m : 0, dt); if(!d2.m){ you2.vx *= Math.pow(.15, dt); you2.vy *= Math.pow(.15, dt); } if(d2.m) you2.dir = Math.atan2(d2.y, d2.x); }
   for(const p of G.sk){
     if(p.box) continue;
     if(p.stun > 0){ p.stun -= dt; p.vx *= Math.pow(.2, dt); p.vy *= Math.pow(.2, dt); }
-    else if(p !== me) aiSkater(p, dt);
+    else if(p !== me && p !== you2) aiSkater(p, dt);
     p.cool -= dt; p.x += p.vx * dt; p.y += p.vy * dt; confine(p, 11, .2);
     if(Math.hypot(p.vx, p.vy) > 20) p.dir = Math.atan2(p.vy, p.vx);
   }
@@ -304,7 +342,7 @@ function update(dt){
       if(dist(p, pk) < 17 && (sp < 560 || pk.passTo === p || Math.random() < .25)){
         if(pk.last && pk.last.team === p.team && pk.last !== p && pk.lastShot == null) p._from = pk.last; else p._from = null;
         if(pk.last && pk.last.team !== p.team && pk.lastShot == null && sp > 200) {}
-        pk.car = p; pk.passTo = null; pk.lastShot = null; pk.last = p; if(p.team === G.us && !G.lock) G.ctrl = p; break; }
+        pk.car = p; pk.passTo = null; pk.lastShot = null; pk.last = p; if(p.team === G.us && !G.lock) G.ctrl = p; if(p.team === G.rs) G.ctrl2 = p; break; }
     }
   }
   // goalies drift when puck carried
@@ -387,13 +425,20 @@ function final(){
 /* ---------------- loop + draw ---------------- */
 function loop(ts){
   if(!G) return; if(!last) last = ts; let dt = Math.min(.05, (ts - last) / 1000); last = ts;
+  if(G.guest){                                       // guest: send input, draw what the host sends
+    G.sendT -= dt; if(G.sendT <= 0){ G.sendT = 1 / 30; G.net.send({ t:'in', d:inputDir() }); }
+    if(keys[' '] && G.puck.car && G.puck.car === G.ctrl) charge += dt;
+    if(G.state === 'replay' && G.rep) G.rep.t = Math.min(G.rep.t + dt * 30, G.rep.f.length - 1);
+    if(G.state !== 'final') draw(); raf = requestAnimationFrame(loop); return;
+  }
   if(!G.paused){
     if(G.state === 'play') update(dt);
     else if(G.state === 'whistle'){ G.whistle -= dt; if(G.whistle <= 0){ G.state = 'play'; faceoff(); } }
     else if(G.state === 'goal'){ G.goalT -= dt; const pk = G.puck; pk.x += pk.vx * dt; pk.y += pk.vy * dt; if(G.goalT <= 0) startReplay(); }
     else if(G.state === 'replay'){ G.rep.t += dt * 30; if(G.rep.t >= G.rep.f.length - 1) afterGoal(); }
   }
-  if(G.state !== 'final'){ draw(); if(G.state === 'play') bug(); raf = requestAnimationFrame(loop); }
+  if(G && G.net && G.state !== 'final'){ G.sendT -= dt; if(G.sendT <= 0){ G.sendT = 1 / 30; snapOut(); } }
+  if(G && G.state !== 'final'){ draw(); if(G.state === 'play') bug(); raf = requestAnimationFrame(loop); }
 }
 function rink(){
   ctx.clearRect(0, 0, W, H);
@@ -422,7 +467,7 @@ function drawSk(x, y, dir, team, num, ring, stun){
   ctx.fillStyle = t.color; ctx.strokeStyle = t.color2 || '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#5b3a1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + Math.cos(dir) * 8, y + Math.sin(dir) * 8); ctx.lineTo(x + Math.cos(dir + .5) * 22, y + Math.sin(dir + .5) * 22); ctx.stroke();
   ctx.fillStyle = t.color2 || '#fff'; ctx.font = '800 10px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(num, x, y + .5);
-  if(ring){ ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.stroke(); ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(x - 6, y - 26); ctx.lineTo(x + 6, y - 26); ctx.lineTo(x, y - 19); ctx.fill(); }
+  if(ring){ ctx.strokeStyle = ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.stroke(); ctx.fillStyle = ring; ctx.beginPath(); ctx.moveTo(x - 6, y - 26); ctx.lineTo(x + 6, y - 26); ctx.lineTo(x, y - 19); ctx.fill(); }
   if(stun > 0){ ctx.fillStyle = '#fff'; ctx.font = '12px serif'; ctx.fillText('💫', x, y - 18); }
 }
 function drawG(g, y){
@@ -433,14 +478,14 @@ function drawG(g, y){
 function draw(){
   rink(); const pk = G.puck;
   if(G.state === 'replay'){
-    const f = G.rep.f[Math.floor(G.rep.t)];
+    const f = G.rep && G.rep.f[Math.floor(G.rep.t)]; if(!f){ G.gl.forEach(g => drawG(g, g.y)); return; }
     G.gl.forEach((g, i) => drawG(g, f.g[i]));
     f.p.forEach((s, i) => { if(!s[3]) drawSk(s[0], s[1], s[2], G.sk[i].team, G.sk[i].num, false, 0); });
     ctx.fillStyle = '#0a0f18'; ctx.beginPath(); ctx.arc(f.k[0], f.k[1], 5, 0, 7); ctx.fill();
     ctx.fillStyle = '#0006'; ctx.fillRect(0, 0, W, 4); return;
   }
   G.gl.forEach(g => drawG(g, g.y));
-  for(const p of G.sk) if(!p.box) drawSk(p.x, p.y, typeof p.dir === 'number' ? p.dir : 0, p.team, p.num, p === G.ctrl, p.stun);
+  for(const p of G.sk) if(!p.box) drawSk(p.x, p.y, typeof p.dir === 'number' ? p.dir : 0, p.team, p.num, p === G.ctrl ? '#facc15' : p === G.ctrl2 ? '#38bdf8' : 0, p.stun);
   ctx.fillStyle = '#0a0f18'; ctx.beginPath(); ctx.arc(pk.x, pk.y, 5, 0, 7); ctx.fill();
   if(pk.car === G.ctrl && charge > 0){ ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(G.ctrl.x, G.ctrl.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.min(charge, .8) / .8 * Math.PI * 2); ctx.stroke(); }
   if(G.state === 'goal'){ ctx.fillStyle = G.teams[G.lastGoal.s].color + 'cc'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#fff'; ctx.font = '900 46px Anton,Inter'; ctx.textAlign = 'center'; ctx.fillText('🚨 GOAL! ' + G.lastGoal.sc.name.toUpperCase(), W / 2, H / 2 + 2); }
@@ -456,8 +501,8 @@ window.HKLive = {
   go(){ ov(''); if(G.state === 'intro'){ G.state = 'play'; say('The puck is dropped!'); }
     else if(G.state === 'inter'){ if(G.per >= 3){ G.ot = true; G.clock = G.perLen / 2; say('Sudden-death overtime! Next goal wins.'); } else { G.per++; G.clock = G.perLen; } G.state = 'play'; faceoff(); } },
   pause(){ if(G && G.state === 'play') G.paused = !G.paused; },
-  quit(){ if(!confirm('Leave this game? It won\'t count.')) return; cancelAnimationFrame(raf); const o = G.o; G = null; ov(''); (o.onQuit || goModes)(); },
-  done(){ ov(''); const o = G.o, r = G.result; G = null; o.onEnd && o.onEnd(r); }
+  quit(){ if(!confirm('Leave this game? It won\'t count.')) return; cancelAnimationFrame(raf); const o = G.o, n = G.net; if(n){ n.send({ t:'bye' }, true); n.onclose = null; setTimeout(() => n.close(), 300); } G = null; ov(''); (o.onQuit || goModes)(); },
+  done(quiet){ if(!G) return; ov(''); cancelAnimationFrame(raf); const o = G.o, r = G.result, n = G.net; if(n){ n.onclose = null; setTimeout(() => n.close(), 1500); } G = null; if(o.net && !r) return (o.onQuit || goModes)(); o.onEnd && o.onEnd(r); }
 };
 
 /* ================= Team Creator + Custom Leagues ================= */
@@ -555,9 +600,10 @@ window.hkPlayNow = function(){
       <label>You play as</label>${pills('side', [[0, 'Home'], [1, 'Away']])}
       <label>Difficulty</label>${pills('diff', [['easy', 'Rookie'], ['medium', 'Pro'], ['hard', 'All-Star']])}
       <label>Period length</label>${pills('len', [[60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']])}</div>
-    <button class="btn red big" onclick="hkPNGo()">Drop the Puck →</button>`;
+    <button class="btn red big" onclick="hkPNGo()">Drop the Puck →</button><button class="btn big" style="margin-top:.5rem;background:#2563eb" onclick="hkOnline()">🌐 Play Online vs a Friend</button>`;
   window._pnTeams = teams;
 };
+window.hkPNState = () => PN;
 window.hkPN = (k, v) => { PN[k] = v; hkPlayNow(); };
 window.hkPNGo = function(){
   const t = window._pnTeams; if(PN.home === PN.away) return toast('Pick two different teams.');
@@ -597,4 +643,38 @@ window.hkCareerLive = function(){
       showScreen2('hub'); renderHkCareer(); toast('Game done — grade ' + line.grade); },
     onQuit:() => { showScreen2('hub'); renderHkCareer(); } });
 };
+})();
+
+/* ================= Online play (2 players, room code) ================= */
+(function(){
+  const lobby = html => { showScreen2('setup'); $('#setupBody').innerHTML = `<div class="logo" style="margin-bottom:1rem"><h1 style="font-size:2rem">🌐 Play Online</h1><p>You vs a friend, live. Each of you controls one player on your team at a time.</p></div>${html}`; };
+  let pending = null;
+  window.hkOnline = function(){
+    if(!window.GXYNet) return toast('Online is still loading. Try again in a second.');
+    lobby(`<div class="hkcard hkf"><label>Host a game</label><p style="color:var(--dim);font-size:.85rem">Uses the teams, side and period length picked on the Play Now screen. You get a code to send your friend.</p>
+        <button class="btn red big" onclick="hkHost()">🏠 Host game</button></div>
+      <div class="hkcard hkf"><label>Join a game</label><input id="hkCode" maxlength="5" placeholder="Room code" style="text-transform:uppercase;font:800 1.3rem Inter;letter-spacing:.2em;text-align:center">
+        <button class="btn red big" style="margin-top:.6rem" onclick="hkJoin()">🔗 Join</button><p id="hkErr" style="color:var(--red2,#ff4b52);min-height:1.2em"></p></div>
+      <button class="btn ghost big" onclick="hkPlayNow()">← Back</button>`);
+  };
+  const cancel = () => { if(pending){ pending.cancel(); pending = null; } };
+  window.hkHostCancel = () => { cancel(); hkOnline(); };
+  window.hkHost = async function(){
+    const t = window._pnTeams || []; const P = window.hkPNState(); if(P.home === P.away) return toast('Pick two different teams on Play Now first.');
+    const home = t[P.home], away = t[P.away], meta = { home, away, len:P.len, guestSide:1 - P.side };
+    lobby('<div class="hkcard" style="text-align:center"><p>Setting up the room…</p></div>');
+    try{ pending = await GXYNet.host('hockey', meta); }catch(e){ return lobby(`<div class="hkcard"><p>Couldn't create a room: ${esc(e.message || e.code || e)}</p></div><button class="btn ghost big" onclick="hkOnline()">← Back</button>`); }
+    lobby(`<div class="hkcard" style="text-align:center"><p style="color:var(--dim)">Send this code to your friend:</p><div style="font:900 3rem Anton,Inter;letter-spacing:.25em;color:var(--gold);margin:.4rem 0">${pending.code}</div>
+      <p style="font-size:.9rem">${esc(away.abbr)} @ ${esc(home.abbr)} · you are <b>${P.side ? esc(away.abbr) : esc(home.abbr)}</b></p><p class="pulse" style="color:var(--dim)">Waiting for them to join…</p></div>
+      <button class="btn ghost big" onclick="hkHostCancel()">Cancel</button>`);
+    const me = pending; const conn = await me.connected; if(pending !== me) return conn.close(); pending = null;
+    HKLive.start({ home, away, userSide:P.side, diff:'medium', perLen:P.len, label:'Online · GSN', net:conn, netRole:'host', onEnd:() => hkOnline(), onQuit:() => hkOnline() });
+  };
+  window.hkJoin = async function(){
+    const c = $('#hkCode').value, err = $('#hkErr'); if(c.trim().length < 5) return err.textContent = 'Enter the 5-letter code.';
+    err.textContent = 'Connecting…';
+    try{ const j = await GXYNet.join(c, 'hockey'), m = j.meta, conn = await j.connected;
+      HKLive.start({ home:m.home, away:m.away, userSide:m.guestSide, diff:'medium', perLen:m.len, label:'Online · GSN', net:conn, netRole:'guest', onEnd:() => hkOnline(), onQuit:() => hkOnline() });
+    }catch(e){ err.textContent = e.message || 'Could not join.'; }
+  };
 })();
