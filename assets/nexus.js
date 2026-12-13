@@ -33,6 +33,21 @@
 .field-viz::after{content:'';position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 9 L14 12 L22 6 L35 11 L44 8 L52 14 L63 7 L74 12 L86 9 L100 11' fill='none' stroke='%23d8b4fe' stroke-width='1.2'/%3E%3C/svg%3E") center/100% 100%;filter:drop-shadow(0 0 4px ${P});animation:nxcr 1.6s infinite alternate}
 @keyframes nxcr{to{opacity:.45}}@keyframes nxpk{0%,80%,100%{opacity:1}83%{opacity:0}86%{opacity:1;filter:drop-shadow(0 0 8px ${P})}90%{opacity:.1}}.puck{animation:nxpk 1.9s infinite}`);
   }
+  /* admin menu: Ctrl+Shift+J (session only, same shortcut as Brand Clicker's) */
+  addEventListener('keydown', e => {
+    if(!(e.ctrlKey && e.shiftKey && e.code === 'KeyJ')) return;
+    if(/brand-clicker/.test(location.pathname)) return;           // Brand Clicker keeps its own admin menu
+    e.preventDefault(); let m = document.getElementById('nxAdm'); if(m){ m.remove(); return; }
+    const home = /\/games\//.test(location.pathname) ? '../' : '', b = (u, l) => `<a href="${u}" style="display:block;margin:4px 0;padding:7px 10px;border-radius:8px;background:#3b0764;color:#fff;text-decoration:none;font-weight:700">${l}</a>`;
+    m = document.createElement('div'); m.id = 'nxAdm';
+    m.style.cssText = 'position:fixed;right:14px;top:14px;z-index:200;width:270px;background:#0b0418f2;border:1px solid #a855f7;border-radius:12px;padding:12px;color:#f3e8ff;font:600 13px Inter,Arial,sans-serif;box-shadow:0 10px 40px #000a';
+    m.innerHTML = `<b style="font-size:15px">🛠 Admin · Nexus Event</b><div style="opacity:.7;margin:2px 0 6px">Test runs stay in this tab, no badge or tally. Now: ${phase() || 'off'}${T ? ' (test)' : ''}</div>`
+      + b(home + 'index.html?nexus=buildup', '⏳ Build-up') + b(home + 'index.html?nexus=live', '💥 Live moment (15s)') + b(home + 'index.html?nexus=rescue', '🛟 Rescue')
+      + b(home + 'index.html?nexus=finale', '✨ Finale + Season 3') + b(home + 'index.html?nexus=replay', '▶ Replay')
+      + b(home + 'games/trivia.html?nexus=buildup', '🧠 Trivia glitch') + b(home + 'games/gxy-football.html?nexus=buildup', '🏈 YOUFL glitch') + b(home + 'games/gxy-hockey.html?nexus=buildup', '🏒 Hockey glitch')
+      + b(location.pathname + '?nexus=off', '✖ End test mode');
+    document.body.appendChild(m);
+  });
   const lib = document.getElementById('library');
   window.NX = { phase, LIVE, TARGET };
   if(!lib) return;
