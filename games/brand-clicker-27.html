@@ -181,6 +181,7 @@ html,body{margin:0;height:100%;background:#05060a;overflow:hidden;font-family:sy
 <div class="sheet" id="set"><div class="glass">
   <div class="sh"><h2>Settings</h2><button class="x" data-close>✕</button></div>
   <div class="row"><button class="btn alt" id="rename">Change username</button><button class="btn alt" id="rmSet"></button><button class="btn alt" id="wipe">Reset save</button><button class="btn alt" id="themeBtn" hidden></button><button class="btn alt" id="sndBtn"></button></div>
+  <div id="admSet"></div>
   <p class="note">Fan remake for GXY Arcade, built from Kraken2022's original "Brand Clicker! – Full Game – PC Edition". Brand names and logos belong to their owners; this game isn't sponsored or endorsed by them. Brand Items and Ethereum are in-game only.</p>
 </div></div>
 <div id="reveal" class="glass"><span class="chip" id="rvChip"></span><h2 id="rvName"></h2><p id="rvSub"></p><button class="btn" id="claim">Claim &amp; Apply</button></div>
@@ -640,7 +641,7 @@ for(const ev of BC_EVENTS) for(const [id, nm, slug] of ev.brands) if(!BR[id]){ c
 let curPass = 1;
 // admin mode: Ctrl+Shift+J toggles (session only, never saved)
 let ADMIN = 0;
-addEventListener('keydown', e => { if(e.ctrlKey && e.shiftKey && e.code === 'KeyJ'){ e.preventDefault(); ADMIN ^= 1; toast('Admin mode ' + (ADMIN ? 'ON' : 'OFF')); if($('bpTiers').offsetParent) renderPass(); } });
+addEventListener('keydown', e => { if(e.ctrlKey && e.shiftKey && e.code === 'KeyJ'){ e.preventDefault(); ADMIN ^= 1; toast('Admin mode ' + (ADMIN ? 'ON' : 'OFF')); renderAdm(); if($('bpTiers').offsetParent) renderPass(); } });
 const tierP = i => Math.min(PASSES[i].def.tiers, Math.floor(PASSES[i].st().xp / PASSES[i].def.xpPerTier));
 const THEMES = { neon:'Neon Night', ice:'Frostbite Ice' };
 function rwHtml(r){ const [t, v] = r;
@@ -689,6 +690,21 @@ function openSheet(id){ if(busy) return; closeSheets(); if(RENDER[id]) RENDER[id
 function closeSheets(){ document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on')); }
 let rt = 0; function refreshOpen(){ const s = document.querySelector('.sheet.on'); if(s && RENDER[s.id] && !['pc', 'pass', 'battle', 'trade', 'lb', 'stats', 'museum', 'room'].includes(s.id) && Date.now() - rt > 700){ rt = Date.now(); RENDER[s.id](); } }
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
+// admin section in Settings (only while admin mode is on)
+function renderAdm(){
+  const el = $('admSet'); if(!el) return;
+  if(!ADMIN){ el.innerHTML = ''; return; }
+  const A = [['bi', '💰 +1M Brand Items'], ['eth', '⟠ +10K Ethereum'], ['keys', '🔑 +25 Box Keys'], ['boost', '⚡ 10-min boost'], ['all', '📦 Unlock every brand'], ['pass', '🎟️ Max both passes'], ['zero', '🧹 Zero currencies']];
+  el.innerHTML = `<h3 style="margin:14px 0 6px">🛠 Admin</h3><div class="row" style="flex-wrap:wrap">${A.map(([k, l]) => `<button class="btn alt" data-adm="${k}">${l}</button>`).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;margin-top:6px">${[['buildup', '⏳ Nexus build-up'], ['live', '💥 Nexus live'], ['rescue', '🛟 Nexus rescue'], ['finale', '✨ Nexus finale'], ['off', '✖ End Nexus test']].map(([m, l]) => `<a class="btn alt" href="../index.html?nexus=${m}">${l}</a>`).join('')}</div>`;
+  el.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => { const k = b.dataset.adm;
+    if(k === 'bi') S.bi += 1e6; if(k === 'eth') S.eth += 1e4; if(k === 'keys') S.keys += 25; if(k === 'boost') S.boostUntil = Date.now() + 6e5;
+    if(k === 'all') for(const x of COLLECT) if(!S.owned.includes(x.id)){ S.owned.push(x.id); S.counts[x.id] = S.counts[x.id] || 1; }
+    if(k === 'pass') PASSES.forEach(P => { const st = P.st(); st.xp = Math.max(st.xp, P.def.tiers * P.def.xpPerTier); st.prem = 1; });
+    if(k === 'zero'){ S.bi = 0; S.eth = 0; S.keys = 0; }
+    save(); mon(); toast('Admin: ' + b.textContent); });
+}
+renderAdm();
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('.sheet').forEach(s => s.onclick = e => { if(e.target === s) closeSheets(); });
 $('logoBox').addEventListener('click', tap);
