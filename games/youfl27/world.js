@@ -124,35 +124,55 @@ const geo = {
   shoe:new THREE.BoxGeometry(.16, .1, .3), ball:new THREE.SphereGeometry(.14, 14, 10)
 };
 geo.ball.scale(1, 1, 1.7);
-export function numberTex(num, fg, bg){
-  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.fillStyle = fg; g.font = '900 86px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(num, 64, 70);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
 const DEC = {};
 function decal(team){ const u = LOGO(team); if(!DEC[u]){ const tx = new THREE.TextureLoader().load(u); tx.colorSpace = THREE.SRGBColorSpace; DEC[u] = new THREE.MeshBasicMaterial({ map:tx, transparent:true, alphaTest:.3 }); } return DEC[u]; }
+/* team uniforms: home = team color jersey, away = white jersey; both built from color, color2 and accent */
+const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
+export function uniform(t, home){
+  const c = t.color, c2 = t.color2 || '#ffffff', ac = t.accent || c2;
+  const trim = ac.toLowerCase() === c.toLowerCase() ? c2 : ac;
+  return home
+    ? { jersey:c, num:c2, outline:trim, sleeve:[c2, trim], pants:lum(c2) > .55 ? c2 : '#d9d4c7', pStripe:[c, trim], helmet:c, hStripe:c2, mask:lum(c) > .5 ? '#222222' : '#d4d4d4', socks:c, sockBand:c2 }
+    : { jersey:'#f4f4f4', num:c, outline:trim.toLowerCase() === '#ffffff' ? c2 : trim, sleeve:[c, trim], pants:c, pStripe:[c2, trim], helmet:c, hStripe:c2, mask:lum(c) > .5 ? '#222222' : '#d4d4d4', socks:c, sockBand:'#f4f4f4' };
+}
+export function numberTex(num, fg, bg, outline){
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.font = '900 86px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if(outline && outline.toLowerCase() !== bg.toLowerCase()){ g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = outline; g.strokeText(num, 64, 70); }
+  g.fillStyle = fg; g.fillText(num, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const ugeo = { sleeve:new THREE.CylinderGeometry(.13, .12, .24, 10), band:new THREE.CylinderGeometry(.132, .132, .035, 10), hStripe:new THREE.TorusGeometry(.214, .022, 4, 20, Math.PI),
+  pStripe:new THREE.BoxGeometry(.03, .5, .02), sock:new THREE.CylinderGeometry(.115, .1, .26, 8), sockBand:new THREE.CylinderGeometry(.118, .118, .04, 8) };
 export function makePlayer(team, num, isHome){
-  const jersey = isHome ? team.color : '#f4f4f4', trim = isHome ? (team.color2 || '#fff') : team.color;
-  const G = new THREE.Group(), m = c => new THREE.MeshStandardMaterial({ color:c, roughness:.6 });
-  const pants = m(isHome ? '#d9d4c7' : team.color), jm = m(jersey), sk = m(skin[Math.floor(Math.random() * skin.length)]);
+  const U = uniform(team, isHome);
+  const G = new THREE.Group(), MC = {}, m = c => MC[c] || (MC[c] = new THREE.MeshStandardMaterial({ color:c, roughness:.6 }));
+  const pants = m(U.pants), jm = m(U.jersey), sk = new THREE.MeshStandardMaterial({ color:skin[Math.floor(Math.random() * skin.length)], roughness:.6 });
   const legs = [], arms = [];
   for(const s of [-1, 1]){
     const hip = new THREE.Group(); hip.position.set(0, .95, s * .14);
-    const leg = new THREE.Mesh(geo.leg, pants); leg.position.y = -.38; hip.add(leg);
+    const leg = new THREE.Mesh(geo.leg, pants); leg.position.y = -.3; leg.scale.y = .72; hip.add(leg);
+    U.pStripe.forEach((c, i) => { const st = new THREE.Mesh(ugeo.pStripe, m(c)); st.position.set(i ? .028 : -.028, -.28, s * .128); hip.add(st); });
+    const sock = new THREE.Mesh(ugeo.sock, m(U.socks)); sock.position.y = -.6; hip.add(sock);
+    const sb = new THREE.Mesh(ugeo.sockBand, m(U.sockBand)); sb.position.y = -.53; hip.add(sb);
     const shoe = new THREE.Mesh(geo.shoe, m('#111')); shoe.position.set(.06, -.72, 0); hip.add(shoe);
     G.add(hip); legs.push(hip);
     const sh = new THREE.Group(); sh.position.set(0, 1.55, s * .42);
-    const arm = new THREE.Mesh(geo.arm, sk); arm.position.y = -.28; sh.add(arm); G.add(sh); arms.push(sh);
+    const arm = new THREE.Mesh(geo.arm, sk); arm.position.y = -.28; sh.add(arm);
+    const sl = new THREE.Mesh(ugeo.sleeve, jm); sl.position.y = -.1; sh.add(sl);
+    U.sleeve.forEach((c, i) => { const b = new THREE.Mesh(ugeo.band, m(c)); b.position.y = -.17 + i * .045; sh.add(b); });
+    G.add(sh); arms.push(sh);
   }
   const torso = new THREE.Mesh(geo.torso, jm); torso.position.y = 1.32; G.add(torso);
   const pads = new THREE.Mesh(geo.pads, jm); pads.position.y = 1.6; pads.rotation.y = Math.PI / 2; G.add(pads);
-  const nm = new THREE.MeshBasicMaterial({ map:numberTex(num, trim, jersey), transparent:false });
+  const nm = new THREE.MeshBasicMaterial({ map:numberTex(num, U.num, U.jersey, U.outline) });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), nm); back.position.set(-.31, 1.38, 0); back.rotation.y = -Math.PI / 2; G.add(back);
   const front = back.clone(); front.position.x = .31; front.rotation.y = Math.PI / 2; G.add(front);
-  const helmet = new THREE.Mesh(geo.helmet, new THREE.MeshStandardMaterial({ color:team.color, roughness:.25, metalness:.3 })); helmet.position.y = 1.93; G.add(helmet);
+  const helmet = new THREE.Mesh(geo.helmet, new THREE.MeshStandardMaterial({ color:U.helmet, roughness:.25, metalness:.3 })); helmet.position.y = 1.93; G.add(helmet);
+  const hs = new THREE.Mesh(ugeo.hStripe, m(U.hStripe)); hs.position.y = 1.93; G.add(hs);
   const dm = decal(team);
   for(const s of [-1, 1]){ const d = new THREE.Mesh(geo.decal, dm); d.position.set(-.02, 1.95, s * .215); d.rotation.y = s > 0 ? 0 : Math.PI; G.add(d); }
-  const mask = new THREE.Mesh(geo.mask, m('#ccc')); mask.position.set(.17, 1.88, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); G.add(mask);
+  const mask = new THREE.Mesh(geo.mask, m(U.mask)); mask.position.set(.17, 1.88, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); G.add(mask);
   G.traverse(o => { if(o.isMesh) o.castShadow = true; });
   G.userData = { legs, arms, phase:Math.random() * 6 };
   G.scale.setScalar(.92);
