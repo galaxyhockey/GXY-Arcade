@@ -241,7 +241,7 @@ export class Ped {
     else if (this.state === 'chase') {
       sp = this.runSpeed || 5.4; tx = G.player.x; tz = G.player.z;
       const d = Math.hypot(tx - this.x, tz - this.z);
-      if (this.kind === 'enemy') { this.atk = (this.atk || 0) - dt; if (d < 1.4) { sp = 0; this.h = Math.atan2(tx - this.x, tz - this.z); if (this.atk <= 0) { this.atk = 1.1; this.swing = 1; G.onEnemyHit?.(this.dmg || 7); } } }
+      if (this.kind === 'enemy') { this.atk = (this.atk || 0) - dt; if (d < 1.4) { sp = 0; this.h = Math.atan2(tx - this.x, tz - this.z); if (this.atk <= 0) { this.atk = 1.3; this.swing = 1; G.onEnemyHit?.(this.dmg || 5); } } }
     }
     else if (this.state === 'follow') { const d = Math.hypot(G.player.x - this.x, G.player.z - this.z); if (G.player.car) { this.x = G.player.x; this.z = G.player.z; this.mesh.visible = false; return; } this.mesh.visible = true; sp = d > 6 ? 5 : d > 2.5 ? 2.4 : 0; tx = G.player.x; tz = G.player.z; }
     else if (this.state === 'idle') { sp = 0; }
@@ -432,7 +432,7 @@ function carCarCollisions() {
     if (rv < 0) {
       const jimp = -1.4 * rv / (1 / ma + 1 / mb);
       a.vx -= jimp * best.nx / ma; a.vz -= jimp * best.nz / ma; b.vx += jimp * best.nx / mb; b.vz += jimp * best.nz / mb;
-      const impact = -rv; if (impact > 4) { a.damage(impact * 1.4 / ma); b.damage(impact * 1.4 / mb); G.onCarCar?.(a, b, impact); }
+      const impact = -rv; if (impact > 4) { const ram = k => k === 'police' || k === 'rival' ? .55 : 1; a.damage(impact * 1.4 / ma * ram(b.kind)); b.damage(impact * 1.4 / mb * ram(a.kind)); G.onCarCar?.(a, b, impact); }
     }
   }
 }

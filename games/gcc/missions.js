@@ -1,5 +1,5 @@
 // Gateway City Crime — mission director + Act I (M01–M08)
-import { THREE, G, P, ROAD, POI, clamp, rand, angDiff } from './core.js';
+import { THREE, G, P, ROAD, POI, clamp, rand, angDiff, keys } from './core.js';
 import { Car, Ped, heat, setHeat, chaseAI, makeHuman, makeDriver } from './entities.js';
 import { route } from './world.js';
 import { sfx } from './audio.js';
@@ -87,7 +87,7 @@ function makeCtx(def, from) {
     putInCar(car) { G.player.enterCar(car, true); },
     checkpoint(n) { m.cp = n; D.active.cp = n; G.ui.toast('Checkpoint'); },
     fail(msg) { D.active.failMsg = msg; D.active.failed = true; for (const w of D.waits) w.rej(FAIL); D.waits = []; throw FAIL; },
-    enemy(p, look = LOOK.thug, o = {}) { const q = new Ped(p.x, p.z, { look, kind: 'enemy' }); q.keep = true; q.state = 'idle'; q.hp = o.hp || 70; q.dmg = o.dmg || 7; q.runSpeed = o.speed || 4.6; spawned.push(q); return q; },
+    enemy(p, look = LOOK.thug, o = {}) { const q = new Ped(p.x, p.z, { look, kind: 'enemy' }); q.keep = true; q.state = 'idle'; q.hp = o.hp || 70; q.dmg = o.dmg || 5; q.runSpeed = o.speed || 4.6; spawned.push(q); return q; },
     follower(p, look, name) { const q = m.ped(p, look, { name }); q.state = 'follow'; q.followPlayer = true; return q; },
     async fight(list, label = 'Fight them off') {
       for (const e of list) e.state = 'chase';
@@ -129,7 +129,24 @@ function makeCtx(def, from) {
       G.ui.progress(null); G.ui.prompt(null); m.check();
     },
     flashback(on) { G.renderer.domElement.style.filter = on ? 'sepia(.55) saturate(.55) contrast(1.1) brightness(.95)' : ''; G.flashback = on; },
-    become(who) { G.save.chars[who].unlocked = true; G.switchTo(who, true); },
+    payChar(who, n) { G.save.chars[who].cash += n; },
+    async stealth(guards, goal, label, opt = {}) {
+      let meter = 0; const q = posOf(goal), mk = setMarker(q.x, q.z, 0x38e8ff, label, opt.r || 3); G.gps = q;
+      try {
+        await m.until(() => {
+          const pl = G.player; let seen = 0;
+          for (const g of guards) { if (g.ko) continue; const dx = pl.x - g.x, dz = pl.z - g.z, d = Math.hypot(dx, dz); const dot = (dx * Math.sin(g.h) + dz * Math.cos(g.h)) / (d || 1);
+            if (d < 15 && dot > .45) seen = Math.max(seen, (15 - d) / 15 * (keys.ShiftLeft ? 1.6 : 1)); if (d < 2.5) seen = 1; }
+          meter = clamp(meter + (seen ? seen * G.dt * 1.4 : -G.dt * .4), 0, 1);
+          G.ui.progress(meter); G.ui.objective(`${label} · stay out of sight (${Math.round(meter * 100)}%)`);
+          if (meter >= 1) m.fail('You were spotted.');
+          return Math.hypot(pl.x - q.x, pl.z - q.z) < (opt.r || 3) && (!opt.press || (G.ui.prompt('Press E'), G.actE));
+        });
+      } finally { clearMarker(mk); G.gps = null; G.ui.progress(null); G.ui.prompt(null); }
+      m.check();
+    },
+    patrol(p, path, look = LOOK.guard) { const g = m.ped(p, look); g.state = 'walk'; g.path = path; g.pi = 0; g.speed = 1.2; return g; },
+    become(who) { G.save.chars[who].unlocked = true; G.switchTo(who, true); G.player.hp = 100; },
     passenger(car, look) { const h = makeDriver(look); h.group.scale.setScalar(.9); h.group.position.set(.42, -.35, .1); car.mesh.add(h.group); spawned.push({ remove() { car.mesh.remove(h.group); } }); return h; },
   };
   return m;
@@ -202,6 +219,7 @@ const LOOK = {
   ethan: { shirt: 0xd35400, pants: 0x2a3a5a, skin: 0xe0ac69, hair: 0x3b2414 },
   tiana: { shirt: 0x2d5a3a, pants: 0x222, skin: 0x5c3a21, hair: 0x111, vest: 0x2d5a3a },
   thug: { shirt: 0x151515, pants: 0x151515, skin: 0xc68642, cap: 0x222222 },
+  guard: { shirt: 0x2a3340, pants: 0x1a1d22, skin: 0xc68642, cap: 0x1a1d22 },
   assoc: { shirt: 0x2a2a35, pants: 0x1d1d25, skin: 0xf1c27d, hair: 0x555555 },
 };
 export { LOOK };

@@ -234,6 +234,6 @@ MISSIONS.push(
     await m.say([['Owen', 'He was trying to tell you the job was a setup.'], ['Matt', 'I know. I know now.'], ['Jessica (text)', 'Mr. Schatterbrand. I can prove where the money went. — J. Holmes'], ['Matt (phone)', "Ryan. We need to meet somebody."]]);
     m.flag('danny_warning'); m.flag('matt_choice_player_knows'); G.save.evidence.danny_note = true;
   },
-  after() { G.ui.big('ACT II COMPLETE', 'The Ghosts of 2019 · Act III arrives in the next build', 5); },
+  after() { G.ui.big('ACT II COMPLETE', 'The Ghosts of 2019 · Next: Act III — White Collars, Dirty Money', 5); },
 },
 );

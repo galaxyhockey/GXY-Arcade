@@ -3,6 +3,7 @@ import { THREE, G, P, ROAD, POI, clamp, lerp, rand, pick, angDiff, rng, keys, mo
 import { W, buildWorld, collideCircle, inWater } from './world.js';
 import { Car, Ped, makeHuman, animHuman, populationUpdate, heat, addHeat, setHeat, copSees, carLightMats, MODELS } from './entities.js';
 import './missions2.js';
+import './missions3.js';
 import { MISSIONS, D, startMission, directorTick, markerTick, abortMission, failActive, setMarker, clearMarker, LOOK } from './missions.js';
 import { UI, uiTick, drawFullMap } from './ui.js';
 import { unlockAudio, setRadio, radioMuffle, engineSound, sfx, STATIONS, A as AU } from './audio.js';
@@ -154,7 +155,7 @@ function respawn(kind) {
     const pois = [POI.clinic, POI.clinicE]; const c = pois.reduce((a, b) => Math.hypot(a.x - pl.x, a.z - pl.z) < Math.hypot(b.x - pl.x, b.z - pl.z) ? a : b);
     G.teleport(c.x, c.z, Math.PI); pl.hp = 100; pl.armor = 0; G.clock += 120; for (const q of [...G.cars]) if (q.kind === 'police') q.remove();
     for (const q of [...G.peds]) if (q.kind === 'cop') q.remove();
-    G.paused = false;
+    G.paused = $('fail').style.display === 'flex';
   }, 2500);
 }
 
@@ -393,7 +394,7 @@ function missionStartTick() {
   G.markersRef = D.markers;
   const nm = nextMission();
   G.blips = [];
-  if (nm) G.blips.push({ x: POI[nm.start].x, z: POI[nm.start].z, color: '#ffd23f', label: nm.who === 'ryan' ? 'R' : nm.who === 'matt' ? 'M' : 'J' });
+  if (nm) G.blips.push({ x: POI[nm.start].x, z: POI[nm.start].z, color: '#ffd23f', label: { ryan: 'R', matt: 'M', jessica: 'J', any: '★' }[nm.who] });
   for (const pc of POSTCARDS) if (G.player.who === 'jessica' && G.player.ability.active > 0 && !G.save.collectibles.includes(pc.id)) G.blips.push({ x: pc.x, z: pc.z, color: '#ff7a3d' });
   if (D.active) { if (startMk) { clearMarker(startMk); startMk = null; } G._needLeave = true; return; }
   if (nm && startFor !== nm.id) { if (startMk) clearMarker(startMk); startMk = setMarker(POI[nm.start].x, POI[nm.start].z, 0xffd23f, nm.title, 3); startFor = nm.id; }
@@ -401,7 +402,7 @@ function missionStartTick() {
   const p = POI[nm.start], d = Math.hypot(G.player.x - p.x, G.player.z - p.z);
   if (G._needLeave) { if (d > 12) G._needLeave = false; else return; }
   if (d < 4.5 && (!G.player.car || Math.abs(G.player.car.speed) < 3)) {
-    if (G.save.active !== nm.who) { UI.prompt(`Switch to ${G.save.chars[nm.who].name} to start this mission`); return; }
+    if (nm.who !== 'any' && G.save.active !== nm.who) { UI.prompt(`Switch to ${G.save.chars[nm.who].name} to start this mission`); return; }
     if (heat.level) { UI.prompt('Lose the police first'); return; }
     UI.prompt(null); clearMarker(startMk); startMk = null; startFor = null; startMission(nm.id);
   }
@@ -426,7 +427,7 @@ function switchTo(who, force) {
   s.active = who; pl.setLook(who); const c = s.chars[who];
   const home = { ryan: POI.ryanApt, matt: POI.towyard, jessica: POI.jessApt }[who];
   const [x, z, h] = c.pos || [home.x, home.z, Math.PI];
-  G.teleport(x, z, h); pl.hp = c.hp || 100;
+  G.teleport(x, z, h); pl.hp = c.hp > 0 ? c.hp : 100;
   if (!G.player.ownedCar(who) && c.car) { const car = new Car(c.car.model, x + 6, z + 2, Math.PI / 2, { kind: 'owned', paint: c.car.paint, driver: null }); pl.ownCar(who, car); }
   UI.big(c.name.toUpperCase(), { ryan: 'Ryan: "Okay. Where was I?"', matt: 'Matt: "Somebody better be paying for this."', jessica: 'Jessica: "Let\'s see who\'s lying today."' }[who], 2.5);
 }
@@ -444,8 +445,8 @@ function showTab(t) {
   document.querySelectorAll('#menuTabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   if (t === 'map') { b.innerHTML = '<canvas id="fullmap" width="1200" height="760"></canvas><p class="mut">Click the map to set or clear a waypoint.</p>'; drawFullMap($('fullmap')); }
   if (t === 'missions') {
-    b.innerHTML = MISSIONS.map(m => (m.id === 'M01' ? '<h3>Act I — Small Money, Big Problems</h3>' : m.id === 'M09' ? '<h3>Act II — The Ghosts of 2019</h3>' : '') + `<div class="row ${s.completed.includes(m.id) ? 'done' : ''}"><b>${m.id}</b> ${m.title} <span class="mut">${m.where}</span> ${s.completed.includes(m.id) ? '✓ <button data-r="' + m.id + '">Replay</button>' : m === nextMission() ? '← next' : ''}</div>`).join('')
-      + '<h3 class="mut">Act III — White Collars, Dirty Money (next build)</h3><h3 class="mut">Act IV — Everybody Has a Price</h3><h3 class="mut">Act V — The Last Crossing</h3>'
+    b.innerHTML = MISSIONS.map(m => (m.id === 'M01' ? '<h3>Act I — Small Money, Big Problems</h3>' : m.id === 'M09' ? '<h3>Act II — The Ghosts of 2019</h3>' : m.id === 'M16' ? '<h3>Act III — White Collars, Dirty Money</h3>' : '') + `<div class="row ${s.completed.includes(m.id) ? 'done' : ''}"><b>${m.id}</b> ${m.title} <span class="mut">${m.where}</span> ${s.completed.includes(m.id) ? '✓ <button data-r="' + m.id + '">Replay</button>' : m === nextMission() ? '← next' : ''}</div>`).join('')
+      + '<h3 class="mut">Act IV — Everybody Has a Price (next build)</h3><h3 class="mut">Act V — The Last Crossing</h3>'
       + (D.active ? '<p><button id="abort">Abandon current mission</button></p>' : '');
     b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { if (D.active) return; closeMenu(); startMission(x.dataset.r); });
     $('abort') && ($('abort').onclick = () => { abortMission(); closeMenu(); });

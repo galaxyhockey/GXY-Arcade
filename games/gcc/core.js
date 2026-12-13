@@ -79,6 +79,8 @@ export const POI = {
   rec:       { b: [1, 6],  name: 'Southside Rec Center', icon: '🏀', sign: 'SOUTHSIDE REC CENTER' },
   school:    { b: [-3, 6], name: 'Lafayette Elementary', icon: '🏫', sign: 'LAFAYETTE ELEMENTARY' },
   owen:      { b: [0, 6],  name: 'Pike Machine Works', icon: '⚙', sign: 'PIKE MACHINE WORKS' },
+  cafe:      { b: [-2, -1], name: 'Civic Diner', icon: '☕', sign: 'CIVIC DINER' },
+  fincenter: { b: [0, -3], name: 'Gateway Financial Center', icon: '🏦', sign: 'GATEWAY FINANCIAL' },
   clinic:    { b: [-1, 2], name: 'Gateway Clinic', icon: '✚', sign: 'GATEWAY CLINIC' },
   clinicE:   { b: [5, 2],  name: 'Eastbank Clinic', icon: '✚', sign: 'EASTBANK CLINIC' },
 };

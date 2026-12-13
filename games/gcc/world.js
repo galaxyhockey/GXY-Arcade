@@ -236,8 +236,8 @@ export async function buildWorld(scene, onProgress) {
         continue;
       }
       const dep = bd * .55;
-      bld(cx, z0 + dep / 2, bw - 4, dep, h, poi.id === 'harbor' ? 'glassBlue' : style);
-      if (poi.sign) signs.push([poi.sign, cx, Math.min(h - 1.5, 6.5), z0 + dep + .35, 0, Math.min(bw - 10, 22)]);
+      bld(cx, z0 + 3 + dep / 2, bw - 6, dep, h, poi.id === 'harbor' ? 'glassBlue' : style);
+      if (poi.sign) signs.push([poi.sign, cx, Math.min(h - 1.5, 6.5), z0 + 3 + dep + .35, 0, Math.min(bw - 10, 22)]);
       parked.push([x0 + 6, z1 - 10, 0], [x1 - 6, z1 - 12, Math.PI]);
       continue;
     }
