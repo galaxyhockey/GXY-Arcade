@@ -4,6 +4,7 @@ import { W, buildWorld, collideCircle, inWater } from './world.js';
 import { Car, Ped, makeHuman, animHuman, populationUpdate, heat, addHeat, setHeat, copSees, carLightMats, MODELS } from './entities.js';
 import './missions2.js';
 import './missions3.js';
+import './missions4.js';
 import { MISSIONS, D, startMission, directorTick, markerTick, abortMission, failActive, setMarker, clearMarker, LOOK } from './missions.js';
 import { UI, uiTick, drawFullMap } from './ui.js';
 import { unlockAudio, setRadio, radioMuffle, engineSound, sfx, STATIONS, A as AU } from './audio.js';
@@ -445,8 +446,8 @@ function showTab(t) {
   document.querySelectorAll('#menuTabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   if (t === 'map') { b.innerHTML = '<canvas id="fullmap" width="1200" height="760"></canvas><p class="mut">Click the map to set or clear a waypoint.</p>'; drawFullMap($('fullmap')); }
   if (t === 'missions') {
-    b.innerHTML = MISSIONS.map(m => (m.id === 'M01' ? '<h3>Act I — Small Money, Big Problems</h3>' : m.id === 'M09' ? '<h3>Act II — The Ghosts of 2019</h3>' : m.id === 'M16' ? '<h3>Act III — White Collars, Dirty Money</h3>' : '') + `<div class="row ${s.completed.includes(m.id) ? 'done' : ''}"><b>${m.id}</b> ${m.title} <span class="mut">${m.where}</span> ${s.completed.includes(m.id) ? '✓ <button data-r="' + m.id + '">Replay</button>' : m === nextMission() ? '← next' : ''}</div>`).join('')
-      + '<h3 class="mut">Act IV — Everybody Has a Price (next build)</h3><h3 class="mut">Act V — The Last Crossing</h3>'
+    b.innerHTML = MISSIONS.map(m => (m.id === 'M01' ? '<h3>Act I — Small Money, Big Problems</h3>' : m.id === 'M09' ? '<h3>Act II — The Ghosts of 2019</h3>' : m.id === 'M16' ? '<h3>Act III — White Collars, Dirty Money</h3>' : m.id === 'M25' ? '<h3>Act IV — Everybody Has a Price</h3>' : '') + `<div class="row ${s.completed.includes(m.id) ? 'done' : ''}"><b>${m.id}</b> ${m.title} <span class="mut">${m.where}</span> ${s.completed.includes(m.id) ? '✓ <button data-r="' + m.id + '">Replay</button>' : m === nextMission() ? '← next' : ''}</div>`).join('')
+      + '<h3 class="mut">Act V — The Last Crossing (next build)</h3>'
       + (D.active ? '<p><button id="abort">Abandon current mission</button></p>' : '');
     b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { if (D.active) return; closeMenu(); startMission(x.dataset.r); });
     $('abort') && ($('abort').onclick = () => { abortMission(); closeMenu(); });
