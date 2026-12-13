@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gateway City Crime</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",Arial,sans-serif;color:#fff;user-select:none}
+#game canvas{display:block}
+.hud{position:fixed;pointer-events:none;text-shadow:0 2px 4px #000c}
+#mini{position:fixed;left:24px;bottom:24px;width:230px;height:230px;border-radius:50%;box-shadow:0 6px 30px #000a;pointer-events:none}
+#bars{position:fixed;left:30px;bottom:262px;width:218px;pointer-events:none}
+#bars div{height:7px;background:#0008;border-radius:4px;margin-top:4px;overflow:hidden}#bars i{display:block;height:100%}
+#hp{background:linear-gradient(90deg,#3ddc84,#7cff6b)}#armor{background:linear-gradient(90deg,#3a8dff,#38e8ff)}
+#topr{right:28px;top:22px;text-align:right}
+#cash{font:900 34px "Arial Black",Arial;color:#9dff8a;letter-spacing:1px}
+#clock{font-size:18px;opacity:.9}
+#stars{font-size:28px;letter-spacing:2px;color:#ffffff30}#stars .on{color:#ffd23f;text-shadow:0 0 12px #ffb000}#stars .blink{animation:bl .6s infinite}@keyframes bl{50%{opacity:.25}}
+#abil{position:fixed;right:28px;top:130px;width:200px;height:8px;background:#0008;border-radius:4px;overflow:hidden;pointer-events:none}
+#abil i{display:block;height:100%;background:#888}#abil.ready i{background:linear-gradient(90deg,#c06bff,#38e8ff)}
+#abil::after{content:attr(data-label);position:absolute;right:0;top:10px;font-size:12px;white-space:nowrap}
+#abilWrap{position:fixed;right:28px;top:130px;height:30px;width:200px;pointer-events:none}
+#speed{right:30px;bottom:28px;font:900 52px "Arial Black",Arial;text-align:right;display:none}#speed small{font-size:16px}
+.cdmg{width:140px;height:6px;background:#0008;margin-left:auto;border-radius:3px;overflow:hidden}.cdmg i{display:block;height:100%;background:#ffb000}
+#obj{left:50%;top:22px;transform:translateX(-50%);background:#000a;padding:10px 22px;border-radius:10px;font-size:18px;border-left:4px solid #ffd23f;display:none;max-width:70vw;text-align:center}
+#timer{left:50%;top:76px;transform:translateX(-50%);font:900 26px Arial;display:none}
+#prog{left:50%;top:114px;transform:translateX(-50%);width:240px;height:8px;background:#0008;border-radius:4px;display:none;overflow:hidden}#prog i{display:block;height:100%;width:0;background:#ff3d7f}
+#prompt{left:50%;bottom:180px;transform:translateX(-50%);background:#000b;padding:8px 18px;border-radius:8px;font-weight:700;display:none}
+#hint{left:50%;bottom:130px;transform:translateX(-50%);background:#0009;padding:8px 18px;border-radius:8px;opacity:0;transition:opacity .4s;font-size:14px}
+#toast{right:28px;top:175px;background:#000b;padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .4s;font-weight:700}
+#big{left:0;right:0;top:32%;text-align:center;opacity:0;transition:opacity .5s}
+#bigT{font:900 64px "Arial Black",Arial;letter-spacing:3px;background:linear-gradient(90deg,#ffd23f,#ff3d7f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 8px #000)}
+#bigS{font-size:20px;margin-top:6px}
+#area{left:50%;bottom:262px;transform:translateX(-50%);font:900 30px "Arial Black",Arial;letter-spacing:2px;opacity:0;transition:opacity .8s;color:#ffd23f}
+#radio{left:50%;top:150px;transform:translateX(-50%);text-align:center;font-size:20px;opacity:0;transition:opacity .4s}
+#sub{left:50%;bottom:90px;transform:translateX(-50%);max-width:70vw;text-align:center;font-size:16px;opacity:0;transition:opacity .3s;background:#0007;padding:6px 14px;border-radius:6px}
+#dlg{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);width:min(760px,80vw);background:linear-gradient(#0d1020ee,#05060cee);border:1px solid #ffffff22;border-left:4px solid #ff3d7f;padding:14px 20px;border-radius:12px;display:none;pointer-events:none}
+#dlgWho{font-weight:900;color:#ffd23f;font-size:15px;text-transform:uppercase;letter-spacing:1px}#dlgTxt{font-size:19px;margin-top:4px;line-height:1.35}
+#dlg::after{content:"Enter ▸";position:absolute;right:14px;bottom:8px;font-size:11px;opacity:.5}
+#choice,#card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,86vw);background:#0b0d18f2;border:1px solid #ffffff2a;border-radius:14px;padding:20px;display:none;z-index:5}
+#choice button{display:block;width:100%;text-align:left;margin-top:10px;background:#1a1e33;border:1px solid #ffffff22;color:#fff;padding:12px 14px;border-radius:8px;font-size:16px;cursor:pointer}#choice button:hover{background:#2b3257;border-color:#ffd23f}
+#card{pointer-events:none;text-align:center;font-size:18px;line-height:1.6}#card b{display:block;color:#ffd23f;letter-spacing:2px}#card small{opacity:.5}
+#fail,#menu,#title,#loading,#mobile{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10}
+#fail{background:#300a0acc;text-align:center}#fail h2{font:900 56px "Arial Black";color:#ff5a5a;margin:0}#fail button,.btn{margin:6px;padding:12px 26px;font-size:17px;border-radius:10px;border:0;background:#ffd23f;color:#111;font-weight:800;cursor:pointer}
+#menu{background:#05060ce8;justify-content:flex-start;padding-top:40px}
+#menuTabs button{background:none;border:0;color:#fff9;font:800 18px Arial;padding:10px 16px;cursor:pointer;border-bottom:3px solid transparent}#menuTabs button.on{color:#fff;border-color:#ff3d7f}
+#menuBody{width:min(1200px,94vw);max-height:78vh;overflow:auto;margin-top:16px}
+#menuBody canvas{width:100%;border-radius:10px;cursor:crosshair}
+#menuBody .row{padding:10px;border-bottom:1px solid #ffffff14}.row.done{opacity:.7}.mut{opacity:.55}
+#menuBody button{background:#1a1e33;color:#fff;border:1px solid #ffffff33;border-radius:6px;padding:6px 12px;cursor:pointer;margin:2px}
+.grid2{display:grid;grid-template-columns:260px 1fr;gap:12px 20px;align-items:center;font-size:16px}
+.char{display:inline-flex;flex-direction:column;gap:6px;width:250px;margin:8px;padding:16px;border-radius:12px;background:#12152a;border:1px solid #ffffff22}.char.on{border-color:#ffd23f}
+#menuClose{position:absolute;right:30px;top:24px;font-size:26px;background:none;border:0;color:#fff;cursor:pointer}
+#title{background:radial-gradient(ellipse at center,#0000 30%,#000c 100%)}
+#title h1{font:900 clamp(48px,8vw,110px) "Arial Black",Arial;margin:0;letter-spacing:4px;background:linear-gradient(180deg,#fff 10%,#ffd23f 55%,#ff3d7f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px #000)}
+#title h2{margin:0 0 30px;font-weight:300;letter-spacing:8px;font-size:20px}
+#title p{max-width:640px;text-align:center;opacity:.7;font-size:13px}
+#loading{display:flex;background:#05060c}#loading .bar{width:320px;height:6px;background:#222;border-radius:3px;overflow:hidden;margin-top:18px}#loadBar{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff3d7f);transition:width .3s}
+#mobile{background:#05060c;text-align:center;padding:30px}
+body.pre #mini,body.pre #bars,body.pre .hud,body.pre #abil{visibility:hidden}
+#fps{right:10px;bottom:4px;font-size:11px;opacity:.6}
+</style></head>
+<body class="pre">
+<div id="game"></div>
+<canvas id="mini" width="460" height="460"></canvas>
+<div id="bars"><div><i id="hp"></i></div><div><i id="armor"></i></div></div>
+<div id="topr" class="hud"><div id="cash">$0</div><div id="clock"></div><div id="stars"></div></div>
+<div id="abil"><i></i></div>
+<div id="speed" class="hud"></div>
+<div id="obj" class="hud"></div><div id="timer" class="hud"></div><div id="prog" class="hud"><i></i></div>
+<div id="prompt" class="hud"></div><div id="hint" class="hud"></div><div id="toast" class="hud"></div>
+<div id="big" class="hud"><div id="bigT"></div><div id="bigS"></div></div>
+<div id="area" class="hud"></div><div id="radio" class="hud"></div><div id="sub" class="hud"></div><div id="fps" class="hud"></div>
+<div id="dlg"><div id="dlgWho"></div><div id="dlgTxt"></div></div>
+<div id="choice"></div><div id="card"></div><div id="fail"></div>
+<div id="menu"><button id="menuClose">✕</button><div id="menuTabs">
+  <button data-t="map">Map</button><button data-t="missions">Missions</button><button data-t="chars">Characters</button><button data-t="stats">Stats</button><button data-t="settings">Settings</button><button data-t="save">Save / Load</button><button data-t="admin" id="adminTab" style="display:none">Admin</button>
+</div><div id="menuBody"></div></div>
+<div id="title"><h1>GATEWAY CITY CRIME</h1><h2>EVERYBODY OWES SOMEBODY</h2>
+  <div><button class="btn" id="btnContinue">Continue</button><button class="btn" id="btnNew">Start Game</button></div>
+  <p>A GXY Arcade original. Contains crime themes, strong language and fictional violence. All characters, businesses and events are fictional. Desktop only — keyboard &amp; mouse or controller.</p></div>
+<div id="loading"><div style="font:900 34px Arial Black;letter-spacing:3px">GATEWAY CITY CRIME</div><div class="bar"><div id="loadBar"></div></div><p style="opacity:.6">Building the city…</p></div>
+<div id="mobile"><h1>🖥️ Play on PC</h1><p>Gateway City Crime is a desktop game. Open GXY Arcade on a computer with a keyboard and mouse or a controller.</p><p><a href="../index.html" style="color:#ffd23f">Back to GXY Arcade</a></p></div>
+<script>
+  const touchOnly = matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches;
+  if (touchOnly || innerWidth < 700) { document.getElementById('mobile').style.display = 'flex'; document.getElementById('loading').style.display = 'none'; window.GCC_BLOCK = 1; }
+</script>
+<script type="module">if (!window.GCC_BLOCK) import('./gcc/main.js');</script>
+</body></html>
