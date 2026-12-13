@@ -1,6 +1,6 @@
 // GXY Arcade service worker: precache the arcade so it installs and plays offline.
 // Bump VERSION whenever you change files so players get the update.
-const VERSION='arcade-v55';
+const VERSION='arcade-v56';
 const CORE=[
 './','index.html','manifest.webmanifest',
 'assets/aero-news.css',
@@ -48,7 +48,7 @@ const CORE=[
 'games/price-history.js',
 'store.html',
 'store/store-core.js',
-'games/gateway-city-crime.html',
+'games/gateway-city-crime.html','games/youfl27.html','games/youfl27/game.js','games/youfl27/world.js','games/youfl27/teams.js','covers/youfl27.svg',
 'games/gcc/core.js',
 'games/gcc/world.js',
 'games/gcc/entities.js',
