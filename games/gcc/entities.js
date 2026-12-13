@@ -221,8 +221,9 @@ export class Ped {
     G.scene.add(this.mesh); G.peds.push(this);
   }
   remove() { G.scene.remove(this.mesh); const i = G.peds.indexOf(this); if (i >= 0) G.peds.splice(i, 1); this.removed = true; }
-  knock(fromX, fromZ, power = 1) {
-    if (this.state === 'down') return; this.state = 'down'; this.t = 3 + power; this.downAng = Math.atan2(this.x - fromX, this.z - fromZ);
+  knock(fromX, fromZ, power = 1, dmg = 0) {
+    if (this.state === 'down') return; this.state = 'down'; this.t = 3 + power;
+    if (dmg) { this.hp -= dmg; if (this.hp <= 0) this.ko = true; } this.downAng = Math.atan2(this.x - fromX, this.z - fromZ);
     this.kvx = Math.sin(this.downAng) * 6 * power; this.kvz = Math.cos(this.downAng) * 6 * power;
     G.onPedHit?.(this);
   }
@@ -231,13 +232,18 @@ export class Ped {
       this.t -= dt; this.x += this.kvx * dt; this.z += this.kvz * dt; this.kvx *= 1 - 4 * dt; this.kvz *= 1 - 4 * dt;
       collideCircle(this, .35);
       this.mesh.rotation.set(-Math.PI / 2 + .1, this.downAng, 0, 'YXZ'); this.mesh.position.set(this.x, .45, this.z);
-      if (this.t <= 0) { this.state = 'flee'; this.t = 8; this.mesh.rotation.set(0, 0, 0); }
+      if (this.t <= 0 && !this.ko) { this.state = this.kind === 'enemy' ? 'chase' : this.kind === 'npc' ? (this.followPlayer ? 'follow' : 'idle') : 'flee'; this.t = 8; this.mesh.rotation.set(0, 0, 0); }
       return;
     }
     let tx, tz, sp = this.speed;
     if (this.state === 'flee' || this.state === 'run') { sp = 4.2; this.t -= dt; if (this.t <= 0 && this.state === 'flee') this.state = 'walk';
       const pl = G.player; tx = this.x + (this.x - pl.x); tz = this.z + (this.z - pl.z); }
-    else if (this.state === 'chase') { sp = this.runSpeed || 5.4; tx = G.player.x; tz = G.player.z; }
+    else if (this.state === 'chase') {
+      sp = this.runSpeed || 5.4; tx = G.player.x; tz = G.player.z;
+      const d = Math.hypot(tx - this.x, tz - this.z);
+      if (this.kind === 'enemy') { this.atk = (this.atk || 0) - dt; if (d < 1.4) { sp = 0; this.h = Math.atan2(tx - this.x, tz - this.z); if (this.atk <= 0) { this.atk = 1.1; this.swing = 1; G.onEnemyHit?.(this.dmg || 7); } } }
+    }
+    else if (this.state === 'follow') { const d = Math.hypot(G.player.x - this.x, G.player.z - this.z); if (G.player.car) { this.x = G.player.x; this.z = G.player.z; this.mesh.visible = false; return; } this.mesh.visible = true; sp = d > 6 ? 5 : d > 2.5 ? 2.4 : 0; tx = G.player.x; tz = G.player.z; }
     else if (this.state === 'idle') { sp = 0; }
     else if (this.target) { tx = this.target[0]; tz = this.target[1]; if (Math.hypot(tx - this.x, tz - this.z) < .6) { this.target = null; this.onArrive?.(); } }
     else if (this.path) { const p = this.path[this.pi]; tx = p[0]; tz = p[1]; if (Math.hypot(tx - this.x, tz - this.z) < 1) this.pi = (this.pi + 1) % this.path.length; }
@@ -247,7 +253,8 @@ export class Ped {
       this.x += Math.sin(this.h) * sp * dt; this.z += Math.cos(this.h) * sp * dt; this.phase += dt * sp * 3.2;
       collideCircle(this, .35);
     }
-    animHuman(this, this.phase, sp > 0 ? clamp(sp / 4, .25, .9) : 0);
+    this.swing = Math.max(0, (this.swing || 0) - dt * 3);
+    animHuman(this, this.phase, sp > 0 ? clamp(sp / 4, .25, .9) : 0, this.swing);
     this.mesh.position.set(this.x, this.onBridgeY(), this.z); this.mesh.rotation.y = this.h;
   }
   onBridgeY() { return this.x > 160 && this.x < 300 ? 0 : .3; }

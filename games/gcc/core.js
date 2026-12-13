@@ -76,6 +76,9 @@ export const POI = {
   gym:       { b: [-4, 3], name: 'Harbor Gym', icon: '🏋', sign: 'HARBOR GYM' },
   terminal:  { b: [-9, -3],name: 'Gateway Terminal', icon: '✈', sign: 'GATEWAY INTERNATIONAL' },
   shuttle:   { b: [-10, 1],name: 'Nightline Shuttle', icon: '🚐', sign: 'NIGHTLINE SHUTTLE' },
+  rec:       { b: [1, 6],  name: 'Southside Rec Center', icon: '🏀', sign: 'SOUTHSIDE REC CENTER' },
+  school:    { b: [-3, 6], name: 'Lafayette Elementary', icon: '🏫', sign: 'LAFAYETTE ELEMENTARY' },
+  owen:      { b: [0, 6],  name: 'Pike Machine Works', icon: '⚙', sign: 'PIKE MACHINE WORKS' },
   clinic:    { b: [-1, 2], name: 'Gateway Clinic', icon: '✚', sign: 'GATEWAY CLINIC' },
   clinicE:   { b: [5, 2],  name: 'Eastbank Clinic', icon: '✚', sign: 'EASTBANK CLINIC' },
 };

@@ -2,6 +2,7 @@
 import { THREE, G, P, ROAD, POI, clamp, lerp, rand, pick, angDiff, rng, keys, mouse, hit, endFrameInput, pollPad, pad, padHit, fmtMoney, region, XR, ZR } from './core.js';
 import { W, buildWorld, collideCircle, inWater } from './world.js';
 import { Car, Ped, makeHuman, animHuman, populationUpdate, heat, addHeat, setHeat, copSees, carLightMats, MODELS } from './entities.js';
+import './missions2.js';
 import { MISSIONS, D, startMission, directorTick, markerTick, abortMission, failActive, setMarker, clearMarker, LOOK } from './missions.js';
 import { UI, uiTick, drawFullMap } from './ui.js';
 import { unlockAudio, setRadio, radioMuffle, engineSound, sfx, STATIONS, A as AU } from './audio.js';
@@ -289,7 +290,9 @@ function playerTick(dt) {
   if ((mouse.click && mouse.locked) || padHit(1)) {
     pl.punch = 1;
     for (const p of G.peds) if (p.state !== 'down' && Math.hypot(p.x - pl.x - Math.sin(pl.h) * .9, p.z - pl.z - Math.cos(pl.h) * .9) < 1.1) {
-      p.knock(pl.x, pl.z, pl.who === 'matt' ? (ab.active > 0 ? 1.4 : 1) : .6); sfx('thud');
+      const pdmg = (pl.who === 'matt' ? 38 : 26) * (pl.who === 'matt' && ab.active > 0 ? 1.8 : 1);
+      p.knock(pl.x, pl.z, pl.who === 'matt' ? (ab.active > 0 ? 1.4 : 1) : .6, pdmg); sfx('thud');
+      if (p.kind === 'enemy' || p.kind === 'npc') break;
       if (p.kind === 'cop') addHeat(1, 'assault'); else if (copSees(pl.x, pl.z, 50)) addHeat(1, 'assault');
       for (const q of G.peds) if (q !== p && Math.hypot(q.x - pl.x, q.z - pl.z) < 20 && q.kind === 'ped') { q.state = 'flee'; q.t = 6; }
       break;
@@ -308,6 +311,7 @@ function playerTick(dt) {
 
 // ---------------- heat ----------------
 let bustT = 0, copFootT = 0;
+G.onEnemyHit = d => { const pl = G.player; if (pl.car) return; pl.hp -= d * (pl.who === 'matt' && pl.ability.active > 0 ? .3 : 1); sfx('thud', .7); if (pl.hp <= 0) respawn('wasted'); };
 G.onHeat = (lvl, why) => { sfx('star'); G.save.stats.maxStars = Math.max(G.save.stats.maxStars, lvl); };
 G.onPlayerHitPed = (p, sp) => { if (copSees(G.player.x, G.player.z)) addHeat(1, 'hit pedestrian'); else if (Math.random() < .25) addHeat(1, 'witness'); G.player.car.damage(1); };
 G.onCarCar = (a, b, imp) => {
@@ -415,8 +419,8 @@ function collectTick(t) {
 }
 
 // ---------------- characters ----------------
-function switchTo(who) {
-  const s = G.save; if (!s.chars[who].unlocked || who === s.active || D.active || heat.level) { if (heat.level) UI.toast("Can't switch while wanted"); return; }
+function switchTo(who, force) {
+  const s = G.save; if (!force && (!s.chars[who].unlocked || who === s.active || D.active || heat.level)) { if (heat.level) UI.toast("Can't switch while wanted"); return; }
   const pl = G.player, cur = s.chars[s.active]; cur.pos = [pl.x, pl.z, pl.h]; cur.hp = pl.hp;
   if (pl.car) pl.exitCar();
   s.active = who; pl.setLook(who); const c = s.chars[who];
@@ -427,6 +431,7 @@ function switchTo(who) {
   UI.big(c.name.toUpperCase(), { ryan: 'Ryan: "Okay. Where was I?"', matt: 'Matt: "Somebody better be paying for this."', jessica: 'Jessica: "Let\'s see who\'s lying today."' }[who], 2.5);
 }
 
+G.switchTo = switchTo;
 // ---------------- pause menu ----------------
 let menuTab = 'map';
 function openMenu(tab) {
@@ -439,8 +444,8 @@ function showTab(t) {
   document.querySelectorAll('#menuTabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   if (t === 'map') { b.innerHTML = '<canvas id="fullmap" width="1200" height="760"></canvas><p class="mut">Click the map to set or clear a waypoint.</p>'; drawFullMap($('fullmap')); }
   if (t === 'missions') {
-    b.innerHTML = '<h3>Act I — Small Money, Big Problems</h3>' + MISSIONS.map(m => `<div class="row ${s.completed.includes(m.id) ? 'done' : ''}"><b>${m.id}</b> ${m.title} <span class="mut">${m.where}</span> ${s.completed.includes(m.id) ? '✓ <button data-r="' + m.id + '">Replay</button>' : m === nextMission() ? '← next' : ''}</div>`).join('')
-      + '<h3 class="mut">Act II — The Ghosts of 2019 (next build)</h3><h3 class="mut">Act III — White Collars, Dirty Money</h3><h3 class="mut">Act IV — Everybody Has a Price</h3><h3 class="mut">Act V — The Last Crossing</h3>'
+    b.innerHTML = MISSIONS.map(m => (m.id === 'M01' ? '<h3>Act I — Small Money, Big Problems</h3>' : m.id === 'M09' ? '<h3>Act II — The Ghosts of 2019</h3>' : '') + `<div class="row ${s.completed.includes(m.id) ? 'done' : ''}"><b>${m.id}</b> ${m.title} <span class="mut">${m.where}</span> ${s.completed.includes(m.id) ? '✓ <button data-r="' + m.id + '">Replay</button>' : m === nextMission() ? '← next' : ''}</div>`).join('')
+      + '<h3 class="mut">Act III — White Collars, Dirty Money (next build)</h3><h3 class="mut">Act IV — Everybody Has a Price</h3><h3 class="mut">Act V — The Last Crossing</h3>'
       + (D.active ? '<p><button id="abort">Abandon current mission</button></p>' : '');
     b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { if (D.active) return; closeMenu(); startMission(x.dataset.r); });
     $('abort') && ($('abort').onclick = () => { abortMission(); closeMenu(); });

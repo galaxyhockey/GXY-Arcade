@@ -1,6 +1,7 @@
 // Gateway City Crime — mission director + Act I (M01–M08)
 import { THREE, G, P, ROAD, POI, clamp, rand, angDiff } from './core.js';
 import { Car, Ped, heat, setHeat, chaseAI, makeHuman, makeDriver } from './entities.js';
+import { route } from './world.js';
 import { sfx } from './audio.js';
 
 const FAIL = Symbol('fail');
@@ -86,6 +87,49 @@ function makeCtx(def, from) {
     putInCar(car) { G.player.enterCar(car, true); },
     checkpoint(n) { m.cp = n; D.active.cp = n; G.ui.toast('Checkpoint'); },
     fail(msg) { D.active.failMsg = msg; D.active.failed = true; for (const w of D.waits) w.rej(FAIL); D.waits = []; throw FAIL; },
+    enemy(p, look = LOOK.thug, o = {}) { const q = new Ped(p.x, p.z, { look, kind: 'enemy' }); q.keep = true; q.state = 'idle'; q.hp = o.hp || 70; q.dmg = o.dmg || 7; q.runSpeed = o.speed || 4.6; spawned.push(q); return q; },
+    follower(p, look, name) { const q = m.ped(p, look, { name }); q.state = 'follow'; q.followPlayer = true; return q; },
+    async fight(list, label = 'Fight them off') {
+      for (const e of list) e.state = 'chase';
+      G.ui.objective(label);
+      await m.until(() => { const left = list.filter(e => !e.ko).length; G.ui.objective(`${label} (${list.length - left}/${list.length})`); return left === 0; });
+      m.check();
+    },
+    async convoy(target, dest, label, near = 12, far = 90) {
+      const path = route(target.x, target.z, dest.x, dest.z); let pi = 1, lost = 0, stuck = 0, rev = 0;
+      if (path.length > 1) { const [ax, az] = path[0], [bx, bz] = path[1], L = Math.hypot(bx - ax, bz - az) || 1; target.h = Math.atan2(bx - ax, bz - az); target.x = ax + (bx - ax) / L * 12 - (bz - az) / L * 3.4; target.z = az + (bz - az) / L * 12 + (bx - ax) / L * 3.4; target.vx = target.vz = 0; target.sync(); }
+      target.driver = 'ai'; target.ctrl = (c, dt) => {
+        if (rev > 0) { rev -= dt; c.drive(dt, -1, 0, false); return; }
+        stuck = Math.abs(c.speed) < 1 ? stuck + dt : 0; if (stuck > 1.5) { stuck = 0; rev = 1.2; }
+        const p = path[Math.min(pi, path.length - 1)], d = Math.hypot(p[0] - c.x, p[1] - c.z); if (d < 9 && pi < path.length - 1) pi++;
+        const want = Math.atan2(p[0] - c.x, p[1] - c.z), da = angDiff(c.h, want), pd = Math.hypot(G.player.x - c.x, G.player.z - c.z);
+        const top = pd < near ? 13 : 9; c.drive(dt, c.speed < (Math.abs(da) > .4 ? 5 : top) ? 1 : -.4, clamp(da * 2.4, -1, 1), false);
+      };
+      const mk = setMarker(target.x, target.z, 0xff3d7f, null, 3, target);
+      try {
+        await m.until(() => {
+          const d = Math.hypot(G.player.x - target.x, G.player.z - target.z);
+          G.ui.objective(`${label} · distance ${Math.round(d)} m` + (d < near ? ' — too close, back off!' : d > far ? ' — losing them!' : ''));
+          G.ui.progress(clamp(1 - (d - near) / (far - near), 0, 1));
+          lost = d > far || d < near * .5 ? lost + G.dt : Math.max(0, lost - G.dt);
+          if (lost > 8) m.fail(d > far ? 'You lost the convoy.' : 'They spotted you.');
+          return Math.hypot(target.x - dest.x, target.z - dest.z) < 14;
+        });
+      } finally { clearMarker(mk); G.ui.progress(null); }
+      target.ctrl = null; target.driver = null; m.check();
+    },
+    async timing(label, hits = 3) {
+      let pos = 0, dir = 1, got = 0, cool = 0;
+      await m.until(() => {
+        pos += dir * G.dt * 1.4; if (pos > 1 || pos < 0) { dir *= -1; pos = clamp(pos, 0, 1); }
+        cool -= G.dt; G.ui.progress(pos); G.ui.prompt(`${label} — press E when the bar is in the middle (${got}/${hits})`);
+        if (G.actE && cool <= 0) { cool = .3; if (Math.abs(pos - .5) < .12) { got++; sfx('tick'); } else { G.ui.toast('Missed — try again'); } }
+        return got >= hits;
+      });
+      G.ui.progress(null); G.ui.prompt(null); m.check();
+    },
+    flashback(on) { G.renderer.domElement.style.filter = on ? 'sepia(.55) saturate(.55) contrast(1.1) brightness(.95)' : ''; G.flashback = on; },
+    become(who) { G.save.chars[who].unlocked = true; G.switchTo(who, true); },
     passenger(car, look) { const h = makeDriver(look); h.group.scale.setScalar(.9); h.group.position.set(.42, -.35, .1); car.mesh.add(h.group); spawned.push({ remove() { car.mesh.remove(h.group); } }); return h; },
   };
   return m;
@@ -101,6 +145,7 @@ export function startMission(id, from = 0) {
 }
 function cleanup() {
   const a = D.active; if (!a) return;
+  G.renderer.domElement.style.filter = ''; G.flashback = false;
   for (const s of a.ctx.spawned) { if (s === G.player.car) { s.keep = false; s.kind = 'parked'; continue; } s.remove?.(); }
   for (const w of D.waits) w.rej(FAIL); D.waits = [];
   for (const mk of [...D.markers]) clearMarker(mk);
@@ -342,7 +387,7 @@ export const MISSIONS = [
 {
   id: 'M06', title: 'The Family Business', who: 'ryan', where: 'Belleville · Evening', start: 'delvin', pay: 100,
   async run(m) {
-    const car = G.player.ownedCar('ryan') || m.car('Riverbend', curb(7, 4, 's'), Math.PI / 2, { paint: 0x6b6f75 });
+    const oc = G.player.ownedCar('ryan'), car = oc && Math.hypot(oc.x - POI.delvin.x, oc.z - POI.delvin.z) < 80 ? oc : m.car('Riverbend', curb(7, 4, 's'), Math.PI / 2, { paint: 0x6b6f75 });
     if (m.from === 0) {
       m.time(18, 30);
       const mom = m.ped({ x: POI.delvin.x - 1.5, z: POI.delvin.z }, LOOK.denise, { h: Math.PI }), eth = m.ped({ x: POI.delvin.x + 1.5, z: POI.delvin.z }, LOOK.ethan, { h: Math.PI });
@@ -451,6 +496,7 @@ export const MISSIONS = [
       ['Ryan', 'You said you worked towing.'], ['Matt', 'I do now.'], ['', '— Across town, a woman studies a photo of a black fleet sedan. —'], ['Jessica', 'So somebody finally found it.']]);
     m.flag('matt_past_known');
   },
-  after() { G.ui.big('ACT I COMPLETE', 'Small Money, Big Problems · Act II arrives in the next build', 5); },
+  after() { G.ui.big('ACT I COMPLETE', 'Small Money, Big Problems · Next: Act II — The Ghosts of 2019', 5); },
 },
 ];
+export { curb, road, makeCtx };
