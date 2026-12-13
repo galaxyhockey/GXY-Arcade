@@ -2,7 +2,7 @@
    Home (team 0) always attacks +X, away (team 1) attacks -X. Yard lines are measured from the offense's own goal (0..100). */
 import * as THREE from 'three';
 import { TEAMS } from './teams.js';
-import { FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo } from './world.js';
+import { FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE } from './world.js';
 
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -69,9 +69,9 @@ function menu(){
   const T = TEAMS.map((t, i) => ({ ...t, i, rating:72 + hash(t.abbr) % 18 }));
   const sel = { me:+(localStorage.y27_me || 0), opp:+(localStorage.y27_opp || 1), q:+(localStorage.y27_q || 5), diff:localStorage.y27_diff || 'pro', home:localStorage.y27_home !== 'away' };
   const draw = () => {
-    const grid = k => `<div class="grid">${T.map(t => `<button class="tm ${sel[k] === t.i ? 'on' : ''}" style="--c:${t.color}" data-k="${k}" data-i="${t.i}"><b>${t.abbr}</b><small>${esc(t.city)}</small><i>${t.rating}</i></button>`).join('')}</div>`;
+    const grid = k => `<div class="grid">${T.map(t => `<button class="tm ${sel[k] === t.i ? 'on' : ''}" style="--c:${t.color}" data-k="${k}" data-i="${t.i}"><img class="lg" src="${LOGO(t)}" alt=""><b>${t.abbr}</b><small>${esc(t.city)}</small><i>${t.rating}</i></button>`).join('')}</div>`;
     const pills = (k, o) => `<div class="pills">${o.map(([v, n]) => `<button class="${sel[k] === v ? 'on' : ''}" data-p="${k}" data-v='${JSON.stringify(v)}'>${n}</button>`).join('')}</div>`;
-    $('menu').innerHTML = `<div class="mbox"><a class="back" href="../index.html">← GXY Arcade</a><h1>YOUFL <span>'27</span></h1><p class="tag">3D football on GSN · Test Build</p>
+    $('menu').innerHTML = `<div class="mbox"><a class="back" href="../index.html">← GXY Arcade</a><h1><img src="${LEAGUE}" alt="" class="lgL">YOUFL <span>'27</span></h1><p class="tag">3D football on GSN · Test Build</p>
       <h3>Your team</h3>${grid('me')}<h3>Opponent</h3>${grid('opp')}
       <div class="row"><div><h3>You are</h3>${pills('home', [[true, 'Home'], [false, 'Away']])}</div><div><h3>Quarter length</h3>${pills('q', [[3, '3 min'], [5, '5 min'], [8, '8 min'], [15, '15 min']])}</div>
       <div><h3>Difficulty</h3>${pills('diff', [['rookie', 'Rookie'], ['pro', 'Pro'], ['allpro', 'All-Pro']])}</div></div>
@@ -112,10 +112,10 @@ function bug(){
   const [h, a] = S.teams, ql = S.ot ? 'OT' : ['1st', '2nd', '3rd', '4th'][S.q - 1], m = Math.floor(S.clock / 60), s = Math.floor(S.clock % 60);
   const dd = S.phase === 'pat' ? 'PAT' : `${['1st', '2nd', '3rd', '4th'][S.down - 1]} & ${S.yard + S.togo >= 100 ? 'Goal' : S.togo}`;
   const spot = S.yard === 50 ? 'Midfield' : S.yard < 50 ? `${team(S.poss).abbr} ${Math.round(S.yard)}` : `${team(1 - S.poss).abbr} ${Math.round(100 - S.yard)}`;
-  $('bug').innerHTML = `<div class="net">GSN</div><div class="t" style="--c:${a.color}">${S.poss === 1 ? '🏈 ' : ''}${esc(a.abbr)}<b>${S.score[1]}</b></div><div class="t" style="--c:${h.color}">${S.poss === 0 ? '🏈 ' : ''}${esc(h.abbr)}<b>${S.score[0]}</b></div>
+  $('bug').innerHTML = `<div class="net">GSN</div><div class="t" style="--c:${a.color}">${S.poss === 1 ? '🏈 ' : ''}<img class="lg" src="${LOGO(a)}" alt="">${esc(a.abbr)}<b>${S.score[1]}</b></div><div class="t" style="--c:${h.color}">${S.poss === 0 ? '🏈 ' : ''}<img class="lg" src="${LOGO(h)}" alt="">${esc(h.abbr)}<b>${S.score[0]}</b></div>
     <div class="q">${ql} ${m}:${String(s).padStart(2, '0')}</div><div class="dd">${dd}<small>${spot}</small></div>`;
   const jl = [`${a.abbr} ${S.score[1]}  ${h.abbr} ${S.score[0]}`, `${ql}  ${m}:${String(s).padStart(2, '0')}`], jk = jl.join('|');
-  if(jk !== S.jk){ S.jk = jk; drawJumbo(W3.jumbo, jl); }
+  if(jk !== S.jk){ S.jk = jk; drawJumbo(W3.jumbo, jl, [LOGO(a), LOGO(h)]); }
 }
 function say(t){ S.tick.unshift(t); S.tick.length = Math.min(S.tick.length, 2); $('tick').innerHTML = '🎙️ ' + S.tick.join(' &nbsp;·&nbsp; '); }
 let l3T = 0;
@@ -125,7 +125,7 @@ function panel(html){ $('panel').innerHTML = html; $('panel').style.display = ht
 
 function intro(){
   S.phase = 'intro'; S.t = 0; const [h, a] = S.teams;
-  panel(`<div class="intro"><div class="gsn">GSN · YOUFL '27 · LIVE</div><div class="vs"><div style="--c:${a.color}"><b>${esc(a.abbr)}</b><small>${esc(a.city)} ${esc(a.name)}</small></div><span>@</span><div style="--c:${h.color}"><b>${esc(h.abbr)}</b><small>${esc(h.city)} ${esc(h.name)}</small></div></div>
+  panel(`<div class="intro"><img src="${LEAGUE}" alt="" style="height:54px"><div class="gsn">GSN · YOUFL '27 · LIVE</div><div class="vs"><div style="--c:${a.color}"><img class="lg" src="${LOGO(a)}" alt=""><b>${esc(a.abbr)}</b><small>${esc(a.city)} ${esc(a.name)}</small></div><span>@</span><div style="--c:${h.color}"><img class="lg" src="${LOGO(h)}" alt=""><b>${esc(h.abbr)}</b><small>${esc(h.city)} ${esc(h.name)}</small></div></div>
     <p>${esc(h.city)} Stadium · ${S.qlen / 60}-minute quarters</p><button class="go" onclick="Y27.kickoff()">Start the game (Space)</button></div>`);
   say(`Welcome to GSN's YOUFL coverage: the ${a.name} visit the ${h.name}.`); bug();
 }
@@ -501,7 +501,7 @@ function endGame(){
   const pog = S.pl.map(p => ({ p, v:p.st.pass * .04 + p.st.rush * .1 + p.st.rec * .1 + p.st.td * 6 + p.st.tkl * .8 + p.st.sack * 3 + p.st.int * 5 })).sort((x, y) => y.v - x.v)[0].p;
   const line = p => p.role === 'QB' ? `${p.st.comp}/${p.st.att}, ${p.st.pass} yds, ${p.st.td} TD` : p.side === 'D' ? `${p.st.tkl} tackles, ${p.st.sack} sacks, ${p.st.int} INT` : `${p.st.rush + p.st.rec} yds, ${p.st.td} TD`;
   panel(`<div class="intro"><div class="gsn">GSN · FINAL${S.ot ? ' / OT' : ''}</div><h2>${w < 0 ? 'Tie game' : esc(team(w).city) + ' win!'}</h2>
-    <div class="vs"><div style="--c:${a.color}"><b>${esc(a.abbr)}</b><small>${S.score[1]}</small></div><span>–</span><div style="--c:${h.color}"><b>${esc(h.abbr)}</b><small>${S.score[0]}</small></div></div>
+    <div class="vs"><div style="--c:${a.color}"><img class="lg" src="${LOGO(a)}" alt=""><b>${esc(a.abbr)}</b><small>${S.score[1]}</small></div><span>–</span><div style="--c:${h.color}"><img class="lg" src="${LOGO(h)}" alt=""><b>${esc(h.abbr)}</b><small>${S.score[0]}</small></div></div>
     <table><tr><th></th><th>${esc(a.abbr)}</th><th>${esc(h.abbr)}</th></tr><tr><td>Total yards</td><td>${S.stats.yds[1]}</td><td>${S.stats.yds[0]}</td></tr><tr><td>First downs</td><td>${S.stats.fd[1]}</td><td>${S.stats.fd[0]}</td></tr><tr><td>Turnovers</td><td>${S.stats.to[1]}</td><td>${S.stats.to[0]}</td></tr></table>
     <div class="gsn" style="margin-top:10px">⭐ PLAYER OF THE GAME</div><p><b>${esc(pog.name)}</b> (${esc(team(pog.team).abbr)} ${pog.role.replace(/\d/, '')}) · ${line(pog)}</p>
     <button class="go" onclick="location.reload()">Play again</button> <a class="go ghost" href="../index.html">Back to the arcade</a></div>`);

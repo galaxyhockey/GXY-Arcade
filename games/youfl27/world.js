@@ -12,14 +12,17 @@ export function makeRenderer(mount){
   mount.appendChild(r.domElement); return r;
 }
 
+export const LOGO = t => `../assets/logos/icons/${t.logo}.png`, LEAGUE = '../assets/logos/youfl.png';
+const IMG = {}; export function img(u){ if(!IMG[u]){ IMG[u] = new Image(); IMG[u].src = u; } return IMG[u]; }
+const onLoad = (ims, fn) => Promise.all(ims.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(fn);
 /* ---------- field texture (drawn once per game: end zones use the teams' colors) ---------- */
 function fieldTexture(home, away, renderer){
   const W = 4096, H = 1820, px = W / 120, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   for(let i = 0; i < 24; i++){ g.fillStyle = i % 2 ? '#2f7a34' : '#357f39'; g.fillRect(i * 5 * px, 0, 5 * px + 1, H); }
   // grass noise
-  const img = g.getImageData(0, 0, W, H), d = img.data;
+  const noise = g.getImageData(0, 0, W, H), d = noise.data;
   for(let i = 0; i < d.length; i += 4){ const n = (Math.random() - .5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n * .6; }
-  g.putImageData(img, 0, 0);
+  g.putImageData(noise, 0, 0);
   const ez = (x, t) => { g.fillStyle = t.color; g.globalAlpha = .92; g.fillRect(x, 0, 10 * px, H); g.globalAlpha = 1;
     g.save(); g.translate(x + 5 * px, H / 2); g.rotate(x < W / 2 ? -Math.PI / 2 : Math.PI / 2); g.fillStyle = t.color2 || '#fff'; g.font = `900 ${H * .16}px Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText((t.name || t.city).toUpperCase(), 0, 0); g.restore(); };
@@ -36,7 +39,17 @@ function fieldTexture(home, away, renderer){
   // midfield logo
   g.globalAlpha = .85; g.fillStyle = home.color; g.beginPath(); g.arc(W / 2, H / 2, px * 5, 0, 7); g.fill(); g.globalAlpha = 1;
   g.fillStyle = home.color2 || '#fff'; g.font = `900 ${px * 3.4}px Arial Black, Arial`; g.fillText(home.abbr, W / 2, H / 2);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  const t = new THREE.CanvasTexture(c);
+  // team logo at midfield, league logo at both 25s, small team logos in the end zones (drawn once the images load)
+  const hl = img(LOGO(home)), al = img(LOGO(away)), lg = img(LEAGUE);
+  onLoad([hl, al, lg], () => {
+    const put = (im, x, y, w, rot) => { if(!im.naturalWidth) return; const h = w * im.naturalHeight / im.naturalWidth; g.save(); g.translate(x, y); g.rotate(rot || 0); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); };
+    g.fillStyle = '#357f39'; g.globalAlpha = 1; g.beginPath(); g.arc(W / 2, H / 2, px * 5.2, 0, 7); g.fillStyle = '#2f7a34'; g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = px * .22; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke();
+    put(hl, W / 2, H / 2, px * 13);
+    for(const y of [25, 75]) put(lg, (10 + y) * px, H / 2, px * 6, y < 50 ? -Math.PI / 2 : Math.PI / 2);
+    for(const [im, x, r] of [[al, 5 * px, -Math.PI / 2], [hl, 115 * px, Math.PI / 2]]) for(const s of [-1, 1]) put(im, x, H / 2 + s * H * .36, px * 5.5, r);
+    t.needsUpdate = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
 }
 
 export function buildWorld(scene, renderer, home, away){
@@ -107,7 +120,7 @@ export function buildWorld(scene, renderer, home, away){
 const skin = ['#8d5524', '#c68642', '#e0ac69', '#f1c27d', '#ffdbac', '#5c3a1e'];
 const geo = {
   leg:new THREE.CapsuleGeometry(.13, .5, 4, 8), torso:new THREE.CapsuleGeometry(.3, .45, 4, 10), pads:new THREE.BoxGeometry(.85, .22, .45),
-  arm:new THREE.CapsuleGeometry(.09, .42, 4, 8), helmet:new THREE.SphereGeometry(.21, 16, 12), mask:new THREE.TorusGeometry(.13, .02, 6, 12, Math.PI),
+  arm:new THREE.CapsuleGeometry(.09, .42, 4, 8), helmet:new THREE.SphereGeometry(.21, 16, 12), decal:new THREE.PlaneGeometry(.26, .2), mask:new THREE.TorusGeometry(.13, .02, 6, 12, Math.PI),
   shoe:new THREE.BoxGeometry(.16, .1, .3), ball:new THREE.SphereGeometry(.14, 14, 10)
 };
 geo.ball.scale(1, 1, 1.7);
@@ -116,6 +129,8 @@ export function numberTex(num, fg, bg){
   g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.fillStyle = fg; g.font = '900 86px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(num, 64, 70);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+const DEC = {};
+function decal(team){ const u = LOGO(team); if(!DEC[u]){ const tx = new THREE.TextureLoader().load(u); tx.colorSpace = THREE.SRGBColorSpace; DEC[u] = new THREE.MeshBasicMaterial({ map:tx, transparent:true, alphaTest:.3 }); } return DEC[u]; }
 export function makePlayer(team, num, isHome){
   const jersey = isHome ? team.color : '#f4f4f4', trim = isHome ? (team.color2 || '#fff') : team.color;
   const G = new THREE.Group(), m = c => new THREE.MeshStandardMaterial({ color:c, roughness:.6 });
@@ -135,6 +150,8 @@ export function makePlayer(team, num, isHome){
   const back = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), nm); back.position.set(-.31, 1.38, 0); back.rotation.y = -Math.PI / 2; G.add(back);
   const front = back.clone(); front.position.x = .31; front.rotation.y = Math.PI / 2; G.add(front);
   const helmet = new THREE.Mesh(geo.helmet, new THREE.MeshStandardMaterial({ color:team.color, roughness:.25, metalness:.3 })); helmet.position.y = 1.93; G.add(helmet);
+  const dm = decal(team);
+  for(const s of [-1, 1]){ const d = new THREE.Mesh(geo.decal, dm); d.position.set(-.02, 1.95, s * .215); d.rotation.y = s > 0 ? 0 : Math.PI; G.add(d); }
   const mask = new THREE.Mesh(geo.mask, m('#ccc')); mask.position.set(.17, 1.88, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); G.add(mask);
   G.traverse(o => { if(o.isMesh) o.castShadow = true; });
   G.userData = { legs, arms, phase:Math.random() * 6 };
@@ -148,9 +165,10 @@ export function animatePlayer(G, speed, dt, crouch){
   G.position.y = crouch ? -.25 : Math.abs(Math.cos(u.phase)) * .05 * a;
 }
 export function makeBall(){ const b = new THREE.Mesh(geo.ball, new THREE.MeshStandardMaterial({ color:'#7a3b16', roughness:.7 })); b.castShadow = true; return b; }
-export function drawJumbo(j, lines){
+export function drawJumbo(j, lines, logos){
   const g = j.canvas.getContext('2d'); g.fillStyle = '#050810'; g.fillRect(0, 0, 1024, 512);
   g.fillStyle = '#facc15'; g.font = '900 54px Arial Black, Arial'; g.textAlign = 'center'; g.fillText("YOUFL '27", 512, 80);
   g.fillStyle = '#fff'; g.font = '800 72px Arial Black, Arial'; lines.forEach((l, i) => g.fillText(l, 512, 200 + i * 110));
+  (logos || []).forEach((u, i) => { const im = img(u); if(im.naturalWidth){ const w = 150, h = w * im.naturalHeight / im.naturalWidth; g.drawImage(im, i ? 1024 - 20 - w : 20, 330 - h / 2, w, h); } else im.addEventListener('load', () => drawJumbo(j, lines, logos), { once:true }); });
   j.tex.needsUpdate = true;
 }
