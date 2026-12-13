@@ -749,7 +749,7 @@ function renderHkFranchise(){
     const g=(L.schedule[L.week]||[]).find(x=>x.home===HKFR.teamId||x.away===HKFR.teamId);
     const oppId=g?(g.home===HKFR.teamId?g.away:g.home):null;
     if(oppId!=null){ body+='<div style="margin:.6rem 0;font-size:.9rem;">Next: <b>vs '+L.teams[oppId].abbr+'</b> ('+L.teams[oppId].city+')</div>'+
-      '<button class="btn red big" onclick="hkSimGame('+oppId+')">⏩ Play Game</button>'; }
+      '<button class="btn red big" onclick="hkPlayLive('+oppId+')">🏒 Play Game Live</button><button class="btn big" style="margin-top:.4rem;background:var(--panel2)" onclick="hkSimGame('+oppId+')">⏩ Sim Game</button>'; }
   } else if(!HKFR.playoffs){
     body+='<div style="margin:.6rem 0;font-size:.85rem;color:var(--dim);">Regular season done! '+(rank<=8?'You made the playoffs (#'+rank+').':'You missed the playoffs.')+'</div>'+
       '<button class="btn red big" onclick="hkStartPlayoffs()">'+(rank<=8?'🏆 Cup Playoffs':'View Playoffs')+'</button>';
@@ -830,7 +830,7 @@ function renderHkCareer(){
   $('#hubStats').innerHTML='<div class="stat"><span class="l">Season</span><span class="v">'+p.season+'</span></div><div class="stat"><span class="l">OVR</span><span class="v" style="color:var(--gold)">'+p.overall+'</span></div><div class="stat"><span class="l">Age</span><span class="v">'+p.age+'</span></div>';
   let body='<div class="hkcard"><h3 style="color:'+t.color+'">'+esc(p.name)+' · '+p.position+'</h3><div style="font-size:.8rem;color:var(--dim);">'+esc(t.city)+' · Season '+p.season+' · Game '+Math.min(HKPC.week+1,L.schedule.length)+'/'+L.schedule.length+' · OVR '+p.overall+'</div>';
   if(HKPC.week<L.schedule.length){
-    body+='<button class="btn red big" style="margin-top:.6rem;" onclick="hkPlayGame(\'push\')">🔥 Play Hard</button><button class="btn big" style="margin-top:.4rem;background:var(--panel2)" onclick="hkPlayGame(\'steady\')">🎯 Play Smart</button>';
+    body+=(p.position!=='G'?'<button class="btn red big" style="margin-top:.6rem;" onclick="hkCareerLive()">🏒 Play Game Live</button>':'')+'<button class="btn big" style="margin-top:.4rem;background:var(--panel2)" onclick="hkPlayGame(\'push\')">🔥 Sim: Play Hard</button><button class="btn big" style="margin-top:.4rem;background:var(--panel2)" onclick="hkPlayGame(\'steady\')">🎯 Play Smart</button>';
   } else body+='<button class="btn red big" style="margin-top:.6rem;" onclick="hkEndSeason()">Finish Season →</button>';
   body+='</div>';
   if(ss.games) body+='<div class="hkcard"><h3>Season '+p.season+'</h3>'+hkStatLine(p,ss)+'<div class="boost-row"><span>Avg grade</span><b>'+Math.round(ss.gradeSum/ss.games)+'</b></div></div>';
@@ -916,6 +916,7 @@ window.gxyLoadLeaderboard=async function(){
 };
 </script>
 <script src="hockey-extra.js"></script>
+<script src="hockey-live.js"></script>
 <script src="../assets/gxy.js"></script>
 <script src="../assets/gxy-hooks.js"></script>
 <script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
