@@ -486,7 +486,7 @@ function draw(){
   }
   G.gl.forEach(g => drawG(g, g.y));
   for(const p of G.sk) if(!p.box) drawSk(p.x, p.y, typeof p.dir === 'number' ? p.dir : 0, p.team, p.num, p === G.ctrl ? '#facc15' : p === G.ctrl2 ? '#38bdf8' : 0, p.stun);
-  ctx.fillStyle = '#0a0f18'; ctx.beginPath(); ctx.arc(pk.x, pk.y, 5, 0, 7); ctx.fill();
+  if(!(window.NX_GLITCH && Math.random() < .12)){ ctx.fillStyle = window.NX_GLITCH && Math.random() < .2 ? '#a855f7' : '#0a0f18'; ctx.beginPath(); ctx.arc(pk.x, pk.y, 5, 0, 7); ctx.fill(); }
   if(pk.car === G.ctrl && charge > 0){ ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(G.ctrl.x, G.ctrl.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.min(charge, .8) / .8 * Math.PI * 2); ctx.stroke(); }
   if(G.state === 'goal'){ ctx.fillStyle = G.teams[G.lastGoal.s].color + 'cc'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#fff'; ctx.font = '900 46px Anton,Inter'; ctx.textAlign = 'center'; ctx.fillText('🚨 GOAL! ' + G.lastGoal.sc.name.toUpperCase(), W / 2, H / 2 + 2); }
   if(G.hold > 0 && G.state === 'play'){ ctx.fillStyle = '#0b1220aa'; ctx.font = '800 22px Inter'; ctx.textAlign = 'center'; ctx.fillText('FACEOFF', W / 2, 60); }

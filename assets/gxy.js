@@ -24,6 +24,7 @@
     { id:'frame-fire',   type:'frame', name:'Fire',         css:'linear-gradient(135deg,#facc15,#dc2626)' },
     { id:'frame-jungle', type:'frame', name:'Jungle',       css:'linear-gradient(135deg,#86efac,#166534)' },
     { id:'frame-galaxy', type:'frame', name:'Galaxy',       css:'conic-gradient(#6366f1,#ec4899,#22d3ee,#6366f1)' },
+    { id:'frame-nexus',  type:'frame', name:'Nexus',        css:'conic-gradient(#a855f7,#22d3ee,#3b0764,#a855f7)' },
     { id:'frame-rainbow',type:'frame', name:'Rainbow',      css:'conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7,#ef4444)' },
     // titles (shown under your name)
     { id:'title-rookie',  type:'title', name:'Rookie', free:true },
@@ -35,6 +36,8 @@
     { id:'title-captain', type:'title', name:'Captain' },
     { id:'title-champ',   type:'title', name:'Weekly Champ' },
     { id:'title-collector',type:'title', name:'Collector' },
+    { id:'title-nexus-there', type:'title', name:'I Was There' },
+    { id:'title-nexus-hero',  type:'title', name:'Nexus Hero' },
     // avatars
     ...['🎮','😎','🦊','🐼','🤖','👾','🚀','🏒','🏈','🛒','🚇','✈️','🧠','🔥','👑','🐉'].map((e,i) => ({ id:'av-'+i, type:'avatar', name:e, emoji:e, free:i < 6 })),
     // shelf themes for the launcher
@@ -328,6 +331,7 @@
   if(get('gxy_cloud_meta', {}).on) setTimeout(() => cloud().then(m => m.pull()).catch(()=>{}), 300);
 
   /* ---------------- public API ---------------- */
+  { const nx = document.createElement('script'); nx.src = ROOT + 'assets/nexus.js'; nx.defer = true; document.head.appendChild(nx); }   // Nexus Collapse live event
   window.GXY = { ROOT, GAMES, COSMETICS, ACH, event, played, addXP, toast, profile, saveProfile, levelOf, xpFor, owns, grant, weekly, stats,
     achievements:() => get('gxy_ach', {}), wallet, spend, toggleWish, onChange:f => cbs.push(f), cloud, padConnected:() => padOn };
 
