@@ -6,6 +6,7 @@ import './missions2.js';
 import './missions3.js';
 import './missions4.js';
 import './missions5.js';
+import { sideTick, propsHTML } from './side.js';
 import { MISSIONS, D, startMission, directorTick, markerTick, abortMission, failActive, setMarker, clearMarker, LOOK } from './missions.js';
 import { UI, uiTick, drawFullMap } from './ui.js';
 import { unlockAudio, setRadio, radioMuffle, engineSound, sfx, STATIONS, A as AU } from './audio.js';
@@ -458,6 +459,7 @@ function showTab(t) {
       + '<p class="mut">Each protagonist keeps their own cash, car and position. Tab also opens this screen.</p>';
     b.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { closeMenu(); switchTo(x.dataset.c); });
   }
+  if (t === 'props') b.innerHTML = propsHTML();
   if (t === 'stats') {
     const st = s.stats;
     b.innerHTML = `<div class="grid2"><div>Story missions</div><div>${s.completed.length} / 40</div><div>Gateway Postcards</div><div>${s.collectibles.length} / 25</div><div>Stunt jumps</div><div>${s.stunts.length} / ${RAMPS.length}</div>
@@ -549,7 +551,7 @@ function loop(now) {
     const dt = rdt * G.timeScale; G.dt = dt; G.t += dt; G.save.stats.playTime += rdt;
     playerTick(G.player.who === 'ryan' && G.player.car ? dt : dt);
     populationUpdate(dt); towTick(); heatTick(dt); envTick(dt);
-    directorTick(); missionStartTick(); markerTick(G.t); collectTick(G.t);
+    directorTick(); missionStartTick(); markerTick(G.t); collectTick(G.t); sideTick(rdt);
     const pc = G.player.car;
     let sirenNear = 0; if (heat.level) for (const c of G.cars) if (c.kind === 'police') sirenNear = Math.max(sirenNear, 1 - Math.hypot(c.x - G.player.x, c.z - G.player.z) / 120);
     engineSound(!!pc, pc ? clamp(Math.abs(pc.speed) / pc.spec.top * 1.6 % 1.05 + Math.abs(pc.speed) / pc.spec.top * .5, 0, 1.6) : 0, pc ? pc.drift : 0, sirenNear);

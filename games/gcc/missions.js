@@ -80,7 +80,7 @@ function makeCtx(def, from) {
       for (const r of rivals) { r.ctrl = null; r.driver = null; }
       return finalPos;
     },
-    cash(n) { G.addCash(n); },
+    cash(n) { m.earned = (m.earned || 0) + n; G.addCash(n); },
     flag(k, v = true) { G.save.flags[k] = v; },
     time(h, mm = 0) { G.clock = Math.floor(G.clock / 1440) * 1440 + h * 60 + mm; },
     tp(p, h = 0) { G.teleport(posOf(p).x, posOf(p).z, h); },
@@ -153,7 +153,7 @@ function makeCtx(def, from) {
 }
 
 export function startMission(id, from = 0) {
-  const def = MISSIONS.find(x => x.id === id); if (!def || D.active) return;
+  const def = MISSIONS.find(x => x.id === id) || SIDE.find(x => x.id === id); if (!def || D.active) return;
   const ctx = makeCtx(def, from);
   D.active = { def, ctx, cp: from, watch: [], failed: false };
   G.mission = D.active; setHeat(0);
@@ -172,7 +172,9 @@ function finish(ok) {
   const a = D.active; if (!a) return;
   if (ok) {
     cleanup(); D.active = null; G.mission = null;
-    const s = G.save; if (!s.completed.includes(a.def.id)) { s.completed.push(a.def.id); G.addCash(a.def.pay, true); s.flags['after_' + a.def.id] = true; }
+    const s = G.save;
+    if (a.def.side) { s.side = s.side || {}; s.side[a.def.id] = (s.side[a.def.id] || 0) + 1; s.activities = (s.activities || 0) + 1; sfx('pass'); G.ui.big('JOB COMPLETE', a.def.title + (a.ctx.earned ? ` · +$${a.ctx.earned.toLocaleString()}` : ''), 3); G.saveGame('auto'); return; }
+    if (!s.completed.includes(a.def.id)) { s.completed.push(a.def.id); G.addCash(a.def.pay, true); s.flags['after_' + a.def.id] = true; }
     sfx('pass'); G.ui.big('MISSION PASSED', `${a.def.title} · +$${a.def.pay.toLocaleString()}`);
     a.def.after?.(); G.saveGame('auto');
   } else {
@@ -225,6 +227,7 @@ const LOOK = {
 export { LOOK };
 
 // ---------- Act I ----------
+export const SIDE = [];
 export const MISSIONS = [
 {
   id: 'M01', title: 'Another Day in Paradise', who: 'ryan', where: 'Belleville · Morning', start: 'ryanApt', pay: 120,
