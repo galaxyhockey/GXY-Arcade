@@ -8,6 +8,15 @@ const car = (c) => `<svg width="70" height="28" viewBox="0 0 70 28"><path d="M4 
 const ball = (c, seam) => `<div style="width:26px;height:26px;border-radius:50%;background:${c};border:2px solid ${seam}"></div>`;
 const coin = c => `<div style="width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6,${c});border:2px solid #0003"></div>`;
 Object.assign(S, {
+  228:{ acc:'#9bbc0f', f:el => { layer(el, '#9bbc0f'); // Nokia: monochrome phone screen + snake
+      layer(el, 'linear-gradient(#0f380f22 1px,transparent 1px) 0 0/100% 6px,linear-gradient(90deg,#0f380f22 1px,transparent 1px) 0 0/6px 100%');
+      layer(el, 'linear-gradient(90deg,#0f380f 0 120px,transparent 0) 30% 70%/120px 12px no-repeat,linear-gradient(#0f380f,#0f380f) calc(30% + 108px) 62%/12px 30px no-repeat,radial-gradient(#0f380f 5px,transparent 6px) 70% 40%/16px 16px no-repeat', 'animation:rmPan 3s steps(12) infinite'); } },
+  229:{ acc:'#e30613', f:el => { layer(el, 'linear-gradient(180deg,#ffb700,#f08c00)'); // Kodak: film strip + flash
+      layer(el, 'repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 24px) 0 38%/100% 8px no-repeat,repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 24px) 0 62%/100% 8px no-repeat,linear-gradient(#1a1a1a,#1a1a1a) 0 36%/100% 28% no-repeat', 'animation:rmPan 4s linear infinite');
+      layer(el, 'radial-gradient(circle at 80% 20%,#fff 0,#fff0 30%)', 'animation:rmFlash 3s infinite'); } },
+  255:{ acc:'#ffd200', f:el => { layer(el, 'linear-gradient(180deg,#0b2f8a,#04164a)'); // Blockbuster: VHS shelves + ticket stripe
+      layer(el, 'repeating-linear-gradient(90deg,#111 0 18px,#ffd200 18px 20px,#1d3fa0 20px 38px,#e30613 38px 40px) 0 0/100% 70px,repeating-linear-gradient(180deg,transparent 0 70px,#5a3a1a 70px 78px)');
+      layer(el, 'linear-gradient(-8deg,transparent 42%,#ffd200 42% 58%,transparent 58%)'); } },
   40:{ acc:'#e4202e', f:el => { layer(el, 'linear-gradient(180deg,#000,#1a0505)'); // Atari: vector arcade grid + pong
       layer(el, 'linear-gradient(#e4202e55 1px,transparent 1px) 0 0/100% 20px,linear-gradient(90deg,#e4202e55 1px,transparent 1px) 0 0/20px 100%', 'transform:perspective(200px) rotateX(55deg);transform-origin:bottom;top:50%');
       props(el, `<div style="width:8px;height:8px;background:#fff"></div>`, 3, 'rmDrift', 2, 3, 1, 1, 'left');

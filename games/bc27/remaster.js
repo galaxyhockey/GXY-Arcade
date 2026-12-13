@@ -10,7 +10,7 @@ css.textContent = `.rmL{position:absolute;inset:0;pointer-events:none}.rmF{posit
 @keyframes rmPulse{0%,100%{opacity:.25;transform:scale(.9)}50%{opacity:.9;transform:scale(1.1)}}
 @keyframes rmBar{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
 @keyframes rmSpin{to{transform:rotate(360deg)}}
-@keyframes rmPan{to{background-position:240px 0}}
+@keyframes rmPan{to{background-position:240px 0}}@keyframes rmFlash{0%,85%,100%{opacity:0}90%{opacity:1}}
 @keyframes rmFlick{0%,100%{opacity:.55;transform:scaleY(1)}50%{opacity:.9;transform:scaleY(1.15)}}`;
 document.head.appendChild(css);
 const svg = (w, h, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)}")`;
