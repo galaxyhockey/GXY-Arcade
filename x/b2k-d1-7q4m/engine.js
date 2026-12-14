@@ -546,7 +546,7 @@ function nearestInter(){ let best = null, bd = 1e9;
 // ---------- main loop ----------
 let last = performance.now();
 function frame(now){ step(now); }
-function step(now){ const dt = Math.min(.05, (now - last) / 1000); last = now; pollPad(dt); if(G.paused){ R.render(scene, cam); return; }
+function step(now){ const dt = Math.min(.05, (now - last) / 1000) * (G.timeScale || 1); last = now; pollPad(dt); if(G.paused){ R.render(scene, cam); return; }
   G.t += dt; updatePlayer(dt); for(const n of G.npcs.slice()) n.update(dt); for(const t of G.ticks.slice()) t(dt);
   (G.markers || []).forEach(m => { m.userData.ar.position.y = 3 + Math.sin(G.t * 3) * .25; m.userData.ar.rotation.y += dt * 2; });
   updateCam(dt); G.xrSync && G.xrSync();

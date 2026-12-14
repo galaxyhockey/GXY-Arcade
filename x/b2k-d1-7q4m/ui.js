@@ -6,6 +6,7 @@ const { G } = E; const $ = id => document.getElementById(id);
 // ---------- settings ----------
 const ROWS = [
   { k:'gfx', label:'GRAPHICS', type:'pick', opts:['LOW', 'MEDIUM', 'HIGH'], get:() => G.quality || 'MEDIUM', set:v => { E.setQuality(v); try{ localStorage.setItem('b2k_gfx', v); }catch(e){} } },
+  { k:'look', label:'LOOK', type:'pick', opts:['2004 CONSOLE', 'SHARP 2004', 'MODERN'], get:() => G.look || '2004 CONSOLE', set:v => G.setLook && G.setLook(v) },
   { k:'sens', label:'MOUSE / STICK SENSITIVITY', type:'range', min:.3, max:2.5, step:.1 },
   { k:'invY', label:'INVERT LOOK UP/DOWN', type:'bool' },
   { k:'shoulder', label:'OVER-THE-SHOULDER CAMERA', type:'bool' },
