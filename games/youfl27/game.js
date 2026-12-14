@@ -698,7 +698,7 @@ const LESSONS = [
   { n:'Manage the clock', t:'Late in a game, every second counts. Press <b>T</b> (or the Timeout button) to stop the clock.', set:{ poss:0, yard:50 }, ok:e => e === 'timeout' },
 ];
 function tutBox(){
-  const T = S.tut, L = LESSONS[T.i];
+  const T = S.tut, L = LESSONS[T.i]; document.body.classList.add('tut');
   $('tut').innerHTML = `<div class="tb"><div class="tb-h"><img src="../assets/logos/youfl-net-mark.png" alt="">LEARN TO PLAY · LESSON ${T.i + 1} OF ${LESSONS.length}<span>${LESSONS.map((_, i) => `<u class="${i < T.i || (i === T.i && T.ok) ? 'ok' : i === T.i ? 'on' : ''}"></u>`).join('')}</span></div>
     <b>${T.ok ? '✅ ' : ''}${L.n}</b><p>${T.ok ? 'Nice! Finish the play and we will move on.' : L.t}</p></div>`;
 }
@@ -715,7 +715,7 @@ function tutEvent(e, d){
 }
 function tutAfter(){
   const T = S.tut; if(flagMesh) flagMesh.visible = false; S.flagUp = false;
-  if(T.ok && ++T.i >= LESSONS.length){ localStorage.y27_tut = 'done'; S.phase = 'tut'; $('tut').innerHTML = '';
+  if(T.ok && ++T.i >= LESSONS.length){ localStorage.y27_tut = 'done'; S.phase = 'tut'; $('tut').innerHTML = ''; document.body.classList.remove('tut');
     if(window.GXY) try{ GXY.event('youfl27', 'tutorial'); }catch(e){}
     return panel(`<div class="show"><div class="sh"><div class="sh-k">LEARN TO PLAY · COMPLETE</div><div class="sh-row big">You know the ropes. 🎓</div>
       <p>Run, pass, audibles, hot routes, defense, kicking and the clock. Time for a real game.</p>${ctlHTML()}</div>
