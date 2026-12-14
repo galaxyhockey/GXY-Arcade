@@ -3,6 +3,7 @@
 import { TEAMS } from './teams.js';
 import { stadiumOf } from './stadium.js';
 import { XF } from './gameday.js';
+import { rivalTag, rivalResult, makePresser, answerPresser, rollRoom, roomOptions, answerRoom, moraleBonus, moodTxt } from './story.js';
 
 export const CAP = 255, ROSTER_MIN = 38, ROSTER_MAX = 46, WEEKS = 17;
 export const POS = { QB:2, RB:3, WR:5, TE:2, OL:8, DL:6, LB:5, CB:4, S:3 };
@@ -67,12 +68,12 @@ export function depth(L, t){
 export function rosterFor(L, t){
   const d = depth(L, t), out = {};
   for(const role in ROLE){ const [pos, i] = ROLE[role], p = d[pos][i] || d[pos][d[pos].length - 1] || { n:'Reserve Player', num:99, ovr:55 };
-    out[role] = { name:p.n, num:p.num, rat:clamp(Math.round(p.ovr) - (p.unhappy ? 3 : 0) - (p.inj ? 12 : 0), 50, 99), id:p.id, xf:p.xf || null }; }
+    out[role] = { name:p.n, num:p.num, rat:clamp(Math.round(p.ovr) - (p.unhappy ? 3 : 0) - (p.inj ? 12 : 0) + ((p.mood || 0) >= 2 ? 1 : (p.mood || 0) <= -2 ? -2 : 0), 50, 99), id:p.id, xf:p.xf || null }; }
   return out;
 }
 export function teamOvr(L, t){
   const r = rosterFor(L, t), w = { QB:3, RB:1.2, WR1:1.2, WR2:1, TE:.8, CB1:1.1, CB2:1, MLB:1, LE:1, RE:1 };
-  let s = 0, n = 0; for(const k in r){ const x = w[k] || .6; s += r[k].rat * x; n += x; } return Math.round(s / n);
+  let s = 0, n = 0; for(const k in r){ const x = w[k] || .6; s += r[k].rat * x; n += x; } return Math.round(s / n) + (t === L.me ? moraleBonus(L) : 0);
 }
 function schedule(){
   const ids = [...Array(32).keys()].sort(() => Math.random() - .5), weeks = [];   // circle method: valid one-game-per-week rounds
@@ -121,6 +122,11 @@ function weekInjuries(L, games, played){
     for(let k = 0; k < 2; k++) if(Math.random() < .3){ const tp = teamPlayers(L, t).filter(p => !p.inj && !p.pro); injure(L, pick(tp)); }
   }
 }
+function afterMyGame(L, g){
+  const opp = g.h === L.me ? g.a : g.h, us = g.r[g.h === L.me ? 0 : 1], them = g.r[g.h === L.me ? 1 : 0], mine = teamPlayers(L, L.me);
+  L.morale = Math.max(0, Math.min(100, (L.morale ?? 50) + (us > them ? 3 : us < them ? -3 : 0)));
+  rivalResult(L, opp, us > them, addNews); makePresser(L, opp, us, them, mine); rollRoom(L, mine);
+}
 function holdout(L){
   if(L.phase !== 'regular' || L.week !== 3 || L.hold) return;
   const p = teamPlayers(L, L.me).filter(p => p.ovr >= 83 && p.yrs <= 1 && !p.pro && !p.unhappy).sort((a, b) => b.ovr - a.ovr)[0];
@@ -136,12 +142,12 @@ export function finishWeek(L, played){
   if(L.phase === 'regular'){
     for(const g of L.sched[L.week]) if(!g.r) g.r = simGame(L, g.h, g.a);
     weekInjuries(L, L.sched[L.week], played); weeklyXP(L, played && played.box);
-    const mg = myGame(L); if(mg){ const w = mg.r[mg.h === L.me ? 0 : 1], o = mg.r[mg.h === L.me ? 1 : 0]; addNews(L, `${w > o ? 'Win' : w < o ? 'Loss' : 'Tie'}, ${w}-${o} vs ${TEAMS[mg.h === L.me ? mg.a : mg.h].abbr}.`); }
+    const mg = myGame(L); if(mg){ const w = mg.r[mg.h === L.me ? 0 : 1], o = mg.r[mg.h === L.me ? 1 : 0]; addNews(L, `${w > o ? 'Win' : w < o ? 'Loss' : 'Tie'}, ${w}-${o} vs ${TEAMS[mg.h === L.me ? mg.a : mg.h].abbr}.`); afterMyGame(L, mg); }
     growWeekly(L); aiTrades(L); holdout(L);
     if(++L.week >= WEEKS){ L.phase = 'playoffs'; startPlayoffs(L); }
     return;
   }
-  if(L.phase === 'playoffs'){ for(const g of L.po.games) if(!g.r){ g.r = simGame(L, g.h, g.a, true); } weekInjuries(L, L.po.games, played); weeklyXP(L, played && played.box); advancePlayoffs(L); }
+  if(L.phase === 'playoffs'){ for(const g of L.po.games) if(!g.r){ g.r = simGame(L, g.h, g.a, true); } weekInjuries(L, L.po.games, played); weeklyXP(L, played && played.box); const pg = L.po.games.find(g => g.h === L.me || g.a === L.me); if(pg) afterMyGame(L, pg); advancePlayoffs(L); }
 }
 /* ---------- standings ---------- */
 export function standings(L){
@@ -332,7 +338,7 @@ export function franchiseHub(ctx){
   function playMine(g){
     const h = TEAMS[g.h], a = TEAMS[g.a], us = g.h === L.me ? 0 : 1;
     start({ ...h, rating:teamOvr(L, g.h) }, { ...a, rating:teamOvr(L, g.a) }, us, L.q, L.diff, false,
-      { ros:[rosterFor(L, g.h), rosterFor(L, g.a)], playoff:L.phase === 'playoffs' ? roundName(L.po.round) : null, final:L.phase === 'playoffs' && L.po.round === 3, onEnd:res => { L = load(KEY); const mg = myGame(L); recordResult(L, mg, res.score[0], res.score[1]); finishWeek(L, res); persist(); el.style.display = 'flex'; tab = 'home'; draw2(); },
+      { ros:[rosterFor(L, g.h), rosterFor(L, g.a)], rival:rivalTag(g.h, g.a), playoff:L.phase === 'playoffs' ? roundName(L.po.round) : null, final:L.phase === 'playoffs' && L.po.round === 3, onEnd:res => { L = load(KEY); const mg = myGame(L); recordResult(L, mg, res.score[0], res.score[1]); finishWeek(L, res); persist(); el.style.display = 'flex'; tab = 'home'; draw2(); },
         onQuit:() => { el.style.display = 'flex'; draw2(); } });
   }
   function draw2(){
@@ -340,19 +346,22 @@ export function franchiseHub(ctx){
     const dyn = !!(window.GXY && GXY.wallet().owned['gridiron-dynasty']) || !!sessionStorage.dlc_test;
     if(dyn && !L.goal && phase === 'regular'){ const o = teamOvr(L, L.me), k = o >= 84 ? 'title' : o >= 79 ? 'po' : o >= 74 ? 'div' : 'rebuild';
       L.goal = { k, pts:{ title:60, po:35, div:30, rebuild:20 }[k], txt:{ title:'Win the YOUFL Championship', po:'Make the playoffs', div:'Make the playoffs', rebuild:'Win at least 6 games and show progress' }[k] }; save(KEY, L); }
-    const tabs = [['home', 'Home'], ['sched', 'Schedule'], ['stand', 'Standings'], ['roster', 'Roster'], ['depth', 'Depth Chart'], ['dev', 'Development'], ['trade', 'Trades'], ...(L.po ? [['po', 'Playoffs']] : []), ['hist', 'History'], ['dyn', dyn ? '🏛️ Dynasty' : '🔒 Dynasty']];
+    const tabs = [['home', 'Home'], ['sched', 'Schedule'], ['stand', 'Standings'], ['roster', 'Roster'], ['depth', 'Depth Chart'], ['dev', 'Development'], ['room', 'Locker Room'], ['trade', 'Trades'], ...(L.po ? [['po', 'Playoffs']] : []), ['hist', 'History'], ['dyn', dyn ? '🏛️ Dynasty' : '🔒 Dynasty']];
     let body = '';
     if(tab === 'home'){
       let main = '';
       if(phase === 'regular' || phase === 'playoffs'){
         if(g){ const opp = g.h === L.me ? g.a : g.h, home = g.h === L.me;
-          main = `<div class="card next"><img src="${LOGO(T(opp))}" alt=""><div><small>${phase === 'regular' ? `WEEK ${L.week + 1} OF ${WEEKS}` : roundName(L.po.round).toUpperCase()} · ${home ? 'HOME' : 'AWAY'}</small><b>${home ? 'vs' : '@'} ${esc(T(opp).city)} ${esc(T(opp).name)}</b>
+          main = `<div class="card next"><img src="${LOGO(T(opp))}" alt=""><div><small>${phase === 'regular' ? `WEEK ${L.week + 1} OF ${WEEKS}` : roundName(L.po.round).toUpperCase()} · ${home ? 'HOME' : 'AWAY'}</small><b>${home ? 'vs' : '@'} ${esc(T(opp).city)} ${esc(T(opp).name)}</b>${rivalTag(L.me, opp) ? `<em style="color:#fb923c;font-weight:900">${rivalTag(L.me, opp)} · rivalry game: bigger morale and hype swings</em>` : ''}
             <span>${rec(S, opp)} · OVR ${teamOvr(L, opp)} · ${esc(stadiumOf(TEAMS, T(g.h)).name)}</span></div></div>
             <div class="btns"><button class="go" id="fPlay">🏈 Play the game</button><button class="go ghost" id="fSim">Sim ${phase === 'regular' ? 'week' : 'game'}</button>${phase === 'regular' ? `<button class="go ghost" id="fSimAll">Sim to the playoffs</button>` : ''}</div>`; }
         else main = `<div class="card"><b>${phase === 'playoffs' ? 'Your season is over. The playoffs go on.' : 'Bye week.'}</b></div><div class="btns"><button class="go" id="fSim">${phase === 'playoffs' ? 'Sim the next round' : 'Sim week'}</button></div>`;
       } else if(phase === 'draft') main = `<div class="card"><b>🎤 The ${L.season + 1} YOUFL Draft is live on the YOUFL Network.</b><p>Use your 15 scouting points, then make your picks.</p></div><div class="btns"><button class="go" id="fDraft">Go to the draft</button></div>`;
       else if(phase === 'resign') main = `<div class="card"><b>✍️ Re-sign your players</b><p>${expiring(L, L.me).length} contracts are expiring. Anyone you don't re-sign becomes a free agent.</p></div><div class="btns"><button class="go" id="fRe">Open contracts</button></div>`;
       else if(phase === 'fa') main = `<div class="card"><b>🖊️ Free agency is open</b><p>Cap space: $${(capOf(L) - payroll(L, L.me)).toFixed(1)}M. Fill your roster to at least ${ROSTER_MIN}.</p></div><div class="btns"><button class="go" id="fFA">Browse free agents</button><button class="go ghost" id="fNew">Start the ${L.season + 1} season</button></div>`;
+      if(L.room){ main = `<div class="card" style="border-color:#a855f7"><h3>🚪 Locker room</h3><p><b>${esc(L.room.txt)}</b></p><div class="btns">${roomOptions(L).map((a, k) => `<button class="go ghost" data-rm="${k}">${a[0]}<br><small style="font-weight:400">${esc(a[1])}</small></button>`).join('')}</div></div>` + main; }
+      if(L.presser){ const P = L.presser, q = P.qs[P.i];
+        main = `<div class="card" style="border-color:#1f5eff"><h3>🎤 Postgame press conference · question ${P.i + 1} of ${P.qs.length}</h3><p><b>${esc(q.q)}</b></p><div class="btns">${q.a.map((a, k) => `<button class="go ghost" data-pq="${k}" title="${esc(a[1])}">${a[0]}<br><small style="font-weight:400">“${esc(a[1])}”</small></button>`).join('')}</div></div>` + main; }
       const hp = L.hold && L.hold.id && L.players[L.hold.id], hurt = teamPlayers(L, L.me).filter(p => p.inj).sort((a, b) => b.ovr - a.ovr);
       if(hp) main += `<div class="card"><h3>💼 Contract demand</h3><p><b>${esc(hp.n)}</b> (${hp.pos}, ${ovr(hp)} OVR) is in the last year of his deal and wants an extension: <b>$${L.hold.ask}M a year</b> (now $${hp.sal}M). Say no and he plays the rest of the season unhappy (−3 OVR).</p><div class="btns"><button class="go" id="hoYes">Extend 4 years</button><button class="go ghost" id="hoNo">Refuse</button></div></div>`;
       main += `<div class="card"><h3>🚑 Injury report</h3>${hurt.length ? hurt.map(p => `<p>${p.pos} <b>${esc(p.n)}</b> · ${esc(p.inj.k)} · <span class="bad">${p.inj.w >= 99 ? 'Out for the season' : `Out ${p.inj.w} wk`}</span></p>`).join('') : '<p class="ok">Everyone is healthy.</p>'}</div>`;
@@ -369,6 +378,11 @@ export function franchiseHub(ctx){
       body = `<div class="card"><h3>💰 Cap sheet</h3><p>Salary cap <b>$${capOf(L)}M</b> · Payroll <b>$${payroll(L, L.me)}M</b> · Space <b class="${capOf(L) - payroll(L, L.me) < 0 ? 'bad' : 'ok'}">$${(capOf(L) - payroll(L, L.me)).toFixed(1)}M</b> · Dead money $${dead}M</p><p>Biggest deals: ${top.map(p => `${esc(p.n)} $${p.sal}M`).join(' · ')}</p><p class="hint">Releasing a player leaves half of up to two years of his salary on this season's cap as dead money. The cap rises 4% every season.</p></div>
         <div class="card scroll"><p>${teamPlayers(L, L.me).length} players · set starters on the Depth Chart tab.</p><table><tr><th>Pos</th><th>#</th><th>Name</th><th>Age</th><th>OVR</th><th>POT</th><th>Contract</th><th></th></tr>
         ${Object.keys(POS).map(pos => d[pos].map((p, k) => `<tr><td>${pos}${k < (ROLE_COUNT[pos] || 1) ? ' ★' : ''}</td><td>${p.num}</td><td>${esc(p.n)}${p.xf ? ` ${XF[p.xf].ic}` : ''}${p.inj ? ' 🚑' : ''}${p.unhappy ? ' 😠' : ''}${p.tagged ? ' 🏷️' : ''}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>${grade(p.pot)}</td><td>$${p.sal}M × ${Math.max(p.yrs, 0)}y</td><td><button class="mback" data-rel="${p.id}">Release</button></td></tr>`).join('')).join('')}</table></div>`; }
+    if(tab === 'room'){ const mine = teamPlayers(L, L.me).sort((a, b) => Math.abs(b.mood || 0) - Math.abs(a.mood || 0) || b.ovr - a.ovr), bar = (v, c) => `<div style="background:#ffffff14;border-radius:6px;height:12px"><div style="width:${v}%;background:${c};height:12px;border-radius:6px"></div></div>`;
+      body = `<div class="two"><div class="card"><h3>Team morale · ${L.morale ?? 50}</h3>${bar(L.morale ?? 50, '#22c55e')}<p class="hint">High morale adds up to +4 team OVR, low morale costs up to −4. Wins, press conferences and locker room calls move it.</p>
+        <h3>Fan hype · ${L.hype ?? 50}</h3>${bar(L.hype ?? 50, '#f97316')}<p class="hint">Hype grows with wins, rivalry wins and bold quotes.</p></div>
+        <div class="card"><h3>Rivalries</h3>${[0, 1, 2, 3].map(k => Math.floor(L.me / 4) * 4 + k).filter(i => i !== L.me).map(i => { const r = (L.rv || {})[i] || { w:0, l:0 }; return `<p>${logo(i)}${esc(T(i).city)} ${esc(T(i).name)} · <b>${r.w}-${r.l}</b> ${rivalTag(L.me, i)}</p>`; }).join('')}</div></div>
+        <div class="card scroll"><h3>Player moods</h3><table><tr><th>Pos</th><th>Name</th><th>OVR</th><th>Mood</th></tr>${mine.map(p => `<tr><td>${p.pos}</td><td>${esc(p.n)}</td><td>${ovr(p)}</td><td>${moodTxt(p.mood || 0)}</td></tr>`).join('')}</table><p class="hint">Fired-up players play +1 OVR, unhappy ones −2.</p></div>`; }
     if(tab === 'depth'){ const d = depth(L, L.me);
       body = `<div class="card"><p>Move players up or down to set your starters. Injured players drop to the bottom automatically and come back when healthy.</p></div><div class="two">${Object.keys(POS).map(pos => `<div class="card"><h3>${pos} · ${ROLE_COUNT[pos] || 1} starting</h3>${d[pos].map((p, k) => `<div class="pl" style="cursor:default"><span>${k < (ROLE_COUNT[pos] || 1) ? '★' : `${k + 1}.`} ${esc(p.n)} <b>${ovr(p)}</b>${p.xf ? ' ' + XF[p.xf].ic : ''}${p.inj ? ` <span class="bad">🚑 ${esc(p.inj.k)}</span>` : ''}</span><span>${k > 0 && !p.inj ? `<button class="mback" data-up="${p.id}">▲</button>` : ''}${k < d[pos].length - 1 && !p.inj ? `<button class="mback" data-dn="${p.id}">▼</button>` : ''}</span></div>`).join('')}</div>`).join('')}</div>`; }
     if(tab === 'dev'){ const tp = teamPlayers(L, L.me).sort((a, b) => (b.xp || 0) - (a.xp || 0) || b.ovr - a.ovr);
@@ -400,6 +414,8 @@ export function franchiseHub(ctx){
     el.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { const p = L.players[b.dataset.rel]; if(teamPlayers(L, L.me).length <= ROSTER_MIN - 2) return alert('Your roster is too thin to release anyone.');
       const dm = Math.round(p.sal * Math.min(Math.max(p.yrs, 1), 2) * .5 * 10) / 10;
       if(confirm(`Release ${p.n}? He becomes a free agent and $${dm}M stays on your cap as dead money.`)){ release(L, p); addNews(L, `Released ${p.n} ($${dm}M dead money).`); persist(); draw2(); } });
+    el.querySelectorAll('[data-pq]').forEach(b => b.onclick = () => { answerPresser(L, +b.dataset.pq, addNews); persist(); draw2(); });
+    el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { answerRoom(L, +b.dataset.rm, teamPlayers(L, L.me), addNews); persist(); draw2(); });
     on('hoYes', () => { const e = holdoutAnswer(L, true); if(e) return alert(e); persist(); draw2(); }); on('hoNo', () => { holdoutAnswer(L, false); persist(); draw2(); });
     const shift = (id, dir) => { const p = L.players[id], list = depth(L, L.me)[p.pos].filter(q => !q.inj), i = list.indexOf(p), j = i + dir; if(j < 0 || j >= list.length) return;
       [list[i], list[j]] = [list[j], list[i]]; list.forEach((q, k) => q.dc = k); persist(); draw2(); };

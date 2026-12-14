@@ -162,7 +162,7 @@ function menu(screen = 'home'){
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { sel[b.dataset.p] = JSON.parse(b.dataset.v); draw(); });
     $('kick').onclick = () => { if(sel.me === sel.opp) return alert('Pick two different teams.');
       Object.assign(localStorage, { y27_me:sel.me, y27_opp:sel.opp, y27_q:sel.q, y27_diff:sel.diff, y27_home:sel.home ? 'home' : 'away', y27_time:sel.time, y27_wx:sel.wx });
-      const me = T[sel.me], op = T[sel.opp]; start(sel.home ? me : op, sel.home ? op : me, sel.home ? 0 : 1, sel.q, sel.diff, false, { time:sel.time, wx:sel.wx, kits:[sel.kh, sel.ka] }); };
+      const me = T[sel.me], op = T[sel.opp]; start(sel.home ? me : op, sel.home ? op : me, sel.home ? 0 : 1, sel.q, sel.diff, false, { time:sel.time, wx:sel.wx, kits:[sel.kh, sel.ka], rival:(sel.me ^ 1) === sel.opp ? '🔥 ARCH RIVAL' : Math.floor(sel.me / 4) === Math.floor(sel.opp / 4) ? '⚔️ DIVISION RIVAL' : '' }); };
     wire();
   };
   draw();
@@ -217,6 +217,7 @@ function intro(){
   crawlInit(); bug();
   { const sd = localStorage.y27_side || 'both', ok = !S.tut && !S.pro && S.us >= 0 && !S.opts.drill && !S.opts.theater; S.side = ok && (sd === 'off' || sd === 'def') ? sd : null; S.cm = ok && sd === 'coach'; S.real = S.us; S.p2 = ok && !S.cm && localStorage.y27_couch === '1'; }
   if(S.opts.theater) return theaterPlay();
+  if(S.opts.rival){ setTimeout(() => { if(S && S.phase === 'intro'){ banner(S.opts.rival.replace(/^\S+ /, '') + ' GAME', '#ea580c'); say(`${S.opts.rival.split(' ')[0]} It is a rivalry game. ${h.city} and ${a.city} do not like each other, and this crowd knows it.`); } }, 1500); }
   if(S.opts.drill) return drillStart();
   if(S.opts.playoff){ roar(.7); lower('PLAYOFFS', S.opts.playoff, `${h.city} vs ${a.city} · win or go home`, '#eab308'); }
   if(S.tut){ S.diff = .62; return tutSetup(); }
@@ -686,7 +687,7 @@ function tackle(by, c, rel = 6){
 function touchdown(c){
   if(window.GXY && c && c.team === S.us && !S.tut && !S.dr) try{ GXY.event('youfl27', 'tds'); }catch(e){}
   c.st.td++; S.score[c.team] += 6; S.big = true; S.td = c.team;
-  banner('TOUCHDOWN!', team(c.team).color); say(`<b>TOUCHDOWN ${team(c.team).name.toUpperCase()}!</b> ${c.name} scores!`); dead('td', c);
+  banner('TOUCHDOWN!', team(c.team).color); say(`<b>TOUCHDOWN ${team(c.team).name.toUpperCase()}!</b> ${c.name} scores!${S.opts.rival ? ' ' + pick([`He points right at the ${team(1 - c.team).name} sideline!`, 'This rivalry just got hotter.', `Bragging rights on the line, and ${team(c.team).city} is taking them.`]) : ''}`); if(S.opts.rival) roar(1); dead('td', c);
 }
 
 /* ---------------- end of play ---------------- */
