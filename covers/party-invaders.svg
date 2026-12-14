@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b0764"/><stop offset="1" stop-color="#070b16"/></linearGradient></defs>
+<rect width="300" height="400" fill="url(#g)"/>
+<g fill="#7cf27c"><rect x="110" y="150" width="80" height="50" rx="8"/><rect x="95" y="175" width="110" height="30" rx="6"/><rect x="100" y="205" width="16" height="22"/><rect x="184" y="205" width="16" height="22"/><rect x="118" y="132" width="12" height="20"/><rect x="170" y="132" width="12" height="20"/></g>
+<rect x="128" y="165" width="12" height="12" fill="#070b16"/><rect x="160" y="165" width="12" height="12" fill="#070b16"/>
+<g font-size="34"><text x="30" y="290">📱</text><text x="80" y="300">📱</text><text x="185" y="300">📱</text><text x="235" y="290">📱</text></g>
+<text x="150" y="70" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="44" fill="#fff">PARTY</text>
+<text x="150" y="112" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="38" fill="#c084fc">INVADERS</text>
+<text x="150" y="360" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="16" fill="#7cf27c">5 GAMES · PLAY ON YOUR PHONE</text>
+</svg>

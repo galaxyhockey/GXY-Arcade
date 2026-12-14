@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Invaders · GXY Arcade</title>
+<style>
+:root{--bg:#070b16;--card:#111a2e;--line:#22304d;--txt:#e8eefc;--dim:#8fa0c4;--brand:#7cf27c;--acc:#c084fc;--bad:#f87171}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1a1240,#070b16 70%);color:var(--txt);font-family:system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+#app{max-width:980px;margin:0 auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:12px 0}
+h1{font-size:2.4rem;margin:.2em 0;text-align:center;letter-spacing:.04em}h1 span{color:var(--brand)}
+h2{margin:.2em 0 .5em}.dim{color:var(--dim)}.mono{font-family:ui-monospace,Consolas,monospace}
+input,button{font:inherit}input[type=text],input[type=number]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0a1122;color:var(--txt);font-size:1.1rem}
+.btn{display:block;width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:var(--brand);color:#06210a;font-weight:800;font-size:1.05rem;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}.btn:disabled{opacity:.4}
+.code{font-size:5rem;font-weight:900;letter-spacing:.25em;color:var(--brand);text-align:center;text-shadow:0 0 24px #7cf27c66}
+.pl{display:inline-block;padding:8px 14px;margin:4px;border-radius:999px;background:#1c2a48;font-weight:700}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.game{background:#0c1426;border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;color:var(--txt)}.game:hover{border-color:var(--brand)}
+.game b{display:block;font-size:1.1rem;margin:.3em 0}
+.prompt{font-size:2rem;font-weight:800;text-align:center;margin:.6em 0}
+.timer{height:8px;background:#1c2a48;border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;background:var(--acc);transition:width .25s linear}
+.row{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--line)}.row b{color:var(--brand)}
+.big{font-size:1.4rem}.opts button{margin:6px 0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+a.back{color:var(--dim);text-decoration:none}
+</style></head><body>
+<div id="app"></div>
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const fbApp = getApps()[0] || initializeApp({ apiKey:"AIzaSyCN4mEtGMjSxdgsTlthhzX6FXIjxltJKHQ", authDomain:"gxyhockey.firebaseapp.com", projectId:"gxyhockey",
+  storageBucket:"gxyhockey.firebasestorage.app", messagingSenderId:"474584991663", appId:"1:474584991663:web:b8986544418d6b85fa115a" });
+const auth = getAuth(fbApp), db = getFirestore(fbApp);
+// ponytail: shares the trivia_rooms collection so no new Firestore rules are needed; give it its own collection if rooms ever clash
+const ROOM = c => doc(db, 'trivia_rooms', c), PL = (c, u) => doc(db, 'trivia_rooms', c, 'players', u), PLS = c => collection(db, 'trivia_rooms', c, 'players');
+const $ = id => document.getElementById(id), app = () => $('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const code4 = () => Array.from({ length:4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+const me = async () => { await auth.authStateReady(); return auth.currentUser || (await signInAnonymously(auth)).user; };
+const oops = e => { console.error(e); app().innerHTML = `<div class="card"><h2>📡 Signal lost</h2><p style="color:var(--bad)">${/permission|insufficient/i.test(String(e && (e.code || e.message))) ? 'Online rooms aren\'t allowed for this game yet (Firebase setup needed).' : 'Couldn\'t connect. Check your internet and try again.'}</p><button class="btn ghost" onclick="menu()">Back</button></div>`; };
+
+/* =================== the 5 games =================== */
+const HIVE = ['Name a pizza topping','Name something in a fridge','Name a planet','Name a superhero','Name a breakfast food','Name a sport played with a ball','Name a color of the rainbow','Name a farm animal','Name a fast food chain','Name a thing at the beach','Name a Disney movie','Name a school subject','Name a type of weather','Name something with wheels','Name a board game','Name a fruit','Name a holiday','Name a thing in a bathroom','Name a musical instrument','Name a Halloween costume','Name a candy bar','Name a job that wears a uniform','Name an animal at the zoo','Name a kitchen tool','Name a video game character','Name a soda','Name a body part above the neck','Name a thing you take camping','Name a state','Name a dog breed','Name something cold','Name something that flies','Name an ice cream flavor','Name a vegetable kids hate','Name a reason to be late','Name a famous alien','Name something in a backpack','Name a car brand','Name a cereal','Name a word that rhymes with “cat”'];
+const TAKES = ['Pineapple belongs on pizza','Cereal is a soup','A hot dog is a sandwich','Cats are better than dogs','Mornings are the best part of the day','Socks with sandals are fine','Aliens have already visited Earth','Homework should be banned','Winter is the best season','Ketchup goes on everything','Movies are better than the book','Water is wet','Ranch is the best dip','Sleeping in is overrated','Fruit belongs in salad','The floor is lava is a real sport','Robots will do all our chores by 2040','Gum is a food','You should make your bed every day','Spicy food is fun','Reality TV is good TV','Phones should be banned at dinner','Mint chocolate chip is the best flavor','Snow days are better than summer','Bowling is a sport','Video games count as exercise','Breakfast for dinner is the best dinner','Tomatoes are gross','The beach beats the mountains','Middle seat should get both armrests'];
+const LIKELY = ['Who is most likely to get abducted by aliens first?','Who would survive longest in a zombie movie?','Who is most likely to become famous?','Who would eat something off the floor?','Who would win a staring contest with an alien?','Who is most likely to be late to their own party?','Who would accidentally start a fire cooking?','Who is most likely to talk their way out of trouble?','Who would adopt 10 cats?','Who is most likely to cry at a movie?','Who would be the alien’s favorite human?','Who is most likely to forget their own birthday?','Who would win a game show?','Who is most likely to get lost in a store?','Who would make the best spy?','Who would be first to fall asleep at a sleepover?','Who is most likely to sell an alien a used car?','Who would win in a dance battle?','Who is most likely to laugh at the wrong moment?','Who would be the worst at keeping a secret?'];
+const JUNK = [['🥫','A dented can of beans',5],['🛸','A slightly used UFO',480],['🧦','One lucky sock',40],['🎸','A guitar signed by a moon rock band',260],['🪐','A tiny ring from Saturn',350],['📼','A VHS tape labeled “DO NOT WATCH”',120],['🤖','A robot that only says “no”',90],['🍕','Pizza from the year 3000',150],['🦖','A dinosaur tooth (maybe)',310],['🧲','A magnet that attracts bad luck',0],['💎','A space diamond the size of a grape',500],['🪑','A chair astronauts once sat on',200],['🥚','An egg that hums',275],['🎩','A magician’s hat with something inside',180],['🧸','A teddy bear from Mars',60],['📦','A box with “FRAGILE” on every side',10],['🔭','A telescope pointed at your house',230],['🧃','Juice that never runs out',420],['🪨','A rock. Just a rock.',1],['🗺️','A treasure map of the Moon',390]];
+const GAMES = {
+  hive:{ ic:'🐝', name:'Hive Mind', how:'Everyone answers the same prompt. You score a point for every other player who wrote the same thing. Think like the group!', time:30 },
+  takes:{ ic:'🌡️', name:'Hot Take-o-Meter', how:'Rate a hot take from 0 (no way) to 10 (100% yes). Points for being closest to the group’s average.', time:20 },
+  likely:{ ic:'👉', name:'Most Likely To', how:'Vote for the player who fits the question best (not yourself). Score by voting with the crowd, and get a bonus if you’re the one picked.', time:25, min:3 },
+  auction:{ ic:'💰', name:'Space Junk Auction', how:'Everyone starts with 1,000 credits. Bid in secret on mystery space junk. Top bid wins it and finds out what it’s really worth. Most credits plus loot wins.', time:25 },
+  unique:{ ic:'🔢', name:'Highest Unique', how:'Pick a number from 1 to 10. The highest number nobody else picked scores that many points. Too greedy and you’ll tie for nothing!', time:15 },
+};
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().replace(/^(the|a|an) /, '').replace(/(es|s)$/, '');
+
+/* =================== menu =================== */
+window.menu = () => { stopAll(); app().innerHTML = `<a class="back" href="../index.html">← Arcade</a><h1>👾 PARTY <span>INVADERS</span></h1>
+  <p class="dim" style="text-align:center">Five party games. One screen hosts, everyone plays on their phone.</p>
+  <div class="card"><h2>📺 Host on the TV</h2><p class="dim">Open this on the big screen. It shows the room code and the game.</p><button class="btn" onclick="host()">🛸 Host a party</button></div>
+  <div class="card"><h2>📱 Join on your phone</h2><input type="text" id="nm" maxlength="12" placeholder="Your name" value="${esc(localStorage.pi_name || '')}">
+    <div style="height:8px"></div><input type="text" id="cd" maxlength="4" placeholder="ROOM CODE" style="text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:800">
+    <button class="btn" onclick="join()">Join</button></div>`; };
+
+let unsub = [], tick = null;
+const stopAll = () => { unsub.forEach(f => f()); unsub = []; clearInterval(tick); };
+
+/* =================== host (TV) =================== */
+let H = null;
+window.host = async () => {
+  app().innerHTML = '<div class="card">Opening a portal…</div>';
+  try{
+    const u = await me(); let code;
+    for(let i = 0; i < 6; i++){ code = code4(); if(!(await getDoc(ROOM(code))).exists()) break; }
+    await setDoc(ROOM(code), { host:u.uid, state:'lobby', round:0, rounds:5, settings:{ party:true, game:'' }, created:Date.now(), scores:{} });
+    H = { code, uid:u.uid, players:{}, answers:{}, state:'lobby', round:0, rounds:5, game:'', scores:{}, wallet:{}, used:new Set() };
+    unsub.push(onSnapshot(PLS(code), snap => { snap.forEach(d => { const v = d.data(); if(!H.players[d.id]) H.players[d.id] = { name:v.name }; H.players[d.id].name = v.name; if(v.answer && v.answer.round === H.round) H.answers[d.id] = v.answer.g; }); H.state === 'lobby' ? lobby() : H.state === 'question' && askView(); }, oops));
+    lobby();
+  }catch(e){ oops(e); }
+};
+const ids = () => Object.keys(H.players), names = () => ids().map(id => `<span class="pl">${esc(H.players[id].name)}</span>`).join('');
+function lobby(){
+  const n = ids().length;
+  app().innerHTML = `<div class="card" style="text-align:center"><div class="dim">Go to the GXY Arcade → Party Invaders → Join, and enter</div><div class="code mono">${H.code}</div>
+    <div>${names() || '<span class="dim">Waiting for players…</span>'}</div></div>
+    <div class="card"><h2>Pick a game</h2><div class="games">${Object.entries(GAMES).map(([k, g]) => `<button class="game" ${n < (g.min || 2) ? 'disabled style="opacity:.45"' : ''} onclick="startGame('${k}')"><span class="big">${g.ic}</span><b>${g.name}</b><span class="dim" style="font-size:.85rem">${g.how}</span>${g.min ? `<div class="dim" style="font-size:.75rem;margin-top:4px">${g.min}+ players</div>` : ''}</button>`).join('')}</div>
+    <p class="dim" style="font-size:.8rem">Need at least 2 players. 5 rounds per game.</p></div>`;
+}
+window.startGame = k => { H.game = k; H.round = 0; H.scores = {}; H.wallet = {}; ids().forEach(id => { H.scores[id] = 0; if(k === 'auction') H.wallet[id] = 1000; }); next(); };
+async function next(){
+  H.round++; H.answers = {};
+  if(H.round > H.rounds) return finish();
+  const g = H.game; let q;
+  const fresh = list => { const pool = list.filter(x => !H.used.has(JSON.stringify(x))); const x = pick(pool.length ? pool : list); H.used.add(JSON.stringify(x)); return x; };
+  if(g === 'hive') q = { kind:'text', prompt:fresh(HIVE) };
+  if(g === 'takes') q = { kind:'num', prompt:fresh(TAKES), min:0, max:10 };
+  if(g === 'likely') q = { kind:'player', prompt:fresh(LIKELY), opts:ids().map(id => [id, H.players[id].name]) };
+  if(g === 'auction'){ const j = fresh(JUNK); H.item = j; q = { kind:'num', prompt:`${j[0]} ${j[1]}`, min:0, max:1000, wallets:{ ...H.wallet }, sub:'Bid in secret. The real value is hidden.' }; }
+  if(g === 'unique') q = { kind:'num', prompt:'Pick a number from 1 to 10', min:1, max:10 };
+  H.q = q; H.state = 'question'; H.ends = Date.now() + GAMES[g].time * 1000;
+  try{ await updateDoc(ROOM(H.code), { state:'question', round:H.round, q, ends:H.ends, settings:{ party:true, game:g } }); }catch(e){ return oops(e); }
+  askView(); clearInterval(tick);
+  tick = setInterval(() => { const bar = $('tb'); if(bar) bar.style.width = Math.max(0, (H.ends - Date.now()) / (GAMES[g].time * 10)) + '%';
+    if(Date.now() > H.ends + 1500 || Object.keys(H.answers).length >= ids().length) reveal(); }, 250);
+}
+function askView(){
+  const g = GAMES[H.game], got = Object.keys(H.answers).length;
+  app().innerHTML = `<div class="card"><div class="row" style="border:0"><span>${g.ic} ${g.name} · Room <b class="mono">${H.code}</b></span><span>Round ${H.round}/${H.rounds}</span></div>
+    <div class="timer"><i id="tb" style="width:100%"></i></div><div class="prompt">${esc(H.q.prompt)}</div>${H.q.sub ? `<p class="dim" style="text-align:center">${esc(H.q.sub)}</p>` : ''}
+    <p class="dim" style="text-align:center">📱 Answer on your phone · ${got}/${ids().length} in</p><div style="text-align:center">${ids().map(id => `<span class="pl" style="${H.answers[id] !== undefined ? 'background:#1f5130' : ''}">${H.answers[id] !== undefined ? '✔ ' : ''}${esc(H.players[id].name)}</span>`).join('')}</div></div>`;
+}
+async function reveal(){
+  clearInterval(tick); if(H.state !== 'question') return; H.state = 'reveal';
+  const A = H.answers, P = id => H.players[id].name, pts = {}, lines = []; let head = '';
+  ids().forEach(id => pts[id] = 0);
+  if(H.game === 'hive'){
+    const groups = {}; Object.entries(A).forEach(([id, a]) => { const k = norm(a); if(!k) return; (groups[k] = groups[k] || []).push(id); });
+    Object.values(groups).sort((x, y) => y.length - x.length).forEach(gr => { gr.forEach(id => pts[id] = gr.length - 1); lines.push(`“${esc(A[gr[0]])}” · ${gr.map(P).map(esc).join(', ')}${gr.length > 1 ? ` <b>+${gr.length - 1} each</b>` : ''}`); });
+    head = 'The hive says…';
+  }
+  if(H.game === 'takes'){
+    const v = Object.entries(A).map(([id, a]) => [id, Math.max(0, Math.min(10, +a || 0))]); const avg = v.reduce((s, x) => s + x[1], 0) / (v.length || 1);
+    v.sort((x, y) => Math.abs(x[1] - avg) - Math.abs(y[1] - avg)).forEach(([id, a], i) => { pts[id] = Math.max(0, 3 - i); lines.push(`${esc(P(id))}: ${a}/10${pts[id] ? ` <b>+${pts[id]}</b>` : ''}`); });
+    head = `Group average: ${avg.toFixed(1)} / 10 ${avg >= 6.5 ? '🔥' : avg <= 3.5 ? '🧊' : '😐'}`;
+  }
+  if(H.game === 'likely'){
+    const votes = {}; Object.values(A).forEach(t => votes[t] = (votes[t] || 0) + 1);
+    const top = Math.max(0, ...Object.values(votes)), winners = Object.keys(votes).filter(t => votes[t] === top);
+    Object.entries(A).forEach(([id, t]) => { if(winners.includes(t)) pts[id] += 2; }); winners.forEach(w => { if(pts[w] !== undefined) pts[w] += 1; });
+    Object.entries(votes).sort((x, y) => y[1] - x[1]).forEach(([t, n]) => lines.push(`${esc(H.players[t] ? P(t) : '?')}: ${'👉'.repeat(n)}`));
+    head = winners.length ? `The crowd picked ${winners.map(w => esc(H.players[w] ? P(w) : '?')).join(' & ')}!` : 'Nobody voted!';
+  }
+  if(H.game === 'auction'){
+    const [ic, nm, val] = H.item, bids = Object.entries(A).map(([id, a]) => [id, Math.max(0, Math.min(H.wallet[id] || 0, Math.floor(+a || 0)))]).sort((x, y) => y[1] - x[1]);
+    if(bids.length && bids[0][1] > 0 && (bids.length < 2 || bids[0][1] > bids[1][1])){ const [w, b] = bids[0]; H.wallet[w] += val - b; head = `${esc(P(w))} won ${ic} for ${b}. It was worth <b>${val}</b>! ${val > b ? '🤑' : '😬'}`; }
+    else head = `No winner (tie or no bids). It was worth ${val}.`;
+    bids.forEach(([id, b]) => lines.push(`${esc(P(id))} bid ${b}`));
+    ids().forEach(id => H.scores[id] = H.wallet[id] ?? 1000);
+  }
+  if(H.game === 'unique'){
+    const cnt = {}; Object.values(A).forEach(n => { n = Math.round(+n); cnt[n] = (cnt[n] || 0) + 1; });
+    const best = Math.max(0, ...Object.keys(cnt).filter(n => cnt[n] === 1).map(Number));
+    Object.entries(A).forEach(([id, n]) => { n = Math.round(+n); if(n === best) pts[id] = n; lines.push(`${esc(P(id))} picked ${n}${cnt[n] > 1 ? ' 💥 clash' : n === best ? ` <b>+${n}</b>` : ''}`); });
+    head = best ? `Highest unique number: ${best}` : 'Everyone clashed! Nobody scores.';
+  }
+  if(H.game !== 'auction') ids().forEach(id => H.scores[id] = (H.scores[id] || 0) + pts[id]);
+  const missed = ids().filter(id => A[id] === undefined).map(P);
+  if(missed.length) lines.push(`<span class="dim">No answer: ${missed.map(esc).join(', ')}</span>`);
+  const my = {}; ids().forEach(id => my[id] = H.game === 'auction' ? 0 : pts[id]);
+  try{ await updateDoc(ROOM(H.code), { state:'reveal', results:{ head, pts:my }, scores:H.scores }); }catch(e){ return oops(e); }
+  app().innerHTML = `<div class="card"><div class="row" style="border:0"><span>${GAMES[H.game].ic} ${GAMES[H.game].name}</span><span>Round ${H.round}/${H.rounds}</span></div>
+    <div class="prompt" style="font-size:1.4rem">${esc(H.q.prompt)}</div><h2 style="text-align:center;color:var(--brand)">${head}</h2>${lines.map(l => `<div class="row">${l}</div>`).join('')}</div>
+    ${board()}<button class="btn" onclick="nextRound()">${H.round >= H.rounds ? '🏆 Final scores' : 'Next round ▶'}</button>`;
+  tick = setTimeout(() => window.nextRound(), 14000);
+}
+window.nextRound = () => { clearTimeout(tick); if(H.state === 'reveal') next(); };
+const board = () => `<div class="card"><h2>Scores</h2>${ids().sort((a, b) => (H.scores[b] || 0) - (H.scores[a] || 0)).map((id, i) => `<div class="row"><span>${i === 0 ? '👑 ' : ''}${esc(H.players[id].name)}</span><b>${H.scores[id] || 0}</b></div>`).join('')}</div>`;
+async function finish(){
+  H.state = 'lobby'; H.round = 0;
+  const win = ids().sort((a, b) => (H.scores[b] || 0) - (H.scores[a] || 0))[0];
+  try{ await updateDoc(ROOM(H.code), { state:'final', round:0, scores:H.scores, results:{ head:`${H.players[win] ? H.players[win].name : ''} wins!` } }); }catch(e){ return oops(e); }
+  app().innerHTML = `<div class="card" style="text-align:center"><div style="font-size:4rem">🏆</div><h1>${esc(H.players[win] ? H.players[win].name : '')} <span>wins!</span></h1><div class="dim">${GAMES[H.game].name}</div></div>${board()}
+    <button class="btn" onclick="backToLobby()">Play another game</button>`;
+}
+window.backToLobby = async () => { H.state = 'lobby'; try{ await updateDoc(ROOM(H.code), { state:'lobby' }); }catch(e){} lobby(); };
+
+/* =================== player (phone) =================== */
+let P = null;
+window.join = async () => {
+  const name = ($('nm').value || '').trim().slice(0, 12), code = ($('cd').value || '').trim().toUpperCase();
+  if(!name) return $('nm').focus(); if(!/^[A-Z]{4}$/.test(code)) return $('cd').focus();
+  localStorage.pi_name = name; app().innerHTML = '<div class="card">Beaming in…</div>';
+  try{
+    const u = await me(), s = await getDoc(ROOM(code));
+    if(!s.exists() || !(s.data().settings || {}).party) return app().innerHTML = `<div class="card"><p>No party with code <b>${esc(code)}</b>.</p><button class="btn ghost" onclick="menu()">Back</button></div>`;
+    await setDoc(PL(code, u.uid), { name, joined:Date.now() }, { merge:true });
+    P = { code, uid:u.uid, name, done:-1 };
+    unsub.push(onSnapshot(ROOM(code), d => phone(d.data()), oops));
+  }catch(e){ oops(e); }
+};
+function phone(r){
+  if(!r) return; const hud = `<div class="row" style="border:0"><span>👾 ${esc(P.name)}</span><span class="mono">${P.code}${r.round ? ` · ${r.round}/${r.rounds}` : ''}</span></div>`;
+  const sc = (r.scores || {})[P.uid];
+  if(r.state === 'lobby') return app().innerHTML = `<div class="card" style="text-align:center">${hud}<div style="font-size:3rem">🛸</div><h2>You're in!</h2><p class="dim">Look at the TV. The host is picking a game.</p></div>`;
+  if(r.state === 'question'){
+    if(P.done === r.round) return app().innerHTML = `<div class="card" style="text-align:center">${hud}<div style="font-size:3rem">📡</div><h2>Answer sent!</h2><p class="dim">Watch the TV.</p></div>`;
+    const q = r.q || {}; let body = '';
+    if(q.kind === 'text') body = `<input type="text" id="ans" maxlength="30" placeholder="Your answer" autocomplete="off"><button class="btn" onclick="send(document.getElementById('ans').value)">Send</button>`;
+    if(q.kind === 'num'){ const max = q.wallets ? (q.wallets[P.uid] ?? 1000) : q.max, start = q.wallets ? 0 : Math.round((q.min + max) / 2);
+      body = `${q.wallets ? `<p class="dim">Your credits: <b>${max}</b></p>` : ''}<div class="prompt" id="nv">${start}</div><input type="range" id="ans" min="${q.min}" max="${max}" step="1" value="${start}" oninput="document.getElementById('nv').textContent=this.value"><button class="btn" onclick="send(+document.getElementById('ans').value)">Lock it in</button>`; }
+    if(q.kind === 'player') body = `<div class="opts">${(q.opts || []).filter(o => o[0] !== P.uid).map(o => `<button class="btn ghost" onclick="send('${o[0]}')">${esc(o[1])}</button>`).join('')}</div>`;
+    return app().innerHTML = `<div class="card">${hud}<div class="prompt" style="font-size:1.4rem">${esc(q.prompt)}</div>${body}</div>`;
+  }
+  if(r.state === 'reveal'){ const p = ((r.results || {}).pts || {})[P.uid];
+    return app().innerHTML = `<div class="card" style="text-align:center">${hud}<div style="font-size:3rem">${p ? '🎉' : '👀'}</div><h2>${p ? `+${p} points!` : 'Check the TV!'}</h2><p class="dim">Score: <b>${sc ?? 0}</b></p></div>`; }
+  if(r.state === 'final') return app().innerHTML = `<div class="card" style="text-align:center">${hud}<div style="font-size:3rem">🏆</div><h2>${esc((r.results || {}).head || 'Game over')}</h2><p class="dim">Your score: <b>${sc ?? 0}</b></p></div>`;
+}
+window.send = async g => {
+  if(g === '' || g === undefined) return; const r = (await getDoc(ROOM(P.code))).data();
+  try{ await setDoc(PL(P.code, P.uid), { name:P.name, answer:{ round:r.round, g, t:Date.now() } }, { merge:true }); P.done = r.round; phone(r); }catch(e){ oops(e); }
+};
+
+window.PI = { get H(){ return H; }, next, reveal };   // for console testing
+const c = new URLSearchParams(location.search).get('code'); menu(); if(c) $('cd').value = c;
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('party-invaders'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body></html>
