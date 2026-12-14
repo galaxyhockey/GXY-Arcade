@@ -23,13 +23,22 @@
     { icon:'🦠', t:'Flu wave', d:'Half your staff called in sick this week.', a:['Pay overtime and temps', () => { const c = 3500 * scale(); G.cash -= c; return `Labor cost ${fmt(c)}.`; }],
       b:['Cut hours', () => { sat(-.3); return 'Shorter hours annoy shoppers.'; }] },
     { icon:'🚢', t:'Port backlog', d:'Imported goods are stuck offshore.', a:['Switch to local suppliers', () => { const c = 4500 * scale(); G.cash -= c; return `Local premium: ${fmt(c)}.`; }],
-      b:['Wait for the ships', () => `Shortages: ${short(2, 4)}.`] } ];
+      b:['Wait for the ships', () => `Shortages: ${short(2, 4)}.`] },
+    { icon:'🧑‍⚕️', t:'Surprise health inspection', d:'A health inspector is visiting one of your stores tomorrow. The letter grade goes on the front door.', a:['Deep clean overnight', () => { const c = 2500 * scale(); G.cash -= c; sat(.15); return `Cleaning crews: ${fmt(c)}. Grade A on the door!`; }],
+      b:['Business as usual', () => { const s = G.stores[Math.floor(Math.random() * G.stores.length)], v = window.SMW_STORE ? SMW_STORE.SV(s) : { clean:.8, stock:.8 }, q = v.clean * .7 + v.stock * .3, g = q > .85 ? 'A' : q > .6 ? 'B' : 'C';
+        s.reputation = Math.max(.7, Math.min(1.3, (s.reputation || 1) + (g === 'A' ? .02 : g === 'B' ? -.01 : -.05))); if(g === 'C') sat(-.3); return `${s.town} got a grade ${g}${g === 'C' ? '. Shoppers saw it on the door.' : '.'}`; }] },
+    { icon:'🔌', t:'Store power outage', d:'A transformer blew next to one of your stores. The freezers are warming up.', a:['Rent a generator truck', () => { const c = 3000 + 600 * scale(); G.cash -= c; return `Generator truck: ${fmt(c)}. Ice cream saved.`; }],
+      b:['Close and wait for the utility', () => { const s = G.stores[Math.floor(Math.random() * G.stores.length)]; if(window.SMW_STORE){ const v = SMW_STORE.SV(s); v.stock = Math.max(0, v.stock - .5); } const c = 6000; G.cash -= c; return `${s.town} lost ${fmt(c)} in frozen food and closed for a day.`; }] },
+    { icon:'🕵️', t:'Shoplifting ring', d:'An organized ring is hitting your stores for razors, baby formula and medicine.', a:['Hire security and lock cases', () => { const c = 2000 * scale(); G.cash -= c; sat(-.05); return `Security: ${fmt(c)}. The ring moved on.`; }],
+      b:['Ignore it', () => { const c = 3500 * scale(); G.cash -= c; return `Stolen goods cost ${fmt(c)} before they moved on.`; }] },
+    { icon:'🌧️', t:'Roof leak in a storm', d:'Water is dripping into the cereal aisle.', a:['Emergency roofer tonight', () => { const c = 5000; G.cash -= c; return `Roof patched for ${fmt(c)}.`; }],
+      b:['Buckets and a tarp', () => { const s = G.stores[Math.floor(Math.random() * G.stores.length)]; if(window.SMW_STORE){ const v = SMW_STORE.SV(s); v.clean = Math.max(0, v.clean - .4); } sat(-.15); return `${s.town} looks rough. Shoppers noticed the buckets.`; }] } ];
 
   // setup toggle
   const wrap = document.querySelector('#scr-setup .wrap');
   if(wrap){ const f = wrap.querySelector('.field');
     f.insertAdjacentHTML('afterend', owned() ? `<label class="field" style="max-width:420px;display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="disOn" checked style="width:auto"> 🌪️ <b>Disaster Pack:</b> emergencies and supply disruptions</label>`
-      : `<p style="max-width:420px;color:var(--dim);font-size:13px">🌪️ <b>Disaster Pack</b> (XP Store DLC): hurricanes, strikes, recalls and blackouts, each with a tough choice. <a href="../store.html" style="color:inherit">Get it in the XP Store</a></p>`); }
+      : `<p style="max-width:420px;color:var(--dim);font-size:13px">🌪️ <b>Disaster Pack</b> (XP Store DLC): hurricanes, strikes, health inspections, outages, shoplifting and more, each with a tough choice. <a href="../store.html" style="color:inherit">Get it in the XP Store</a></p>`); }
 
   window.disPick = function(i, side){
     const e = EV[i], msg = e[side][1](); closeModal('modal');

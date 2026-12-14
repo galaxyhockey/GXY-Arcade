@@ -28,16 +28,25 @@
     [2020, '😷 Pandemic panic buying, then an online ordering boom.', g => g.cash += 60000] ];
   const era = () => { const y = G.year; let e = ERAS[0]; for(const x of ERAS) if(y >= x.y) e = x; return e; };
 
-  // setup option (owners only)
-  const wrap = document.querySelector('#scr-setup .wrap');
-  if(wrap && owned()){ const f = wrap.querySelector('.field'); f.insertAdjacentHTML('afterend', `<label class="field" style="max-width:420px;display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="retroOn" style="width:auto"> 🏪 <b>Retro Retail:</b> start in 1955 and grow through retail history</label>`); }
-  else if(wrap){ const f = wrap.querySelector('.field'); f.insertAdjacentHTML('afterend', `<p style="max-width:420px;color:var(--dim);font-size:13px">🏪 <b>Retro Retail</b> (XP Store DLC): start in 1955 and grow from a neighborhood grocer to modern retail. <a href="../store.html" style="color:inherit">Get it in the XP Store</a></p>`); }
+  // Eras: its own mode card on the title screen (Grand Opening update). Start in 1955, 1980, 2000 or today.
+  const STARTS = [[1955, '🎙️ 1955', 'Neighborhood grocer, no scanners, no computers'], [1980, '📼 1980', 'Supermarkets, inflation and the first scanners'], [2000, '💿 2000', 'Supercenters, Y2K and the early web'], [new Date().getFullYear(), '📱 Today', 'Delivery apps, self-checkout and data everywhere']];
+  const grid = document.querySelector('#scr-title .mode-grid') || document.querySelector('.mode-grid');
+  if(grid){ grid.insertAdjacentHTML('beforeend', `<div class="mode-card" onclick="smwErasPick()"><div class="mi">🕰️</div><div class="mn">Eras${owned() ? '' : ' <span style="font-size:12px;color:var(--dim)">(DLC)</span>'}</div><div class="md">Pick a year and grow your chain through retail history. Technology unlocks only when it was invented, and real events hit along the way.</div></div>`); }
+  window.smwErasPick = function(){
+    if(!owned()) return showModal(`<h2>🕰️ Eras</h2><p style="margin:8px 0">Eras mode is part of the <b>Retro Retail</b> DLC: start in 1955, 1980, 2000 or today and grow through retail history.</p><a class="btn" href="../store.html" style="display:inline-block;text-decoration:none">🛒 Get it in the XP Store</a> <button class="btn ghost" onclick="closeModal('modal')">Close</button>`);
+    showModal(`<h2>🕰️ Eras: pick your starting year</h2><div style="display:grid;gap:8px;margin-top:10px">${STARTS.map(([y, n, d]) => `<button class="btn" style="text-align:left" onclick="closeModal('modal');smwErasStart(${y})"><b>${n}</b><br><span style="font-size:12px;font-weight:400">${d}</span></button>`).join('')}</div>`);
+  };
+  const _cm = window.chooseMode;
+  window.chooseMode = chooseMode = function(m){ window.SMW_ERA_START = null; return _cm.apply(this, arguments); };
+  window.smwErasStart = function(y){ chooseMode('campaign'); window.SMW_ERA_START = y; const t = document.getElementById('setupTitle'); if(t) t.textContent = `New Eras Game: ${y}`; };
 
   const _ens = ensureV7State;
   window.ensureV7State = ensureV7State = function(){
     _ens.apply(this, arguments);
-    if(G && !G.retro && G.week === 1 && !G.stores.length && document.getElementById('retroOn') && document.getElementById('retroOn').checked){
-      G.retro = { done:{}, era:0 }; G.year = 1955; }
+    if(G && !G.retro && G.week === 1 && !G.stores.length && window.SMW_ERA_START){
+      const y = window.SMW_ERA_START; window.SMW_ERA_START = null;
+      G.year = y; G.retro = { done:{}, era:0, start:y }; G.retro.era = ERAS.indexOf(era());
+      EVENTS.forEach(([ey]) => { if(ey < y) G.retro.done[ey] = 1; }); }
   };
   const _res = window.startResearch;
   window.startResearch = function(id){
