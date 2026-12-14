@@ -100,6 +100,8 @@ input,select{font:inherit;background:#0b1220;border:1px solid #334155;color:#fff
           <button onclick="act('fund')">💰 Fundraiser <span class="note">1 day</span></button>
           <button onclick="act('tv')">🎙️ National TV interview <span class="note">1 day · free</span></button>
           <button onclick="act('rest')">😴 Rest <span class="note">1 day</span></button>
+          <button onclick="act('prep')">🎓 Debate prep <span class="note">1 day · <span id="prepN"></span></span></button>
+          <div style="display:flex;gap:6px"><button style="flex:1" onclick="staffScreen()">👔 Staff</button><button style="flex:1" onclick="moneyScreen()">📊 Money</button></div>
           <button class="go" onclick="endWeek()">⏭ End week</button>
         </div></div>
       <div class="card feed" style="margin-top:10px"><b>📰 Campaign news</b><div id="feed"></div></div>
@@ -185,7 +187,7 @@ function beginCampaign(){
   const rivals = shuffle(POOL[p]).slice(0, 5).map(([n, h]) => ({ n, h, sh:rnd(10, 18), out:false }));
   const others = shuffle(POOL[opp(p)]).slice(0, 5).map(([n, h]) => ({ n, h, sh:rnd(10, 22), out:false }));
   G = { me:{ n:name, p, h:home, bg:C.bg, vp:null }, op:null, week:1, days:DAYS, en:100, money:5e6 + (C.bg === 'biz' ? 3e6 : 0), opMoney:5e6,
-    eff:{}, nat:0, myPrim:14, rivals, others, polls:{}, feed:[], phase:'primary', done:false };
+    eff:{}, nat:0, myPrim:14, staff:{}, spent:{}, prep:0, rivals, others, polls:{}, feed:[], phase:'primary', done:false };
   news(`🎤 ${name} announces a run for president as a ${PN[p]}.`);
   rollPolls(); saveGame(); show('s-camp'); draw();
 }
@@ -199,7 +201,7 @@ function homeBonus(s){
   return b;
 }
 const margin = s => sign() * s.lean + (G.eff[s.a] || 0) + G.nat + homeBonus(s);   // + = you lead
-function rollPolls(){ ST.forEach(s => G.polls[s.a] = margin(s) + gauss(2.5)); }
+function rollPolls(){ const e = G.staff && G.staff.poll ? 1.2 : 2.5; ST.forEach(s => G.polls[s.a] = margin(s) + gauss(e)); }
 function evCount(src){ let me = 0, op = 0; ST.forEach(s => { const m = src(s); if(m > 0) me += s.ev; else op += s.ev; }); return [me, op]; }
 function natPoll(){ let t = 0, w = 0; ST.forEach(s => { t += G.polls[s.a] * s.mv; w += s.mv; }); return t / w; }
 const push = (a, amt) => { const cur = Math.abs(G.eff[a] || 0); G.eff[a] = (G.eff[a] || 0) + amt / (1 + cur / 6); };
@@ -214,26 +216,27 @@ function act(k){
   const prim = G.phase === 'primary';
   if(k === 'rally'){
     if(G.money < 2e5) return toast('Not enough money.'); if(G.en < 12) return toast('Too tired. Rest first.');
-    G.money -= 2e5; G.en -= G.me.bg === 'gov' ? 9 : 14;
-    if(prim){ const g = EARLY.includes(s.a) ? 2.2 : .8; G.myPrim += g; news(`📣 Rally in ${s.n}${EARLY.includes(s.a) ? ' (early primary state!)' : ''}.`); }
-    else { push(s.a, 1.6); G.nat += .05; news(`📣 Big crowd at your rally in ${s.n}.`); }
+    spend('rallies', 2e5); G.en -= G.me.bg === 'gov' ? 9 : 14; const fx = has('field') ? 1.35 : 1;
+    if(prim){ const g = (EARLY.includes(s.a) ? 2.2 : .8) * fx; G.myPrim += g; news(`📣 Rally in ${s.n}${EARLY.includes(s.a) ? ' (early primary state!)' : ''}.`); }
+    else { push(s.a, 1.6 * fx); G.nat += .05; news(`📣 Big crowd at your rally in ${s.n}.`); }
   }
   if(k === 'ad'){
     const c = adCost(s); if(G.money < c) return toast(`Ads in ${s.n} cost ${M(c)}.`);
-    G.money -= c; G.en -= 3;
-    if(prim) G.myPrim += EARLY.includes(s.a) ? 1.8 : .9; else push(s.a, 1.3);
+    spend('ads', c); G.en -= 3; const ax = has('ads') ? 1.35 : 1;
+    if(prim) G.myPrim += (EARLY.includes(s.a) ? 1.8 : .9) * ax; else push(s.a, 1.3 * ax);
     news(`📺 Your ads hit the airwaves in ${s.n}.`);
   }
   if(k === 'fund'){
-    const base = rnd(9e5, 1.6e6) * (G.me.bg === 'sen' ? 1.25 : 1) * (1 + Math.max(0, natPoll()) / 20);
-    G.money += base; G.en -= 10; news(`💰 Fundraiser brought in ${M(base)}.`);
+    const base = rnd(6e5, 1.1e6) * (G.me.bg === 'sen' ? 1.25 : 1) * (has('fin') ? 1.3 : 1) * (1 + Math.max(0, natPoll()) / 20);
+    G.money += base; G.spent = G.spent || {}; G.spent.raised = (G.spent.raised || 0) + base; G.en -= 10; news(`💰 Fundraiser brought in ${M(base)}.`);
   }
   if(k === 'tv'){
     G.en -= 8;
     const gaffe = Math.random() < (G.me.bg === 'out' ? .2 : .12) + (G.en < 25 ? .15 : 0), mult = G.me.bg === 'out' ? 1.5 : 1;
-    if(gaffe){ if(prim) G.myPrim -= 1.5; else G.nat -= .6; news('😬 A rough moment in your TV interview is going around online.'); }
+    if(gaffe){ if(prim) G.myPrim -= hurt(1.5); else G.nat -= hurt(.6); news('😬 A rough moment in your TV interview is going around online.'); }
     else { if(prim) G.myPrim += 1.2 * mult; else G.nat += .35 * mult; news('🎙️ Strong national TV interview.'); }
   }
+  if(k === 'prep'){ if((G.prep || 0) >= 3) return toast('You’re as prepared as you can be.'); G.prep = (G.prep || 0) + 1; G.en -= 6; news('🎓 A day of mock debates with your team.'); }
   if(k === 'rest'){ G.en = Math.min(100, G.en + 35); news('😴 A day off the trail.'); }
   G.en = Math.max(0, G.en); G.days--; draw();
 }
@@ -284,9 +287,11 @@ function endWeek(){
   if(G.phase === 'primary') primaryWeek(); else aiGeneral();
   if(Math.random() < .55){ const [t, f] = EVENTS[(Math.random() * EVENTS.length) | 0]; f(G); news(t); }
   G.nat *= .96;
-  G.week++; G.days = DAYS; G.en = Math.min(100, G.en + 30);
+  G.week++; G.days = DAYS + (has('mgr') ? 1 : 0); G.en = Math.min(100, G.en + 30);
   if(G.phase === 'primary' && G.week > PRIMARY_WEEKS) return convention();
+  pendingEv = []; if(G.week <= TOTAL_WEEKS) weeklyPart2();
   rollPolls(); saveGame(); draw();
+  if(G.week <= TOTAL_WEEKS) nextEvent();
   if(G.week > TOTAL_WEEKS){ G.phase = 'night'; saveGame(); modal(`<h2>🗳️ It’s Election Day</h2><p>The campaign is over. Polls open across the country. Tonight, GNN’s Decision Desk will call the race state by state.</p><p class="note">Final GNN poll: ${natPoll() >= 0 ? 'you lead' : 'you trail'} by ${Math.abs(natPoll()).toFixed(1)} nationally.</p><button class="go" onclick="closeModal();startNight()">📺 Watch the results come in</button>`); }
 }
 function convention(){
@@ -308,7 +313,7 @@ function convention(){
 function pickVP(n, h){
   G.me.vp = { n, h }; closeModal();
   news(`🤝 You picked ${n} as your running mate. ${G.op.n} picked ${G.op.vp.n}.`);
-  rollPolls(); saveGame(); draw();
+  rollPolls(); saveGame(); draw(); conventionShow();
 }
 
 /* ---------------- campaign draw ---------------- */
@@ -329,11 +334,148 @@ function draw(){
   const s = SEL && SI[SEL];
   $('selName').textContent = s ? `${s.n} · ${s.ev} electoral votes` : 'Pick a state on the map';
   $('selInfo').textContent = s ? (prim ? (EARLY.includes(s.a) ? 'Early primary state: campaigning here counts extra.' : 'Primary voters here vote later.') : `Poll: ${G.polls[s.a] >= 0 ? 'you +' : 'opponent +'}${Math.abs(G.polls[s.a]).toFixed(1)}`) : '';
-  $('adCost').textContent = s ? `${M(adCost(s))}` : '';
+  $('adCost').textContent = s ? `${M(adCost(s))}` : ''; $('prepN').textContent = `${G.prep || 0}/3 for the next debate`;
   $('feed').innerHTML = G.feed.slice(0, 12).map(t => `<div>${esc(t)}</div>`).join('');
 }
 function selState(a){ SEL = a; draw(); }
 function toast(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;border:1px solid #facc15;padding:10px 16px;border-radius:10px;z-index:99;font-weight:700'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+
+/* ================= PART 2: staff, money, debates, convention, scandals ================= */
+const STAFF = {
+  mgr:   ['🧠 Campaign manager', 150000, '+1 campaign day every week'],
+  poll:  ['📊 Pollster',          80000,  'Polls get twice as accurate'],
+  ads:   ['🎬 Ad director',      100000,  'TV ads work 35% better'],
+  field: ['🚪 Field director',   100000,  'Rallies work 35% better'],
+  fin:   ['💰 Finance chair',     90000,  'Fundraisers raise 30% more'],
+  press: ['🗞️ Press secretary',   70000,  'Scandals and gaffes hurt half as much'],
+};
+const has = k => !!(G.staff && G.staff[k]);
+const payroll = () => Object.keys(G.staff || {}).filter(has).reduce((a, k) => a + STAFF[k][1], 0);
+const spend = (cat, n) => { G.money -= n; G.spent = G.spent || {}; G.spent[cat] = (G.spent[cat] || 0) + n; };
+const hurt = n => has('press') ? n / 2 : n;
+function staffScreen(){
+  modal(`<h2>👔 Campaign staff</h2><p class="note">Staff are paid every week. Payroll now: ${M(payroll())}/week.</p>
+    <div style="display:grid;gap:6px">${Object.keys(STAFF).map(k => `<div class="card" style="display:flex;gap:10px;align-items:center;padding:10px"><div style="flex:1"><b>${STAFF[k][0]}</b><div class="note">${STAFF[k][2]} · ${M(STAFF[k][1])}/week</div></div>
+    <button class="${has(k) ? '' : 'go'}" style="font-size:14px;padding:8px 12px" onclick="hire('${k}')">${has(k) ? 'Let go' : 'Hire'}</button></div>`).join('')}</div>
+    <button style="margin-top:12px" onclick="closeModal();draw()">Done</button>`);
+}
+function hire(k){ G.staff = G.staff || {}; G.staff[k] = !G.staff[k]; if(G.staff[k]) news(`👔 You hired a ${STAFF[k][0].slice(3).toLowerCase()}.`); staffScreen(); }
+function moneyScreen(){
+  const sp = G.spent || {};
+  modal(`<h2>📊 Campaign money</h2><div class="card"><div>Cash on hand: <b>${M(G.money)}</b></div><div>Weekly payroll: <b>${M(payroll())}</b></div><div class="note">Opponent cash (estimate): ${M(G.opMoney * rnd(.85, 1.15))}</div></div>
+    <h3>Spent so far</h3>${['ads', 'rallies', 'staff', 'convention'].map(c => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #1e293b;padding:4px 0"><span>${c[0].toUpperCase() + c.slice(1)}</span><b>${M(sp[c] || 0)}</b></div>`).join('')}
+    <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Raised</span><b>${M(sp.raised || 0)}</b></div>
+    <p class="note">Run out of money and your staff start quitting.</p><button onclick="closeModal()">Close</button>`);
+}
+function payStaff(){
+  const pay = payroll(); if(!pay) return;
+  spend('staff', pay);
+  if(G.money < 0){ const k = Object.keys(G.staff || {}).filter(has)[0]; if(k) G.staff[k] = false; if(k) news(`😠 Your ${STAFF[k][0].slice(3).toLowerCase()} quit over missed paychecks.`); }
+}
+
+/* ---------- debates ---------- */
+const TOPICS = [
+  ['💵 The economy', 'Lay out your step-by-step plan to lower everyday costs', 'Blame your opponent for high prices', 'Promise to work with both parties on the budget', 'Talk about your parents struggling to pay the bills'],
+  ['🏥 Health care', 'Walk through exactly how your plan lowers costs', 'Call your opponent’s plan a disaster', 'Offer to keep what works and fix what doesn’t', 'Share a story about a family hospital bill'],
+  ['🛂 Immigration', 'Explain your border and visa plan in detail', 'Attack your opponent’s record on the border', 'Call for a bipartisan deal', 'Tell the story of an immigrant family you met'],
+  ['⚡ Energy and prices at the pump', 'Detail your energy plan, source by source', 'Say your opponent made gas prices worse', 'Promise an all-of-the-above approach', 'Talk about a farmer you met in Iowa'],
+  ['🌍 Foreign policy', 'Name the three countries you’d call first, and why', 'Say your opponent would make America weaker', 'Promise to stand with allies from both parties', 'Mention a family member who served'],
+  ['🎓 Education', 'Explain your school and college cost plan', 'Hit your opponent on education funding', 'Call for local control and common ground', 'Remember the teacher who changed your life'],
+  ['🚔 Public safety', 'Lay out your plan for safer neighborhoods', 'Say crime went up on your opponent’s watch', 'Back police and reform together', 'Talk about a neighborhood you visited'],
+];
+// [name, general election value, primary value, risk]
+const STYLE = [['📋 Policy plan', 2, 1.5, .6], ['🔥 Attack', 1.4, 2.6, 2.4], ['🤝 Middle ground', 2.6, .5, .5], ['💬 Personal story', 2, 2, 1.2]];
+let D = null;
+function startDebate(kind){
+  const prim = kind === 'primary', vs = prim ? G.rivals.filter(r => !r.out).map(r => r.n).slice(0, 3).join(', ') || 'the field' : G.op.n;
+  D = { kind, prim, q:shuffle(TOPICS).slice(0, 4), i:0, me:(G.prep || 0) * 1.2, op:rnd(9, 13) + (prim ? 0 : rnd(0, 2)), log:[] };
+  G.prep = 0;
+  modal(`<h2>🎙️ GNN ${prim ? PN[G.me.p] + ' primary debate' : kind === 'pres2' ? 'final presidential debate' : 'presidential debate'}</h2><p>On stage with <b>${esc(vs)}</b>. Four questions and a closing statement.</p><p class="note">${prim ? 'Primary voters reward fire and loyalty to the party.' : 'Undecided voters reward plans and common ground. Attacks are risky.'} Debate prep days add points.</p><button class="go" onclick="debateQ()">Take the stage</button>`);
+}
+function debateQ(){
+  if(D.i >= D.q.length) return debateClose();
+  const t = D.q[D.i], opts = shuffle([0, 1, 2, 3]).slice(0, 3);
+  modal(`<div class="note">Question ${D.i + 1} of 4 · ${t[0]}</div><h2 style="margin-top:4px">“${esc(D.prim ? 'Why should our party trust you on ' : 'What will you do about ')}${t[0].split(' ').slice(1).join(' ').toLowerCase()}?”</h2>
+    <div style="display:grid;gap:8px">${opts.map(k => `<button style="text-align:left" onclick="debateA(${k})"><b>${STYLE[k][0]}</b><br><span style="font-weight:400">${esc(t[k + 1])}</span></button>`).join('')}</div>
+    ${D.log.length ? `<p class="note" style="margin-top:10px">${D.log[D.log.length - 1]}</p>` : ''}`);
+}
+function debateA(k){
+  const st = STYLE[k], val = (D.prim ? st[2] : st[1]) + gauss(st[3]);
+  D.me += val; D.i++;
+  D.log.push(val > 2.6 ? '👏 Big applause. That landed.' : val > 1.4 ? '🙂 A solid answer.' : val > .5 ? '😐 The room stayed quiet.' : '😬 Groans from the crowd. That one hurt.');
+  if(val < 0 && Math.random() < .5) news('😬 A shaky debate moment is getting replayed online.');
+  debateQ();
+}
+function debateClose(){
+  modal(`<h2>🎤 Closing statement</h2><p>${D.log[D.log.length - 1]}</p><div style="display:grid;gap:8px">
+    <button onclick="debateEnd(1.4)">🇺🇸 “I’m running to be president for every American.”</button>
+    <button onclick="debateEnd(D.prim ? 2 : .8)">🔥 “Our party can’t afford to lose. I’m the fighter we need.”</button>
+    <button onclick="debateEnd(1 + gauss(1))">🎯 Look into the camera and promise one thing you’ll do on day one</button></div>`);
+}
+function debateEnd(bonus){
+  D.me += bonus;
+  const won = D.me > D.op, diff = D.me - D.op;
+  if(D.prim){ G.myPrim += diff * .8; } else { G.nat += Math.max(-1.6, Math.min(1.6, diff * .35)); }
+  news(won ? `🏆 GNN instant poll: you won the debate (${Math.round(50 + Math.min(30, diff * 3))}% to ${Math.round(50 - Math.min(30, diff * 3))}%).` : `📉 GNN instant poll: viewers think ${D.prim ? 'a rival' : G.op.n} won the debate.`);
+  if(won) ev('debatewins');
+  modal(`<h2>${won ? '🏆 You won the debate!' : '📉 You lost the debate'}</h2><p>GNN instant poll: <b>${won ? 'you' : D.prim ? 'your rivals' : esc(G.op.n)}</b> won by ${Math.abs(Math.round(diff * 3))} points.</p><p class="note">${D.prim ? 'Your primary support moved.' : 'National polls will move this week.'}</p><button class="go" onclick="closeModal();rollPolls();saveGame();draw();nextEvent()">Back to the trail</button>`);
+  D = null;
+}
+
+/* ---------- convention ---------- */
+function conventionShow(){
+  modal(`<h2>🎈 The ${PN[G.me.p]} National Convention</h2><p>Four nights of prime time. How big do you want to go?</p><div style="display:grid;gap:8px">
+    <button onclick="convPick(2e6, 2.6)">🎆 Arena spectacle: stars, fireworks, balloon drop <span class="note">$2M</span></button>
+    <button onclick="convPick(8e5, 1.7)">🎤 Classic convention <span class="note">$800K</span></button>
+    <button onclick="convPick(0, .7)">🏫 Low-key, save the money <span class="note">free</span></button></div>`);
+}
+function convPick(cost, bounce){
+  if(G.money < cost) return toast('Not enough money for that.');
+  spend('convention', cost); G.convB = bounce;
+  modal(`<h2>🎤 Your acceptance speech</h2><p>What is the big theme?</p><div style="display:grid;gap:8px">${[['🌅 Hope', 'A brighter future for the next generation'], ['🥊 Fight', 'Standing up for people who feel forgotten'], ['🤝 Unity', 'Bringing a divided country back together']].map(([n, d]) => `<button onclick="speechPick('${n}')"><b>${n}</b><br><span style="font-weight:400">${d}</span></button>`).join('')}</div>`);
+}
+function speechPick(n){
+  const b = G.convB * rnd(.7, 1.3);
+  G.nat += b; news(`🎈 Convention bounce: your “${n.slice(3)}” speech moved national polls ${b >= 0 ? '+' : ''}${b.toFixed(1)}.`);
+  rollPolls(); saveGame(); closeModal(); draw();
+}
+
+/* ---------- scandals (yours only) and October surprise ---------- */
+const SCANDALS = [
+  ['📱 Old social media posts', 'Posts you wrote ten years ago are going viral, and people are not happy.', [['Apologize right away', () => -0.3], ['Say they were taken out of context', () => Math.random() < .5 ? 0 : -1.3], ['Ignore it', () => -0.7]]],
+  ['💼 Donor trouble', 'One of your biggest donors was just charged with fraud.', [['Give back the money ($1M)', () => { G.money -= 1e6; return 0; }], ['Keep the money', () => -0.8], ['Defend the donor', () => Math.random() < .3 ? .2 : -1.3]]],
+  ['🗂️ Leaked memo', 'A staffer leaked an internal memo calling some states “a lost cause.”', [['Fire the staffer', () => { const k = Object.keys(G.staff || {}).filter(has)[0]; if(k) G.staff[k] = false; return -0.2; }], ['Laugh it off', () => -0.5], ['Say the memo is fake', () => Math.random() < .4 ? .1 : -1.2]]],
+  ['🧾 Tax questions', 'Reporters are asking why you haven’t released your tax returns.', [['Release them all', () => Math.random() < .7 ? .3 : -0.6], ['Release one year', () => -0.3], ['Refuse', () => -0.9]]],
+  ['🎤 Hot mic', 'A microphone caught you making fun of a local sports team.', [['Wear their jersey at your next rally', () => .2], ['Say it was a joke', () => -0.3], ['Double down', () => Math.random() < .5 ? .3 : -1]]],
+];
+const SURPRISES = [
+  ['🌀 A hurricane hits the Gulf Coast', [['Pause the campaign and help with relief (lose 2 days)', () => { G.days = Math.max(1, G.days - 2); return 1; }], ['Keep campaigning and send a statement', () => -0.5]]],
+  ['📉 The stock market drops 6% in a day', [['Give a calm economic speech', () => .5], ['Blame your opponent’s party', () => Math.random() < .5 ? .7 : -0.6]]],
+  ['🕵️ A foreign hacking attempt on the election is reported', [['Call for unity and calm', () => .6], ['Stay quiet', () => 0]]],
+];
+let pendingEv = [];
+function scandalShow(sc, surprise){
+  const [t, d, opts] = surprise ? [sc[0], 'An October surprise just hit, three weeks before Election Day.', sc[1]] : sc;
+  modal(`<h2>${t}</h2><p>${d}</p><div style="display:grid;gap:8px">${opts.map((o, i) => `<button onclick="scandalPick(${surprise ? 1 : 0},${(surprise ? SURPRISES : SCANDALS).indexOf(sc)},${i})">${o[0]}</button>`).join('')}</div>${has('press') && !surprise ? '<p class="note">Your press secretary will soften any damage.</p>' : ''}`);
+}
+function scandalPick(sur, i, j){
+  const sc = sur ? SURPRISES[i] : SCANDALS[i], o = (sur ? sc[1] : sc[2])[j], v0 = o[1](), v = v0 < 0 ? hurt(v0) : v0;
+  if(G.phase === 'primary') G.myPrim += v * 2.5; else G.nat += v;
+  news(`${sc[0].split(' ')[0]} ${o[0]}: ${v >= 0.2 ? 'it worked out.' : v > -0.4 ? 'it blew over.' : 'it hurt you in the polls.'}`);
+  closeModal(); rollPolls(); saveGame(); draw(); nextEvent();
+}
+function nextEvent(){ const f = pendingEv.shift(); if(f) setTimeout(f, 150); }
+function weeklyPart2(){
+  payStaff();
+  const w = G.week;   // the week that is starting
+  if(w === 3 && G.phase === 'primary') pendingEv.push(() => startDebate('primary'));
+  if(w === 9 && G.phase === 'general') pendingEv.push(() => startDebate('pres1'));
+  if(w === 12 && G.phase === 'general') pendingEv.push(() => startDebate('pres2'));
+  if(w === 7 && G.phase === 'general'){ const b = rnd(.8, 2); G.nat -= b; news(`🎈 The ${PN[G.op.p]} convention gave ${G.op.n} a ${b.toFixed(1)}-point bounce.`); }
+  if(w === 11 && G.phase === 'general'){ const v = gauss(.5); G.nat += v; news(`🎙️ Vice presidential debate: ${G.me.vp ? G.me.vp.n : 'your running mate'} ${v > .15 ? 'won it' : v < -.15 ? 'had a rough night against ' + G.op.vp.n : 'and ' + G.op.vp.n + ' fought to a draw'}.`); }
+  if(w === 13 && G.phase === 'general') pendingEv.push(() => scandalShow(SURPRISES[(Math.random() * SURPRISES.length) | 0], true));
+  else if(Math.random() < .14 && w > 1) pendingEv.push(() => scandalShow(SCANDALS[(Math.random() * SCANDALS.length) | 0], false));
+}
 
 /* ---------------- save ---------------- */
 function saveGame(){ if(G) localStorage.en27_save = JSON.stringify(G); }
