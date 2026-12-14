@@ -2,7 +2,8 @@
    Home (team 0) always attacks +X, away (team 1) attacks -X. Yard lines are measured from the offense's own goal (0..100). */
 import * as THREE from 'three';
 import { TEAMS } from './teams.js';
-import { GFX, FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE, kitPreview } from './world.js';
+import { recordGame, statsHub, challengeHub, cardHub, onlineHub } from './extra.js';
+import { GFX, FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE, kitPreview, KITS } from './world.js';
 import { FORMS, ROUTES, PLAYS, DEFS, ZONES, MAN, ROUTE_CYCLE, styleOf, playArt, aiOffCall as pbOff, aiDefCall as pbDef } from './playbook.js';
 import { stadiumOf, conditions, wxText } from './stadium.js';
 import { audioInit, crowd, roar, groan, whistle, music, setMute, isMuted } from './audio.js';
@@ -53,6 +54,7 @@ export function boot(){
   const wake = () => { audioInit(); if(!S || ['intro', 'final', 'half', 'tut'].includes(S.phase)) music(true); }; addEventListener('pointerdown', wake, { once:true }); addEventListener('keydown', wake, { once:true });
   menu(location.hash === '#tut' ? (history.replaceState(null, '', location.pathname), 'tut') : 'home');
 }
+import { riftOpen } from './extra.js';
 function jerseySVG(t, home, label){ return `<figure class="uni">${kitPreview(t, home, 10 + hash(t.abbr) % 80, 'Player ' + (home ? 'Home' : 'Away'))}<figcaption>${esc(t.city)} ${esc(t.name)} · ${label}</figcaption></figure>`; }
 const CONTROLS = [
   ['Before the snap', [['Space', 'Snap the ball'], ['R', 'Audible to a new play'], ['H then 1–5', 'Hot route: change a receiver’s route'], ['T', 'Call a timeout']]],
@@ -75,18 +77,27 @@ function menu(screen = 'home'){
       <button class="tile" data-go="book" style="--c:#f59e0b"><span>📋</span><b>Playbook</b><small>${PLAYS.length} plays, ${DEFS.length} defenses, 6 team styles</small></button>
       <button class="tile" data-go="fr" style="--c:#ef4444"><span>🏆</span><b>Franchise</b><small>Run a team for 10+ seasons: trades, cap, free agency, draft</small></button>
       <button class="tile" data-go="pro" style="--c:#06b6d4"><span>⭐</span><b>Be a Pro</b><small>Create a player and build a Hall of Fame career</small></button>
+      <button class="tile" data-go="cards" style="--c:#eab308"><span>🃏</span><b>Card Mode</b><small>Open packs, build a lineup, play it</small></button>
+      <button class="tile" data-go="chal" style="--c:#ec4899"><span>🎯</span><b>Weekly Challenges</b><small>New goals every week · Nexus Season 3</small></button>
+      <button class="tile" data-go="stats" style="--c:#10b981"><span>📊</span><b>Stats Hub</b><small>Career totals, records, history</small></button>
+      <button class="tile" data-go="online" style="--c:#3b82f6"><span>🌐</span><b>Online Ladder</b><small>Worldwide rankings</small></button>
       <button class="tile" data-go="ctl" style="--c:#a855f7"><span>🎮</span><b>Controls</b><small>Every button, one screen</small></button>
       <button class="tile" data-go="set" style="--c:#64748b"><span>⚙️</span><b>Settings</b><small>Graphics, controls, sound, difficulty</small></button></div></div>`;
     return wire();
   }
   if(screen === 'tut'){ const me = T[+(localStorage.y27_me || 0)], op = T[(+(localStorage.y27_me || 0) + 7) % 32]; el.style.display = 'none'; return start(me, op, 0, 5, 'rookie', true); }
-  const ctx = { el, start, back:() => menu('home'), LOGO, esc, TEAMS, head, playArt };
+  const ctx = { el, start, back:() => menu('home'), LOGO, esc, TEAMS, head, playArt, roster };
+  if(screen === 'stats') return statsHub(ctx);
+  if(screen === 'chal') return challengeHub(ctx);
+  if(screen === 'cards') return cardHub(ctx);
+  if(screen === 'online') return onlineHub(ctx);
   if(screen === 'fr') return franchiseHub(ctx);
   if(screen === 'pro') return proHub(ctx);
   if(screen === 'set'){
     const opt = (key, label, list, def, note) => `<div class="card"><h3>${label}</h3><div class="pills">${list.map(([v, n]) => `<button class="${(localStorage[key] || def) === v ? 'on' : ''}" data-set="${key}" data-v="${v}">${n}</button>`).join('')}</div>${note ? `<p class="hint" style="text-align:left">${note}</p>` : ''}</div>`;
     el.innerHTML = `<div class="mbox fr">${head('Settings', 1)}
       ${opt('y27_gfx', 'Graphics', [['auto', 'Auto'], ['low', 'Fast (Chromebook)'], ['high', 'High']], 'auto', `Auto picks Fast on Chromebooks and slower computers. Right now: <b>${GFX.low ? 'Fast' : 'High'}</b>. The game also lowers resolution by itself if it starts to lag.`)}
+      ${opt('y27_side', 'You play (Play Now and Franchise)', [['both', 'Both sides'], ['off', 'Offense only'], ['def', 'Defense only']], 'both', 'The other side is simmed on the stadium screen, then you are back on the field.')}
       ${opt('y27_easy', 'Controls', [['1', 'Easy'], ['0', 'Full']], '1', 'Easy: Coach’s pick on Space, Space throws to the open receiver, softer kick meter. Full: pick every play and receiver yourself.')}
       ${opt('y27_mute', 'Sound', [['0', 'On'], ['1', 'Off']], '0', 'You can also press M during a game.')}
       ${opt('y27_diff', 'Difficulty (Play Now)', [['rookie', 'Rookie'], ['pro', 'Pro'], ['allpro', 'All-Pro']], 'pro')}
@@ -108,7 +119,7 @@ function menu(screen = 'home'){
     return draw();
   }
   // play now
-  const sel = { me:+(localStorage.y27_me || 0), opp:+(localStorage.y27_opp || 1), q:+(localStorage.y27_q || 5), diff:localStorage.y27_diff || 'pro', home:localStorage.y27_home !== 'away', pick:'me', time:localStorage.y27_time || 'auto', wx:localStorage.y27_wx || 'auto' };
+  const sel = { me:+(localStorage.y27_me || 0), opp:+(localStorage.y27_opp || 1), q:+(localStorage.y27_q || 5), diff:localStorage.y27_diff || 'pro', home:localStorage.y27_home !== 'away', pick:'me', time:localStorage.y27_time || 'auto', wx:localStorage.y27_wx || 'auto', kh:'home', ka:'away' };
   const draw = () => {
     const card = (k, lbl) => { const t = T[sel[k]], st = styleOf(TEAMS, t); return `<button class="sel ${sel.pick === k ? 'on' : ''}" data-pk="${k}" style="--c:${t.color}"><small>${lbl}</small><img src="${LOGO(t)}" alt=""><b>${esc(t.city)}</b><span>${esc(t.name)}</span><em>OVR ${t.rating} · ${st.n}</em></button>`; };
     const pills = (k, o) => `<div class="pills">${o.map(([v, n]) => `<button class="${sel[k] === v ? 'on' : ''}" data-p="${k}" data-v='${JSON.stringify(v)}'>${n}</button>`).join('')}</div>`;
@@ -120,8 +131,11 @@ function menu(screen = 'home'){
       <div><h3>Difficulty</h3>${pills('diff', [['rookie', 'Rookie'], ['pro', 'Pro'], ['allpro', 'All-Pro']])}</div></div>
       <div class="row"><div><h3>Kickoff time</h3>${pills('time', [['auto', 'Random'], ['day', '1 PM'], ['dusk', '4 PM'], ['night', '8 PM']])}</div><div><h3>Graphics</h3><div class="pills">${[['auto', 'Auto'], ['low', 'Fast (Chromebook)'], ['high', 'High']].map(([v, n]) => `<button class="${GFX.pick === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div><div><h3>Controls</h3><div class="pills"><button class="${localStorage.y27_easy !== '0' ? 'on' : ''}" data-ez="1">Easy</button><button class="${localStorage.y27_easy === '0' ? 'on' : ''}" data-ez="0">Full</button></div></div><div><h3>Weather</h3>${pills('wx', [['auto', 'Forecast'], ['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow'], ['wind', 'Wind'], ['fog', 'Fog']])}</div></div>
       <p class="hint">Venue: <b>${esc(stadiumOf(TEAMS, sel.home ? T[sel.me] : T[sel.opp]).name)}</b> · ${{ dome:'Dome, always 72° inside', retract:'Retractable roof, closes for bad weather', open:'Open air' }[stadiumOf(TEAMS, sel.home ? T[sel.me] : T[sel.opp]).roof]}</p>
-      <h3>Uniforms</h3><div class="unis">${(() => { const me = T[sel.me], op = T[sel.opp], h = sel.home ? me : op, a = sel.home ? op : me; return jerseySVG(h, true, 'home') + jerseySVG(a, false, 'away'); })()}</div>
+      <h3>Uniform locker</h3>${(() => { const me = T[sel.me], op = T[sel.opp], h = sel.home ? me : op, a = sel.home ? op : me;
+        const row = (k, t) => `<div class="pills" style="margin:4px 0"><b style="min-width:54px">${t.abbr}</b>${KITS.map(([v, n]) => v === 'rift' && !riftOpen() ? `<button disabled title="Unlocks with Nexus Season 3 on Jan 1, 2027">🔒 ${n}</button>` : `<button class="${sel[k] === v ? 'on' : ''}" data-kit="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+        return row('kh', h) + row('ka', a) + `<div class="unis">${jerseySVG(h, sel.kh, KITS.find(x => x[0] === sel.kh)[1])}${jerseySVG(a, sel.ka, KITS.find(x => x[0] === sel.ka)[1])}</div>`; })()}
       <button class="go" id="kick">🏈 Kick off</button></div>`;
+    el.querySelectorAll('[data-kit]').forEach(b => b.onclick = () => { sel[b.dataset.kit] = b.dataset.v; draw(); });
     el.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { localStorage.y27_gfx = b.dataset.gfx; location.reload(); });
     el.querySelectorAll('[data-ez]').forEach(b => b.onclick = () => { localStorage.y27_easy = b.dataset.ez; draw(); });
     el.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { sel.pick = b.dataset.pk; draw(); });
@@ -129,7 +143,7 @@ function menu(screen = 'home'){
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { sel[b.dataset.p] = JSON.parse(b.dataset.v); draw(); });
     $('kick').onclick = () => { if(sel.me === sel.opp) return alert('Pick two different teams.');
       Object.assign(localStorage, { y27_me:sel.me, y27_opp:sel.opp, y27_q:sel.q, y27_diff:sel.diff, y27_home:sel.home ? 'home' : 'away', y27_time:sel.time, y27_wx:sel.wx });
-      const me = T[sel.me], op = T[sel.opp]; start(sel.home ? me : op, sel.home ? op : me, sel.home ? 0 : 1, sel.q, sel.diff, false, { time:sel.time, wx:sel.wx }); };
+      const me = T[sel.me], op = T[sel.opp]; start(sel.home ? me : op, sel.home ? op : me, sel.home ? 0 : 1, sel.q, sel.diff, false, { time:sel.time, wx:sel.wx, kits:[sel.kh, sel.ka] }); };
     wire();
   };
   draw();
@@ -149,7 +163,7 @@ function start(home, away, us, qmin, diff, tut, opts = {}){
   W3 = buildWorld(scene, R, home, away, { st, cond }); ball = makeBall(); scene.add(ball); scene.add(ring);
   const teams = [home, away], ros = teams.map((t, ti) => (opts.ros && opts.ros[ti]) || roster(t)), pl = [];
   teams.forEach((t, ti) => { for(const role of [...Object.keys(OFF), ...Object.keys(DEF)]){
-    const r = ros[ti][role], mesh = makePlayer(t, r.num, ti === 0, r.name); mesh.visible = false; scene.add(mesh);
+    const r = ros[ti][role], mesh = makePlayer(t, r.num, (opts.kits && opts.kits[ti]) || ti === 0, r.name); mesh.visible = false; scene.add(mesh);
     const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map:icon(1), depthTest:false })); ic.scale.set(1.3, 1.3, 1); ic.visible = false; ic.renderOrder = 5; scene.add(ic);
     pl.push({ team:ti, role, side:role in OFF ? 'O' : 'D', ...r, mesh, ic, x:0, z:0, vx:0, vz:0, face:0, st:{ pass:0, comp:0, att:0, rush:0, rec:0, td:0, tkl:0, sack:0, int:0, catches:0 } });
   } });
@@ -179,6 +193,7 @@ function intro(){
   const rt = ti => { const ps = S.pl.filter(p => p.team === ti), avg = f => { const q = ps.filter(f); return Math.round(q.reduce((v, p) => v + p.rat, 0) / q.length); };
     return { ovr:avg(() => 1), off:avg(p => p.side === 'O'), def:avg(p => p.side === 'D'), qb:P(ti, 'QB').rat }; };
   crawlInit(); bug();
+  { const sd = localStorage.y27_side || 'both'; S.side = !S.tut && !S.pro && S.us >= 0 && sd !== 'both' ? sd : null; S.real = S.us; }
   if(S.tut){ S.diff = .62; return tutSetup(); }
   if(S.auto) return;
   pregame({ ratings:[rt(0), rt(1)], styles:S.styles.map(x => x.n), venue:`${S.st.name} · ${h.city}`, weather:wxText(S.cond),
@@ -187,7 +202,7 @@ function intro(){
 
 /* ---------------- kickoffs + possession ---------------- */
 function kickoff(recv, onside){
-  if(S.over) return; if(S.tut){ S.score = [0, 0]; return tutAfter(); }
+  if(S.over) return; sideSwap(true); if(S.tut){ S.score = [0, 0]; return tutAfter(); }
   const kick = 1 - recv, trail = S.score[recv] - S.score[kick], late = (S.q >= 4 || S.ot) && trail > 0;
   if(onside == null && kick === S.us && !S.pro && late && S.clock < 300){ S.phase = 'choose';
     panel(`<div class="pc"><div class="pc-top"><h2>Kickoff</h2><small>Down ${trail}, ${Math.floor(S.clock / 60)}:${String(Math.floor(S.clock % 60)).padStart(2, '0')} left</small></div><div class="calls"><button class="call st" data-c="deep"><b>Deep kick</b><small>Pin them back</small></button><button class="call st" data-c="onside"><b>Onside kick</b><small>About 1 in 5 recovered. You need the ball</small></button></div></div>`);
@@ -228,7 +243,21 @@ function startReturn(kind){
   $('help').textContent = O === S.us ? 'Steer the returner · Shift sprint · Space juke' : 'Make the tackle · Space dive · Q switch player';
   say(`${ret.name} fields it at the ${Math.round(S.yard)}…`);
 }
+function sideSwap(kick){
+  if(!S.side) return;
+  const mine = S.poss === S.real, sim = kick || (S.side === 'off' ? !mine : mine);
+  S.us = sim ? -1 : S.real; S.auto = sim; S.fast = sim; if(sim) S.user = null;
+  const el = $('simScr'); if(sim && el.style.display !== 'flex'){ el.style.display = 'flex'; S.simLog = []; S.simLast = ''; }
+  if(!sim && el.style.display === 'flex'){ S.simHold = 1.6; }
+}
+function simTick(dt){
+  const el = $('simScr'); if(!S.side || el.style.display !== 'flex') return;
+  if(S.simHold != null){ S.simHold -= dt; if(S.simHold <= 0){ S.simHold = null; el.style.display = 'none'; } }
+  const t = S.tick && S.tick[0]; if(t && t !== S.simLast){ S.simLast = t; S.simLog.unshift(t); S.simLog.length = Math.min(S.simLog.length, 6); }
+  const [h, a] = S.teams; el.innerHTML = `<div class="sj"><h4>📺 YOUFL NETWORK · ${S.side === 'off' ? 'DEFENSE' : 'OFFENSE'} SIMMING</h4><div class="sjs">${h.abbr} <b>${S.score[0]}</b> · <b>${S.score[1]}</b> ${a.abbr} <small>Q${Math.min(S.q, 4)} ${Math.floor(S.clock / 60)}:${String(Math.floor(S.clock % 60)).padStart(2, '0')}</small></div>${S.simLog.map((x, i) => `<p style="opacity:${1 - i * .14}">${x}</p>`).join('')}${S.simHold != null ? '<p class="sjb">▶ Back to the field: your turn!</p>' : ''}</div>`;
+}
 function toCall(){
+  sideSwap();
   if(S.over) return;
   S.phase = 'call'; S.t = 0; S.form = null; S.hot = false; S.coach = null; bug(); setupFormation(); ring.visible = false;
   // AI timeouts to save the clock late in a half
@@ -820,6 +849,7 @@ function reel(done){
 
 /* ---------------- end of game ---------------- */
 function endGame(){
+  if(S.side){ S.us = S.real; S.auto = false; S.fast = false; $('simScr').style.display = 'none'; }
   S.over = true; S.phase = 'final'; const [h, a] = S.teams, w = S.score[0] > S.score[1] ? 0 : S.score[1] > S.score[0] ? 1 : -1;
   const pog = S.pl.map(p => ({ p, v:p.st.pass * .04 + p.st.rush * .1 + p.st.rec * .1 + p.st.td * 6 + p.st.tkl * .8 + p.st.sack * 3 + p.st.int * 5 })).sort((x, y) => y.v - x.v)[0].p;
   const line = p => p.role === 'QB' ? `${p.st.comp}/${p.st.att}, ${p.st.pass} yds, ${p.st.td} TD` : p.side === 'D' ? `${p.st.tkl} tackles, ${p.st.sack} sacks, ${p.st.int} INT` : `${p.st.rush + p.st.rec} yds, ${p.st.td} TD`;
@@ -827,6 +857,11 @@ function endGame(){
   const done = S.opts.onEnd ? () => { const res = { score:S.score.slice(), us:S.us, teams:S.teams, ot:S.ot, pro:S.pro ? { ...P(S.us, S.pro.role).st } : null, pog:{ name:pog.name, team:pog.team } }, cb = S.opts.onEnd; exitGame(); cb(res); } : () => location.reload();
   postgame(pog, line, done, reel);
   if(window.GXY) try{ GXY.event('youfl27', 'games'); if(w === S.us) GXY.event('youfl27', 'wins'); }catch(e){}
+  if(!S.tut && S.us >= 0) try{ const mine = S.pl.filter(p => p.team === S.us), st = {}; for(const p of mine) for(const k in p.st) st[k] = (st[k] || 0) + p.st[k];
+    st.td = mine.filter(p => p.side !== 'D').reduce((s, p) => s + (p.st.td || 0), 0); st.int = mine.filter(p => p.side === 'D').reduce((s, p) => s + (p.st.int || 0), 0);
+    const pf = S.score[S.us], pa = S.score[1 - S.us], kit = S.opts.kits ? S.opts.kits[S.us] : null;
+    const r = recordGame({ win:pf > pa, loss:pf < pa, pf, pa, margin:pf - pa, st, team:S.teams[S.us].abbr, opp:S.teams[1 - S.us].abbr, mode:S.opts.mode || (S.pro ? 'Be a Pro' : S.opts.ros ? 'Franchise' : 'Play Now'), wx:S.cond && S.cond.weather, kit, diff:S.diff });
+    say(`+${r.earned} coins${r.msgs.length ? ' · ' + r.msgs.join(' · ') : ''}`); }catch(e){ console.warn(e); }
   bug();
 }
 
@@ -853,7 +888,7 @@ function autoRes(raw){
   if(fps < 42 && cur > .5){ R.setPixelRatio(Math.max(.5, cur * .8)); R.setSize(innerWidth, innerHeight); }
   else if(fps > 57 && cur < GFX.ratio){ R.setPixelRatio(Math.min(GFX.ratio, cur * 1.1)); R.setSize(innerWidth, innerHeight); }
 }
-function frame(){ const raw = clock.getDelta(); if(S && !document.hidden && raw < .5) autoRes(raw); const dt = Math.min(.05, raw), n = S && S.fast && ['live', 'dead', 'kick', 'presnap', 'call'].includes(S.phase) ? (GFX.low ? 3 : 6) : 1; for(let i = 0; i < n; i++) step(dt, i === n - 1); }
+function frame(){ const raw = clock.getDelta(); if(S && !document.hidden && raw < .5) autoRes(raw); const dt = Math.min(.05, raw); if(S) simTick(raw); const _n0 = 0, n = S && S.fast && ['live', 'dead', 'kick', 'presnap', 'call'].includes(S.phase) ? (GFX.low ? 3 : 6) : 1; for(let i = 0; i < n; i++) step(dt, i === n - 1); }
 function step(dt, draw){
   if(!S){ if(draw) R.render(scene, cam); return; }
   if(!S.paused){

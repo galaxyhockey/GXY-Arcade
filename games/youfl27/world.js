@@ -176,7 +176,19 @@ function decal(team){ const u = LOGO(team); if(!DEC[u]){ const tx = new THREE.Te
 const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
 const near = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.abs((x >> 16) - (y >> 16)) + Math.abs((x >> 8 & 255) - (y >> 8 & 255)) + Math.abs((x & 255) - (y & 255)) < 90; };
 const FONTS = [['900', 'Arial Black, Arial', 0], ['400', 'Impact, Haettenschweiler, sans-serif', 0], ['900', 'Georgia, serif', 0], ['900', 'Trebuchet MS, Arial', -.18]];
+export const KITS = [['home', 'Home'], ['away', 'Away'], ['alt', 'Alternate'], ['throw', 'Throwback'], ['rush', 'Color Rush'], ['rift', 'Nexus Rift']];
+const mix = (a, b, t) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), c = s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t); return '#' + ((1 << 24) + (c(16) << 16) + (c(8) << 8) + c(0)).toString(16).slice(1); };
 export function uniform(t, home){
+  const set = home === true ? 'home' : home === false ? 'away' : home || 'home', U = baseUniform(t, set !== 'away'), c = t.color, c2 = t.color2 || '#ffffff', i = U.i;
+  if(set === 'alt'){ const dark = lum(c) < .25 ? mix(c2, '#000000', .55) : mix(c, '#000000', .5); Object.assign(U, { base:dark, main:near(c2, dark) ? '#ffffff' : c2, second:c, helmet:lum(c) > .35 ? '#151515' : mix(c2, '#000000', .15),
+    pantsColor:dark, mask:'#151515', body:(i + 2) % 5, hStripe:(i + 1) % 5, sleeve:(i + 3) % 6 }); }
+  if(set === 'throw'){ const old = mix(c, '#c9b48a', .28); Object.assign(U, { base:old, main:'#f3ead2', second:mix(c2, '#c9b48a', .3), helmet:mix(c2 === '#ffffff' ? c : c2, '#c9b48a', .25),
+    pantsColor:'#e6dcc2', mask:'#8f8f8f', font:FONTS[2], body:0, sleeve:1, collar:0, hStripe:1, socks:2, pants:2 }); }
+  if(set === 'rush'){ Object.assign(U, { base:c, main:near(c2, c) ? '#ffffff' : c2, second:near(c2, c) ? '#ffffff' : c2, helmet:c, pantsColor:c, mask:near(c2, c) ? '#ffffff' : c2, body:4, collar:1, socks:0 }); }
+  if(set === 'rift'){ Object.assign(U, { base:'#14092b', main:'#c084fc', second:'#22d3ee', helmet:'#1b0f3a', pantsColor:'#14092b', mask:'#22d3ee', body:(i + 1) % 5, hStripe:3, sleeve:2 }); }
+  U.set = set; return U;
+}
+function baseUniform(t, home){
   const i = Math.max(0, TEAMS.findIndex(x => x.abbr === t.abbr)), c = t.color, c2 = t.color2 || '#ffffff';
   const base = home ? c : '#f5f5f2', main = home ? (near(c2, c) ? '#ffffff' : c2) : c;
   const pick = [t.accent, c2, home ? '#ffffff' : '#111111', '#111111', '#ffffff'].find(x => x && !near(x, base) && !near(x, main)) || '#111111';
