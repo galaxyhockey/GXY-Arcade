@@ -2,7 +2,7 @@
    Home (team 0) always attacks +X, away (team 1) attacks -X. Yard lines are measured from the offense's own goal (0..100). */
 import * as THREE from 'three';
 import { TEAMS } from './teams.js';
-import { FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE, uniform } from './world.js';
+import { FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE, kitPreview } from './world.js';
 
 const $ = id => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -65,16 +65,7 @@ export function boot(){
   addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
   menu();
 }
-/* flat jersey picture for the menu */
-function jerseySVG(t, home, label){
-  const U = uniform(t, home), n = 10 + hash(t.abbr) % 80;
-  return `<figure class="uni"><svg viewBox="0 0 120 150" width="110"><path d="M38 8 L20 14 L2 40 L18 56 L26 46 L26 108 L94 108 L94 46 L102 56 L118 40 L100 14 L82 8 Q60 24 38 8Z" fill="${U.jersey}" stroke="#0006" stroke-width="2"/>
-    <path d="M6 44 L20 58" stroke="${U.sleeve[0]}" stroke-width="5"/><path d="M10 39 L24 52" stroke="${U.sleeve[1]}" stroke-width="3"/><path d="M114 44 L100 58" stroke="${U.sleeve[0]}" stroke-width="5"/><path d="M110 39 L96 52" stroke="${U.sleeve[1]}" stroke-width="3"/>
-    <path d="M38 8 Q60 24 82 8" fill="none" stroke="${U.sleeve[0]}" stroke-width="4"/>
-    <text x="60" y="90" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="44" fill="${U.num}" stroke="${U.outline}" stroke-width="3" paint-order="stroke">${n}</text>
-    <path d="M28 110 L92 110 L90 146 L64 146 L60 124 L56 146 L30 146Z" fill="${U.pants}" stroke="#0006" stroke-width="2"/><path d="M33 112 L32 144" stroke="${U.pStripe[0]}" stroke-width="3"/><path d="M87 112 L88 144" stroke="${U.pStripe[0]}" stroke-width="3"/></svg>
-    <figcaption>${esc(t.abbr)} ${label}</figcaption></figure>`;
-}
+function jerseySVG(t, home, label){ return `<figure class="uni">${kitPreview(t, home, 10 + hash(t.abbr) % 80, 'Player ' + (home ? 'Home' : 'Away'))}<figcaption>${esc(t.city)} ${esc(t.name)} · ${label}</figcaption></figure>`; }
 function menu(){
   const T = TEAMS.map((t, i) => ({ ...t, i, rating:72 + hash(t.abbr) % 18 }));
   const sel = { me:+(localStorage.y27_me || 0), opp:+(localStorage.y27_opp || 1), q:+(localStorage.y27_q || 5), diff:localStorage.y27_diff || 'pro', home:localStorage.y27_home !== 'away' };
@@ -103,7 +94,7 @@ function start(home, away, us, qmin, diff){
   W3 = buildWorld(scene, R, home, away); ball = makeBall(); scene.add(ball); scene.add(ring);
   const teams = [home, away], ros = teams.map(roster), pl = [];
   teams.forEach((t, ti) => { for(const role of [...Object.keys(OFF), ...Object.keys(DEF)]){
-    const r = ros[ti][role], mesh = makePlayer(t, r.num, ti === 0); mesh.visible = false; scene.add(mesh);
+    const r = ros[ti][role], mesh = makePlayer(t, r.num, ti === 0, r.name); mesh.visible = false; scene.add(mesh);
     const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map:icon(1), depthTest:false })); ic.scale.set(1.3, 1.3, 1); ic.visible = false; ic.renderOrder = 5; scene.add(ic);
     pl.push({ team:ti, role, side:role in OFF ? 'O' : 'D', ...r, mesh, ic, x:0, z:0, vx:0, vz:0, face:0, st:{ pass:0, comp:0, att:0, rush:0, rec:0, td:0, tkl:0, sack:0, int:0, catches:0 } });
   } });

@@ -1,6 +1,7 @@
 /* YOUFL '27 — 3D world: field, stadium bowl, crowd, lights, goalposts, player models.
    Units: 1 = 1 yard. Field runs along X (-60..60 incl. end zones), width along Z (-26.65..26.65). */
 import * as THREE from 'three';
+import { TEAMS } from './teams.js';
 
 export const FIELD = { half:50, ez:10, w:53.33 };
 
@@ -126,53 +127,183 @@ const geo = {
 geo.ball.scale(1, 1, 1.7);
 const DEC = {};
 function decal(team){ const u = LOGO(team); if(!DEC[u]){ const tx = new THREE.TextureLoader().load(u); tx.colorSpace = THREE.SRGBColorSpace; DEC[u] = new THREE.MeshBasicMaterial({ map:tx, transparent:true, alphaTest:.3 }); } return DEC[u]; }
-/* team uniforms: home = team color jersey, away = white jersey; both built from color, color2 and accent */
+/* ---------- team uniforms ----------
+   Every franchise gets its own kit: body design, sleeve pattern, collar, number font, helmet stripe, pants and socks
+   are picked from the team's index with different strides, so no two teams match. Home = team color, away = white. */
 const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
+const near = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.abs((x >> 16) - (y >> 16)) + Math.abs((x >> 8 & 255) - (y >> 8 & 255)) + Math.abs((x & 255) - (y & 255)) < 90; };
+const FONTS = [['900', 'Arial Black, Arial', 0], ['400', 'Impact, Haettenschweiler, sans-serif', 0], ['900', 'Georgia, serif', 0], ['900', 'Trebuchet MS, Arial', -.18]];
 export function uniform(t, home){
-  const c = t.color, c2 = t.color2 || '#ffffff', ac = t.accent || c2;
-  const trim = ac.toLowerCase() === c.toLowerCase() ? c2 : ac;
-  return home
-    ? { jersey:c, num:c2, outline:trim, sleeve:[c2, trim], pants:lum(c2) > .55 ? c2 : '#d9d4c7', pStripe:[c, trim], helmet:c, hStripe:c2, mask:lum(c) > .5 ? '#222222' : '#d4d4d4', socks:c, sockBand:c2 }
-    : { jersey:'#f4f4f4', num:c, outline:trim.toLowerCase() === '#ffffff' ? c2 : trim, sleeve:[c, trim], pants:c, pStripe:[c2, trim], helmet:c, hStripe:c2, mask:lum(c) > .5 ? '#222222' : '#d4d4d4', socks:c, sockBand:'#f4f4f4' };
+  const i = Math.max(0, TEAMS.findIndex(x => x.abbr === t.abbr)), c = t.color, c2 = t.color2 || '#ffffff';
+  const base = home ? c : '#f5f5f2', main = home ? (near(c2, c) ? '#ffffff' : c2) : c;
+  const pick = [t.accent, c2, home ? '#ffffff' : '#111111', '#111111', '#ffffff'].find(x => x && !near(x, base) && !near(x, main)) || '#111111';
+  return { i, base, main, second:pick, helmet:c, team:t,
+    body:i % 5, sleeve:(i * 7 + 1) % 6, collar:(i * 5 + 2) % 3, font:FONTS[(i * 3 + 1) % 4], hStripe:(i * 3 + 2) % 5, pants:(i * 5 + 3) % 4, socks:(i * 7) % 3,
+    pantsColor:home ? (lum(c2) > .55 ? c2 : (i % 2 ? '#d9d4c7' : c2)) : (i % 3 === 0 ? '#f5f5f2' : c),
+    mask:[lum(c) > .5 ? '#1f1f1f' : '#d4d4d4', c2, '#1f1f1f', '#9ca3af'][i % 4] };
 }
-export function numberTex(num, fg, bg, outline){
-  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.font = '900 86px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if(outline && outline.toLowerCase() !== bg.toLowerCase()){ g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = outline; g.strokeText(num, 64, 70); }
-  g.fillStyle = fg; g.fillText(num, 64, 70);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+function numText(g, n, x, y, h, U, wide){
+  const [wt, fam, sk] = U.font; g.save(); g.translate(x, y); g.transform(1, 0, sk, 1, 0, 0); g.scale(wide || 1, 1);
+  g.font = `${wt} ${h}px ${fam}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = h * .2; g.strokeStyle = U.second; g.strokeText(n, 0, 0);          // outer outline
+  g.lineWidth = h * .09; g.strokeStyle = U.base === U.main ? U.second : U.base; g.strokeText(n, 0, 0);   // gap ring
+  g.fillStyle = U.main; g.fillText(n, 0, 0); g.restore();
 }
-const ugeo = { sleeve:new THREE.CylinderGeometry(.13, .12, .24, 10), band:new THREE.CylinderGeometry(.132, .132, .035, 10), hStripe:new THREE.TorusGeometry(.214, .022, 4, 20, Math.PI),
-  pStripe:new THREE.BoxGeometry(.03, .5, .02), sock:new THREE.CylinderGeometry(.115, .1, .26, 8), sockBand:new THREE.CylinderGeometry(.118, .118, .04, 8) };
-export function makePlayer(team, num, isHome){
-  const U = uniform(team, isHome);
-  const G = new THREE.Group(), MC = {}, m = c => MC[c] || (MC[c] = new THREE.MeshStandardMaterial({ color:c, roughness:.6 }));
-  const pants = m(U.pants), jm = m(U.jersey), sk = new THREE.MeshStandardMaterial({ color:skin[Math.floor(Math.random() * skin.length)], roughness:.6 });
+/* jersey wraps the torso: canvas x = around the body (front center 256, back center 768, sides 0/512), canvas top = shoulders */
+export function jerseyCanvas(U, num, name){
+  const [c, g] = cv(1024, 512), W = 1024, H = 512, M = U.main, S2 = U.second;
+  g.fillStyle = U.base; g.fillRect(0, 0, W, H);
+  // subtle mesh texture
+  g.globalAlpha = .06; g.fillStyle = '#000'; for(let y = 0; y < H; y += 6) for(let x = (y / 6 % 2) * 3; x < W; x += 6) g.fillRect(x, y, 2, 2); g.globalAlpha = 1;
+  if(U.body === 1) for(const x of [0, 512, 1024]){ g.fillStyle = M; g.fillRect(x - 46, 40, 92, H); g.fillStyle = S2; g.fillRect(x - 52, 40, 6, H); g.fillRect(x + 46, 40, 6, H); }   // side panels
+  if(U.body === 2){ g.fillStyle = M; g.fillRect(0, 0, W, 78); g.fillStyle = S2; g.fillRect(0, 78, W, 8); }                                                  // shoulder yoke
+  if(U.body === 3){ g.fillStyle = M; for(const x of [0, 512, 1024]){ g.beginPath(); g.ellipse(x, 0, 130, 70, 0, 0, 7); g.fill(); } g.strokeStyle = S2; g.lineWidth = 6; for(const x of [0, 512, 1024]){ g.beginPath(); g.ellipse(x, 0, 134, 74, 0, 0, Math.PI); g.stroke(); } }  // shoulder caps
+  if(U.body === 4){ const gr = g.createLinearGradient(0, H * .55, 0, H); gr.addColorStop(0, U.base); gr.addColorStop(1, M); g.fillStyle = gr; g.fillRect(0, H * .55, W, H * .45);   // fade + chest stripe
+    g.fillStyle = S2; g.fillRect(0, 150, W, 10); g.fillStyle = M; g.fillRect(0, 162, W, 5); }
+  // collar
+  g.fillStyle = M; g.fillRect(0, 0, W, 12); g.fillStyle = S2; g.fillRect(0, 12, W, 4);
+  g.fillStyle = M; g.beginPath();
+  if(U.collar === 0){ g.moveTo(196, 0); g.lineTo(316, 0); g.lineTo(256, 92); }                         // V-neck
+  else if(U.collar === 1){ g.ellipse(256, 0, 66, 44, 0, 0, Math.PI); }                                  // crew neck
+  else { g.moveTo(206, 0); g.lineTo(306, 0); g.lineTo(272, 70); g.lineTo(256, 58); g.lineTo(240, 70); }  // notched V
+  g.fill(); g.fillStyle = S2; g.beginPath();
+  if(U.collar === 0){ g.moveTo(212, 0); g.lineTo(300, 0); g.lineTo(256, 70); } else if(U.collar === 1) g.ellipse(256, 0, 54, 34, 0, 0, Math.PI); else { g.moveTo(220, 0); g.lineTo(292, 0); g.lineTo(264, 52); g.lineTo(256, 44); g.lineTo(248, 52); }
+  g.fill(); g.fillStyle = U.base; g.beginPath();
+  if(U.collar === 0){ g.moveTo(224, 0); g.lineTo(288, 0); g.lineTo(256, 52); } else if(U.collar === 1) g.ellipse(256, 0, 44, 26, 0, 0, Math.PI); else { g.moveTo(230, 0); g.lineTo(282, 0); g.lineTo(256, 34); }
+  g.fill();
+  // league shield under the collar
+  g.save(); g.translate(256, U.collar === 1 ? 62 : 108); g.fillStyle = '#0b1f4d'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-13, -14); g.lineTo(13, -14); g.lineTo(13, 2); g.quadraticCurveTo(13, 12, 0, 18); g.quadraticCurveTo(-13, 12, -13, 2); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c8102e'; g.fillRect(-13, -14, 26, 7); g.fillStyle = '#fff'; g.font = '900 8px Arial'; g.textAlign = 'center'; g.fillText('YOUFL', 0, 4); g.restore();
+  // back: nameplate + number; front: number
+  const nm = (name || '').split(' ').pop().toUpperCase();
+  g.font = `800 40px ${U.font[1]}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = M; g.fillText(nm, 768, 74);
+  numText(g, String(num), 256, 290, 220, U, num > 9 ? .78 : 1); numText(g, String(num), 768, 300, 240, U, num > 9 ? .8 : 1);
+  return c;
+}
+function sleeveCanvas(U, num){
+  const [c, g] = cv(256, 128), M = U.main, S2 = U.second; g.fillStyle = U.base; g.fillRect(0, 0, 256, 128);
+  const band = (y, h, col) => { g.fillStyle = col; g.fillRect(0, y, 256, h); };
+  if(U.sleeve === 0){ band(86, 9, M); band(98, 7, S2); band(108, 9, M); }                 // three stripes
+  if(U.sleeve === 1){ band(78, 16, M); band(100, 16, M); }                                // two thick
+  if(U.sleeve === 2){ band(100, 28, M); band(96, 4, S2); }                                // cuff band
+  if(U.sleeve === 3){ g.strokeStyle = M; g.lineWidth = 9; for(const y of [80, 100]){ g.beginPath(); for(let x = 0; x <= 256; x += 32) g.lineTo(x, y + (x / 32 % 2 ? 14 : 0)); g.stroke(); } }  // chevrons
+  if(U.sleeve === 4){ band(84, 26, M); band(80, 4, S2); band(110, 4, S2); }              // wide band with piping
+  if(U.sleeve === 5){ band(0, 30, M); band(30, 5, S2); band(108, 8, S2); }               // shoulder cap + thin cuff
+  // TV numbers on the outer side of each arm (u = 0 and u = 0.5)
+  const U2 = { ...U, font:U.font }; for(const x of [0, 128, 256]) numText(g, String(num), x, U.sleeve === 5 ? 64 : 44, 40, U2, num > 9 ? .7 : 1);
+  return c;
+}
+function helmetCanvas(U){
+  const [c, g] = cv(512, 256), M = U.main === U.helmet ? U.second : (near(U.team.color2 || '#fff', U.helmet) ? U.second : (U.team.color2 || '#fff')), S2 = U.second;
+  g.fillStyle = U.helmet; g.fillRect(0, 0, 512, 256);
+  const stripe = (w, col, off) => { g.fillStyle = col; for(const x of [256, 0, 512]) for(const o of off) g.fillRect(x + o - w / 2, 0, w, 150); };
+  if(U.hStripe === 1) stripe(22, M, [0]);
+  if(U.hStripe === 2){ stripe(14, M, [0]); stripe(7, S2, [-16, 16]); }
+  if(U.hStripe === 3) stripe(10, M, [-12, 12]);
+  if(U.hStripe === 4){ stripe(40, M, [0]); stripe(6, S2, [-23, 23]); }
+  return c;
+}
+/* full uniform illustration (helmet, jersey, pants, socks, cleats) for menus, drawn from the same kit spec as the 3D players */
+let PV = 0;
+export function kitPreview(t, home, num, name){
+  const U = uniform(t, home), id = 'k' + (PV++), M = U.main, S2 = U.second, B = U.base;
+  const [fw, ff, fsk] = U.font, n = String(num), nx = n.length > 1 ? .82 : 1;
+  const body = 'M78 34 C96 46 144 46 162 34 L206 50 Q222 56 228 72 L240 124 L200 136 L194 112 L196 262 Q120 274 44 262 L46 112 L40 136 L0 124 L12 72 Q18 56 34 50 Z';
+  const sleeves = 'M46 112 L40 136 L0 124 L12 72 Q18 56 34 50 L50 46 L52 100 Z M194 112 L200 136 L240 124 L228 72 Q222 56 206 50 L190 46 L188 100 Z';
+  // sleeve stripes run parallel to the cuff (cuff edges: (0,124)-(40,136) and (200,136)-(240,124))
+  const cuff = (d, w, c) => `<path d="M${-2} ${124 - d} L${42} ${136 - d}" stroke="${c}" stroke-width="${w}"/><path d="M${198} ${136 - d} L${242} ${124 - d}" stroke="${c}" stroke-width="${w}"/>`;
+  const sl = [
+    cuff(14, 5, M) + cuff(21, 4, S2) + cuff(28, 5, M),
+    cuff(12, 8, M) + cuff(26, 8, M),
+    cuff(5, 12, M) + cuff(13, 3, S2),
+    `<path d="M4 98 L22 110 L42 100 M4 84 L22 96 L42 86" fill="none" stroke="${M}" stroke-width="6"/><path d="M236 98 L218 110 L198 100 M236 84 L218 96 L198 86" fill="none" stroke="${M}" stroke-width="6"/>`,
+    cuff(14, 14, M) + cuff(6, 3, S2) + cuff(22, 3, S2),
+    `<path d="M12 72 Q18 56 34 50 L50 46 L52 76 Z M228 72 Q222 56 206 50 L190 46 L188 76 Z" fill="${M}"/><path d="M12 74 L52 78 M228 74 L188 78" stroke="${S2}" stroke-width="3"/>` + cuff(6, 4, S2)][U.sleeve];
+  const bd = [
+    '',
+    `<path d="M46 112 L62 112 L64 262 L44 262 Z M194 112 L178 112 L176 262 L196 262 Z" fill="${M}"/><path d="M62 112 L64 262 M178 112 L176 262" stroke="${S2}" stroke-width="3"/>`,
+    `<path d="M0 30 L240 30 L240 92 Q120 104 0 92 Z" fill="${M}"/><path d="M0 92 Q120 104 240 92" fill="none" stroke="${S2}" stroke-width="4"/>`,
+    `<path d="M34 50 L78 34 C70 60 60 80 52 96 L14 74 Z M206 50 L162 34 C170 60 180 80 188 96 L226 74 Z" fill="${M}"/><path d="M78 34 C70 60 60 80 52 96 M162 34 C170 60 180 80 188 96" fill="none" stroke="${S2}" stroke-width="3"/>`,
+    `<rect x="0" y="182" width="240" height="90" fill="url(#${id}f)"/><path d="M40 92 L200 92" stroke="${S2}" stroke-width="5"/><path d="M40 99 L200 99" stroke="${M}" stroke-width="3"/>`][U.body];
+  const col = [
+    `<path d="M78 34 C96 46 144 46 162 34 L120 92 Z" fill="${M}"/><path d="M90 38 L120 78 L150 38" fill="none" stroke="${S2}" stroke-width="4"/><path d="M98 40 L120 68 L142 40 Z" fill="${B}"/>`,
+    `<path d="M80 34 C92 62 148 62 160 34" fill="none" stroke="${M}" stroke-width="10"/><path d="M80 34 C92 62 148 62 160 34" fill="none" stroke="${S2}" stroke-width="3"/>`,
+    `<path d="M80 34 C96 46 144 46 160 34 L134 78 L120 70 L106 78 Z" fill="${M}"/><path d="M94 38 L110 70 L120 64 L130 70 L146 38" fill="none" stroke="${S2}" stroke-width="3.5"/><path d="M102 40 L120 58 L138 40 Z" fill="${B}"/>`][U.collar];
+  const numT = (y, size) => `<g transform="translate(120 ${y}) skewX(${fsk * -57}) scale(${nx} 1)"><text text-anchor="middle" dominant-baseline="central" font-family="${ff}" font-weight="${fw}" font-size="${size}" fill="${M}" stroke="${S2}" stroke-width="${size * .16}" paint-order="stroke" stroke-linejoin="round">${n}</text>
+    <text text-anchor="middle" dominant-baseline="central" font-family="${ff}" font-weight="${fw}" font-size="${size}" fill="${M}" stroke="${B === M ? S2 : B}" stroke-width="${size * .06}" paint-order="stroke" stroke-linejoin="round">${n}</text></g>`;
+  const shade = `<path d="${body}" fill="url(#${id}s)"/><path d="M70 150 Q84 200 72 252 M170 150 Q158 196 168 250 M104 230 Q120 240 136 230" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="3"/>
+    <path d="M52 100 L50 50 M188 100 L190 50" stroke="#000" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  const shield = `<g transform="translate(120 ${U.collar === 1 ? 70 : 100})"><path d="M-8 -9 L8 -9 L8 1 Q8 8 0 11 Q-8 8 -8 1Z" fill="#0b1f4d" stroke="#fff" stroke-width="1.5"/><rect x="-8" y="-9" width="16" height="4" fill="#c8102e"/></g>`;
+  const jersey = (back) => `<svg viewBox="-4 20 248 260" class="jy"><defs><clipPath id="${id}c${back}"><path d="${body}"/></clipPath>
+      <linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M}" stop-opacity="0"/><stop offset="1" stop-color="${M}"/></linearGradient></defs>
+    <g clip-path="url(#${id}c${back})"><path d="${body}" fill="${B}"/>${bd}<path d="${sleeves}" fill="none"/>${sl}
+      ${back ? `<path d="M80 34 C96 42 144 42 160 34" fill="none" stroke="${M}" stroke-width="8"/><text x="120" y="74" text-anchor="middle" font-family="${ff}" font-weight="800" font-size="18" fill="${M}" letter-spacing="1.5">${(name || '').split(' ').pop().toUpperCase()}</text>${numT(168, 104)}`
+        : `${col}${shield}${numT(172, 96)}`}
+      <g transform="translate(20 96) rotate(16)"><text text-anchor="middle" font-family="${ff}" font-weight="${fw}" font-size="20" fill="${M}" stroke="${S2}" stroke-width="3" paint-order="stroke">${n}</text></g>
+      <g transform="translate(220 96) rotate(-16)"><text text-anchor="middle" font-family="${ff}" font-weight="${fw}" font-size="20" fill="${M}" stroke="${S2}" stroke-width="3" paint-order="stroke">${n}</text></g>
+      ${shade}</g><path d="${body}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="2.5"/></svg>`;
+  const hs = [[], [[0, 16, M]], [[0, 10, M], [-13, 5, S2], [13, 5, S2]], [[-9, 8, M], [9, 8, M]], [[0, 26, M], [-15, 4, S2], [15, 4, S2]]][U.hStripe];
+  const shell = 'M30 116 C18 52 68 14 128 14 C178 16 208 50 208 94 C208 108 200 116 188 116 L166 116 L158 106 L148 112 L150 142 C150 152 142 158 132 158 L94 158 C74 158 62 150 56 138 Z';
+  const helmet = `<svg viewBox="0 0 240 175" class="hm"><defs><clipPath id="${id}h"><path d="${shell}"/></clipPath>
+      <radialGradient id="${id}hg" cx=".38" cy=".25" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
+    <g clip-path="url(#${id}h)"><rect width="240" height="175" fill="${U.helmet}"/>${hs.map(([o, w, c]) => `<path d="M14 ${84 + o} C50 ${14 + o} 150 ${-6 + o} 214 ${58 + o}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('')}
+      <image href="${LOGO(t)}" x="44" y="46" width="88" height="68" preserveAspectRatio="xMidYMid meet"/>
+      <path d="M56 138 C80 128 130 128 150 132" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="2"/><rect width="240" height="175" fill="url(#${id}hg)"/></g>
+    <path d="${shell}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="2.5"/>
+    <ellipse cx="124" cy="108" rx="8" ry="10" fill="#1f2937" stroke="#9ca3af" stroke-width="2"/>
+    <path d="M150 142 L182 160" stroke="#e5e7eb" stroke-width="5" stroke-linecap="round"/><rect x="176" y="152" width="22" height="14" rx="6" fill="#f5f5f5" stroke="#000" stroke-opacity=".4"/>
+    <g fill="none" stroke="${U.mask}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M166 74 C216 76 230 100 228 128 C226 152 208 166 176 166"/><path d="M178 100 L230 102"/><path d="M170 126 L228 128"/><path d="M204 98 C206 120 206 140 202 162"/><path d="M166 74 L166 116"/></g>
+    <g fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.5"><path d="M166 74 C216 76 230 100 228 128 C226 152 208 166 176 166"/></g></svg>`;
+  const P = U.pantsColor, ps = [[], [[-7, 4, M], [0, 3, S2], [7, 4, M]], [[-5, 6, M], [5, 6, M]], [[0, 9, S2]]][U.pants].map(([o, w, c]) => [o, w, c === P ? S2 : c]);
+  const sockC = U.pants % 2 ? M : B === '#f5f5f2' ? U.helmet : B, sb = U.socks === 0 ? S2 : M;
+  const lower = `<svg viewBox="0 0 200 250" class="lw"><defs><linearGradient id="${id}p" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+    <path d="M30 8 L170 8 L176 120 L112 126 L100 52 L88 126 L24 120 Z" fill="${P}"/>${ps.map(([o, w, c]) => `<path d="M${30 + o} 10 L${26 + o} 118 M${170 - o} 10 L${174 - o} 118" stroke="${c}" stroke-width="${w}"/>`).join('')}
+    <rect x="30" y="8" width="140" height="11" fill="${U.i % 2 ? '#111' : M}"/><rect x="92" y="9" width="16" height="9" rx="2" fill="#d4d4d4" stroke="#000" stroke-opacity=".4"/><path d="M50 96 Q60 104 74 100 M126 100 Q140 104 150 96" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="2"/><path d="M30 8 L170 8 L176 120 L112 126 L100 52 L88 126 L24 120 Z" fill="url(#${id}p)" stroke="#000" stroke-opacity=".5" stroke-width="2.5"/>
+    ${[[30, 86], [114, 170]].map(([a, b]) => `<path d="M${a} 128 L${b} 128 L${b - 6} 214 L${a + 6} 214 Z" fill="${sockC}" stroke="#000" stroke-opacity=".4" stroke-width="2"/><rect x="${a + 2}" y="${U.socks === 2 ? 146 : 152}" width="${b - a - 4}" height="7" fill="${sb}"/>${U.socks === 2 ? `<rect x="${a + 3}" y="162" width="${b - a - 6}" height="7" fill="${sb}"/>` : ''}
+      <path d="M${a + 2} 214 L${b + 8} 214 Q${b + 14} 234 ${b + 4} 240 L${a} 240 Q${a - 6} 226 ${a + 2} 214Z" fill="${U.i % 3 ? '#111' : '#f5f5f2'}" stroke="#000" stroke-opacity=".6" stroke-width="2"/>`).join('')}</svg>`;
+  return `<div class="kit">${helmet}${jersey(0)}${lower}</div><div class="kit back">${jersey(1)}</div>`;
+}
+const ugeo = { torso:new THREE.CylinderGeometry(.33, .27, .72, 20), sleeve:new THREE.CylinderGeometry(.135, .118, .3, 14), hStripe:null,
+  pStripe:new THREE.BoxGeometry(.03, .52, .02), sock:new THREE.CylinderGeometry(.115, .1, .26, 10), sockBand:new THREE.CylinderGeometry(.118, .118, .035, 10) };
+const KIT = {};
+function kit(team, isHome){
+  const k = team.abbr + isHome; if(KIT[k]) return KIT[k];
+  const U = uniform(team, isHome), m = c => new THREE.MeshStandardMaterial({ color:c, roughness:.65 });
+  const helmTex = tex(helmetCanvas(U));
+  return KIT[k] = { U, base:m(U.base), pants:m(U.pantsColor), socks:m(U.pants % 2 ? U.main : U.base === '#f5f5f2' ? U.helmet : U.base), sockBand:m(U.socks === 0 ? U.second : U.main),
+    helmet:new THREE.MeshStandardMaterial({ map:helmTex, roughness:[.2, .5, .25, .3, .55][U.i % 5], metalness:[.35, .05, .3, .5, .05][U.i % 5] }), mask:m(U.mask), shoe:m(U.i % 3 ? '#111111' : '#f5f5f2'),
+    pStripes:[[], [U.main, U.second, U.main], [U.main, U.main], [U.second]][U.pants].map(c => m(c === U.pantsColor ? U.second : c)), mats:{} };
+}
+const NUMMAT = {};
+export function makePlayer(team, num, isHome, name){
+  const K = kit(team, isHome), U = K.U;
+  const G = new THREE.Group(), sk = new THREE.MeshStandardMaterial({ color:skin[Math.floor(Math.random() * skin.length)], roughness:.6 });
+  const key = team.abbr + isHome + num + (name || '');
+  const jm = NUMMAT[key] || (NUMMAT[key] = new THREE.MeshStandardMaterial({ map:tex(jerseyCanvas(U, num, name)), roughness:.7 }));
+  const sm = NUMMAT[key + 's'] || (NUMMAT[key + 's'] = new THREE.MeshStandardMaterial({ map:tex(sleeveCanvas(U, num)), roughness:.7 }));
   const legs = [], arms = [];
   for(const s of [-1, 1]){
     const hip = new THREE.Group(); hip.position.set(0, .95, s * .14);
-    const leg = new THREE.Mesh(geo.leg, pants); leg.position.y = -.3; leg.scale.y = .72; hip.add(leg);
-    U.pStripe.forEach((c, i) => { const st = new THREE.Mesh(ugeo.pStripe, m(c)); st.position.set(i ? .028 : -.028, -.28, s * .128); hip.add(st); });
-    const sock = new THREE.Mesh(ugeo.sock, m(U.socks)); sock.position.y = -.6; hip.add(sock);
-    const sb = new THREE.Mesh(ugeo.sockBand, m(U.sockBand)); sb.position.y = -.53; hip.add(sb);
-    const shoe = new THREE.Mesh(geo.shoe, m('#111')); shoe.position.set(.06, -.72, 0); hip.add(shoe);
+    const leg = new THREE.Mesh(geo.leg, K.pants); leg.position.y = -.3; leg.scale.y = .72; hip.add(leg);
+    K.pStripes.forEach((mt, i, a) => { const st = new THREE.Mesh(ugeo.pStripe, mt); st.position.set((i - (a.length - 1) / 2) * .034, -.28, s * .128); st.scale.x = a.length === 1 ? 1.8 : 1; hip.add(st); });
+    const sock = new THREE.Mesh(ugeo.sock, K.socks); sock.position.y = -.6; hip.add(sock);
+    for(let b = 0; b <= (U.socks === 2 ? 1 : 0); b++){ const sb = new THREE.Mesh(ugeo.sockBand, K.sockBand); sb.position.y = -.53 - b * .05; hip.add(sb); }
+    const shoe = new THREE.Mesh(geo.shoe, K.shoe); shoe.position.set(.06, -.72, 0); hip.add(shoe);
     G.add(hip); legs.push(hip);
     const sh = new THREE.Group(); sh.position.set(0, 1.55, s * .42);
     const arm = new THREE.Mesh(geo.arm, sk); arm.position.y = -.28; sh.add(arm);
-    const sl = new THREE.Mesh(ugeo.sleeve, jm); sl.position.y = -.1; sh.add(sl);
-    U.sleeve.forEach((c, i) => { const b = new THREE.Mesh(ugeo.band, m(c)); b.position.y = -.17 + i * .045; sh.add(b); });
+    const sl = new THREE.Mesh(ugeo.sleeve, sm); sl.position.y = -.1; sl.rotation.y = s > 0 ? 0 : Math.PI; sh.add(sl);
     G.add(sh); arms.push(sh);
   }
-  const torso = new THREE.Mesh(geo.torso, jm); torso.position.y = 1.32; G.add(torso);
-  const pads = new THREE.Mesh(geo.pads, jm); pads.position.y = 1.6; pads.rotation.y = Math.PI / 2; G.add(pads);
-  const nm = new THREE.MeshBasicMaterial({ map:numberTex(num, U.num, U.jersey, U.outline) });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), nm); back.position.set(-.31, 1.38, 0); back.rotation.y = -Math.PI / 2; G.add(back);
-  const front = back.clone(); front.position.x = .31; front.rotation.y = Math.PI / 2; G.add(front);
-  const helmet = new THREE.Mesh(geo.helmet, new THREE.MeshStandardMaterial({ color:U.helmet, roughness:.25, metalness:.3 })); helmet.position.y = 1.93; G.add(helmet);
-  const hs = new THREE.Mesh(ugeo.hStripe, m(U.hStripe)); hs.position.y = 1.93; G.add(hs);
+  const torso = new THREE.Mesh(ugeo.torso, jm); torso.position.y = 1.3; G.add(torso);
+  const pads = new THREE.Mesh(geo.pads, K.base); pads.position.y = 1.62; pads.rotation.y = Math.PI / 2; pads.scale.set(.95, .8, .95); G.add(pads);
+  const helmet = new THREE.Mesh(geo.helmet, K.helmet); helmet.position.y = 1.93; G.add(helmet);
   const dm = decal(team);
   for(const s of [-1, 1]){ const d = new THREE.Mesh(geo.decal, dm); d.position.set(-.02, 1.95, s * .215); d.rotation.y = s > 0 ? 0 : Math.PI; G.add(d); }
-  const mask = new THREE.Mesh(geo.mask, m(U.mask)); mask.position.set(.17, 1.88, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); G.add(mask);
+  const mask = new THREE.Mesh(geo.mask, K.mask); mask.position.set(.17, 1.88, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); G.add(mask);
   G.traverse(o => { if(o.isMesh) o.castShadow = true; });
   G.userData = { legs, arms, phase:Math.random() * 6 };
   G.scale.setScalar(.92);
