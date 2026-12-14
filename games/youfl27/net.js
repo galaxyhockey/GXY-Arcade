@@ -1,4 +1,5 @@
 /* YOUFL Network: the broadcast layer for YOUFL '27 (score bug, booth, graphics, crawl, pregame, halftime, postgame). */
+import { roar, horn } from './audio.js';
 const MARK = '../assets/logos/youfl-net-mark.png', WORD = '../assets/logos/youfl-net-word.png';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -58,6 +59,7 @@ export function lower(tag, title, sub, color){
 export function banner(text, color){
   $('banner').innerHTML = `<div class="nban" style="--c:${color}"><div class="nban-s"></div><img src="${MARK}" alt=""><span>${text}</span><div class="nban-s r"></div></div>`;
   clearTimeout(banT); banT = setTimeout(() => $('banner').innerHTML = '', 2400);
+  if(/TOUCHDOWN/.test(text)){ horn(); roar(1.3); } else if(!/FLAG|REVIEW|FAKE/.test(text)) roar(.9);
   const k = /TOUCHDOWN/.test(text) ? 'td' : /SACK/.test(text) ? 'sack' : /INTERCEPT/.test(text) ? 'int' : /FUMBLE/.test(text) ? 'fumble' : /GOOD/.test(text) ? 'fg' : null; if(k) analyst(k, true);
 }
 

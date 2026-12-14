@@ -53,44 +53,83 @@ function fieldTexture(home, away, renderer){
     t.needsUpdate = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
 }
 
-export function buildWorld(scene, renderer, home, away){
-  scene.background = new THREE.Color('#05070d'); scene.fog = new THREE.Fog('#05070d', 160, 420);
-  // sky dome with a faint gradient
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false,
+export function buildWorld(scene, renderer, home, away, env = {}){
+  const st = env.st || { name:'Stadium', roof:'open', shape:'bowl' }, c = env.cond || { time:'night', weather:'clear' }, tm = c.time;
+  const SK = { day:['#5b8fd6', '#cfe3f5'], dusk:['#2a2452', '#f08a4b'], night:['#020409', '#171a2e'], indoor:['#111318', '#1d2029'] }[tm];
+  const gray = c.weather === 'rain' || c.weather === 'snow' || c.weather === 'fog';
+  const top = new THREE.Color(SK[0]), hor = new THREE.Color(SK[1]); if(gray && tm !== 'night'){ top.lerp(new THREE.Color('#5d6470'), .7); hor.lerp(new THREE.Color('#9aa1ab'), .7); }
+  scene.background = hor.clone(); scene.fog = new THREE.Fog(hor.clone(), c.weather === 'fog' ? 40 : 160, c.weather === 'fog' ? 190 : c.weather === 'snow' || c.weather === 'rain' ? 320 : 460);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false,
+    uniforms:{ a:{ value:hor }, b:{ value:top } },
     vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec3 v;void main(){float h=max(v.y,0.);gl_FragColor=vec4(mix(vec3(.09,.1,.18),vec3(.01,.015,.04),pow(h,.5)),1.);}' }));
+    fragmentShader:'uniform vec3 a;uniform vec3 b;varying vec3 v;void main(){float h=max(v.y,0.);gl_FragColor=vec4(mix(a,b,pow(h,.45)),1.);}' }));
   scene.add(sky);
-  // lights
-  scene.add(new THREE.HemisphereLight('#dfe8ff', '#1b2a16', .55));
-  const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-40, 90, 50); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left:-75, right:75, top:45, bottom:-45, near:10, far:220 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005;
+  // lights by time of day
+  const L = { day:[1.0, 3.2, '#fff6e6', [-40, 110, 50]], dusk:[.55, 1.9, '#ffb07a', [-120, 30, 40]], night:[.4, .9, '#cfd8ff', [-40, 90, 50]], indoor:[.6, 1.2, '#ffffff', [0, 90, 20]] }[tm];
+  scene.add(new THREE.HemisphereLight('#dfe8ff', '#1b2a16', L[0] * (gray ? .8 : 1)));
+  const sun = new THREE.DirectionalLight(L[2], L[1] * (gray ? .55 : 1)); sun.position.set(...L[3]); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left:-75, right:75, top:45, bottom:-45, near:10, far:260 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005;
   scene.add(sun);
   // field + surrounding turf
-  const surround = new THREE.Mesh(new THREE.PlaneGeometry(150, 80), new THREE.MeshStandardMaterial({ color:'#2a6b2e', roughness:1 }));
+  const turf = st.roof === 'dome' ? '#2f7a37' : '#2a6b2e';
+  const surround = new THREE.Mesh(new THREE.PlaneGeometry(150, 80), new THREE.MeshStandardMaterial({ color:turf, roughness:1 }));
   surround.rotation.x = -Math.PI / 2; surround.position.y = -.02; surround.receiveShadow = true; scene.add(surround);
   const field = new THREE.Mesh(new THREE.PlaneGeometry(120, FIELD.w), new THREE.MeshStandardMaterial({ map:fieldTexture(home, away, renderer), roughness:.92 }));
   field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
-  // bowl
-  const prof = []; for(let i = 0; i <= 16; i++){ const t = i / 16; prof.push(new THREE.Vector2(1.02 + t * .62, 1.2 + t * 30 + (i > 8 ? 4 : 0))); }
-  prof.unshift(new THREE.Vector2(1.0, 0), new THREE.Vector2(1.02, 1.2));
-  const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new THREE.MeshStandardMaterial({ color:'#2a2f3a', roughness:.9, side:THREE.DoubleSide }));
-  bowl.scale.set(80, 1, 46); bowl.receiveShadow = true; scene.add(bowl);
-  // crowd: instanced fans on the bowl
-  const N = 9000, fan = new THREE.BoxGeometry(.5, .9, .4), fm = new THREE.MeshLambertMaterial();
+  if(c.weather === 'snow'){ const sn = new THREE.Mesh(new THREE.PlaneGeometry(150, 80), new THREE.MeshStandardMaterial({ color:'#f4f7fb', transparent:true, opacity:.42, roughness:1, depthWrite:false }));
+    sn.rotation.x = -Math.PI / 2; sn.position.y = .01; scene.add(sn); }
+  // seating bowl, shaped per stadium (horseshoe leaves one end open)
+  const seat = new THREE.Color(home.color).lerp(new THREE.Color('#1c2028'), .55);
+  const open = st.shape === 'horseshoe', gap = open ? .55 : 0, ph0 = Math.PI / 2 + gap, phL = Math.PI * 2 - gap * 2;
+  const decks = st.shape === 'twodeck' ? [[0, .45, 0], [.55, 1, 5]] : st.shape === 'single' ? [[0, .7, 0]] : [[0, 1, 0]];
+  const bowlMat = new THREE.MeshStandardMaterial({ color:seat, roughness:.9, side:THREE.DoubleSide });
+  for(const [t0, t1, lift] of decks){ const prof = [];
+    for(let i = 0; i <= 12; i++){ const t = t0 + (t1 - t0) * i / 12; prof.push(new THREE.Vector2(1.02 + t * .62 + (lift ? .04 : 0), 1.2 + t * 30 + lift)); }
+    if(t0 === 0) prof.unshift(new THREE.Vector2(1.0, 0), new THREE.Vector2(1.02, 1.2));
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 96, ph0, phL), bowlMat); bowl.scale.set(80, 1, 46); bowl.receiveShadow = true; scene.add(bowl); }
+  // crowd in home colors
+  const tMax = decks[decks.length - 1][1], N = Math.round(9000 * (tMax < 1 ? .75 : 1)), fan = new THREE.BoxGeometry(.5, .9, .4), fm = new THREE.MeshLambertMaterial();
   const crowd = new THREE.InstancedMesh(fan, fm, N), m4 = new THREE.Matrix4(), col = new THREE.Color();
-  const pal = [home.color, home.color, home.color2 || '#fff', away.color, '#222', '#ddd', '#c33', '#335'];
+  const pal = [home.color, home.color, home.color, home.color2 || '#fff', home.accent || '#fff', away.color, '#222', '#ddd'];
   for(let i = 0; i < N; i++){
-    const a = Math.random() * Math.PI * 2, t = Math.random(), r = 1.06 + t * .56, y = 1.6 + t * 30 + (t > .5 ? 4 : 0);
+    let a, t; do { a = Math.random() * Math.PI * 2; t = Math.random() * tMax; } while((open && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < gap + .05) || (decks.length > 1 && t > .45 && t < .55));
+    const lift = decks.length > 1 && t >= .55 ? 5 : 0, r = 1.06 + t * .56 + (lift ? .04 : 0), y = 1.6 + t * 30 + lift;
     m4.makeRotationY(-a + Math.PI / 2); m4.setPosition(Math.cos(a) * r * 80, y + .45, Math.sin(a) * r * 46); crowd.setMatrixAt(i, m4);
     crowd.setColorAt(i, col.set(pal[Math.floor(Math.random() * pal.length)]).offsetHSL(0, 0, (Math.random() - .5) * .2));
   }
   scene.add(crowd);
-  // light towers
-  const towerMat = new THREE.MeshStandardMaterial({ color:'#666', metalness:.6, roughness:.4 }), panel = new THREE.MeshBasicMaterial({ color:'#fffbe8' });
-  for(const [x, z] of [[-70, -48], [70, -48], [-70, 48], [70, 48]]){
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.6, .9, 55, 8), towerMat); pole.position.set(x * 1.15, 27, z * 1.15); scene.add(pole);
-    const p = new THREE.Mesh(new THREE.BoxGeometry(12, 6, .6), panel); p.position.set(x * 1.15, 56, z * 1.15); p.lookAt(0, 0, 0); scene.add(p);
-    const glow = new THREE.PointLight('#fff4d6', 300, 220, 1.6); glow.position.copy(p.position); scene.add(glow);
+  // ribbon board with the stadium name
+  const rc = document.createElement('canvas'); rc.width = 2048; rc.height = 64; const rg = rc.getContext('2d');
+  rg.fillStyle = home.color; rg.fillRect(0, 0, 2048, 64); rg.fillStyle = '#fff'; rg.font = '900 40px Arial Black, Arial'; rg.textBaseline = 'middle';
+  for(let x = 20; x < 2048; x += 1024){ rg.fillText(st.name.toUpperCase(), x, 34); rg.fillText(`${home.city.toUpperCase()} ${home.name.toUpperCase()}`, x + 560, 34); }
+  const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace; rt.wrapS = THREE.RepeatWrapping; rt.repeat.x = 3;
+  const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.6, 96, 1, true, ph0, phL), new THREE.MeshBasicMaterial({ map:rt, side:THREE.DoubleSide, toneMapped:false }));
+  const rr = decks.length > 1 ? 1.02 + .5 * .62 : 1.02 + tMax * .62 + .02, ry = decks.length > 1 ? 1.2 + .5 * 30 + 2 : 1.2 + tMax * 30 + 1;
+  ribbon.scale.set(80 * rr, 1, 46 * rr); ribbon.position.y = ry; scene.add(ribbon);
+  // roof for domes / closed retractables; light towers for open-air
+  if(c.indoor){ const roof = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:'#cfd4dc', roughness:.8, side:THREE.BackSide }));
+    roof.scale.set(80 * 1.75, 26, 46 * 1.75); roof.position.y = 34; scene.add(roof);
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, gl = new THREE.PointLight('#fffaf0', 260, 200, 1.6); gl.position.set(Math.cos(a) * 55, 52, Math.sin(a) * 32); scene.add(gl); }
+  } else {
+    const towerMat = new THREE.MeshStandardMaterial({ color:'#666', metalness:.6, roughness:.4 }), panel = new THREE.MeshBasicMaterial({ color:tm === 'day' ? '#c9ccd2' : '#fffbe8' });
+    for(const [x, z] of [[-70, -48], [70, -48], [-70, 48], [70, 48]]){
+      if(open && x > 0) continue;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.6, .9, 55, 8), towerMat); pole.position.set(x * 1.15, 27, z * 1.15); scene.add(pole);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(12, 6, .6), panel); p.position.set(x * 1.15, 56, z * 1.15); p.lookAt(0, 0, 0); scene.add(p);
+      if(tm !== 'day'){ const glow = new THREE.PointLight('#fff4d6', tm === 'night' ? 340 : 160, 220, 1.6); glow.position.copy(p.position); scene.add(glow); }
+    }
+    if(open){ const hill = new THREE.Mesh(new THREE.CylinderGeometry(60, 80, 10, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color:'#3d5a33', roughness:1 })); hill.position.set(150, -2, 0); hill.rotation.y = -Math.PI / 2; scene.add(hill); }
+  }
+  // precipitation
+  let wx = null;
+  if(!c.indoor && (c.weather === 'rain' || c.weather === 'snow')){
+    const n = c.weather === 'rain' ? 9000 : 6000, pos = new Float32Array(n * 3);
+    for(let i = 0; i < n; i++){ pos[i * 3] = (Math.random() - .5) * 160; pos[i * 3 + 1] = Math.random() * 60; pos[i * 3 + 2] = (Math.random() - .5) * 100; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color:c.weather === 'rain' ? '#aab8cc' : '#ffffff', size:c.weather === 'rain' ? .12 : .28, transparent:true, opacity:c.weather === 'rain' ? .55 : .9, depthWrite:false }));
+    scene.add(pts); const fall = c.weather === 'rain' ? 34 : 4, drift = (c.wind || 0) * .25 * (c.windDir || 1);
+    wx = dt => { const a = g.attributes.position.array; for(let i = 0; i < a.length; i += 3){ a[i + 1] -= fall * dt; a[i] += (drift + (c.weather === 'snow' ? Math.sin(a[i + 1] + i) * .6 : 0)) * dt;
+      if(a[i + 1] < 0){ a[i + 1] = 60; a[i] = (Math.random() - .5) * 160; } } g.attributes.position.needsUpdate = true; };
   }
   // jumbotron
   const jc = document.createElement('canvas'); jc.width = 1024; jc.height = 512;
@@ -114,7 +153,7 @@ export function buildWorld(scene, renderer, home, away){
   const los = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color:'#3b82f6', transparent:true, opacity:.85, depthWrite:false }));
   const fdl = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color:'#facc15', transparent:true, opacity:.9, depthWrite:false }));
   for(const l of [los, fdl]){ l.rotation.x = -Math.PI / 2; l.position.y = .03; scene.add(l); }
-  return { los, fdl, jumbo:{ canvas:jc, tex:jt } };
+  return { los, fdl, jumbo:{ canvas:jc, tex:jt }, update:wx };
 }
 
 /* ---------- player model ---------- */
