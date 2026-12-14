@@ -1,6 +1,6 @@
 // GXY Arcade service worker: precache the arcade so it installs and plays offline.
 // Bump VERSION whenever you change files so players get the update.
-const VERSION='arcade-v85';
+const VERSION='arcade-v86';
 const CORE=[
 './','index.html','manifest.webmanifest',
 'assets/aero-news.css',
@@ -97,7 +97,7 @@ const CORE=[
 'games/price-guess.html',
 'games/trivia.html',
 'games/trivia-koth.js',
-'games/trivia-logos.js','games/trivia-general.js',
+'games/trivia-logos.js','games/trivia-general.js','games/trivia-sports.js',
 'games/trivia-online.js',
 'games/quickplay.html',
 'games/smw-updates.js',
