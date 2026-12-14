@@ -3,6 +3,7 @@
    more), 3 end caps (brands pay a slotting fee, or feature a hot product for traffic), a brand deal of the week,
    weekly hot products, and product recalls you must pull in time. Hooks GXY_ENGINE.simTown. State: G.pr. */
 (function(){
+const ev = (t, v) => { try{ if(window.GXY) GXY.event('supermarket-wars', t, v); }catch(e){} };
 const P = [ // [dept, brand product, popularity 1-5, margin multiplier]
   ['🥦 Produce','Dole Bananas',5,.95],['🥦 Produce','Chiquita Bananas',4,.95],['🥦 Produce','Driscoll’s Strawberries',4,1.05],['🥦 Produce','Fresh Express Salad',3,1.1],['🥦 Produce','Sunkist Oranges',3,1],['🥦 Produce','Green Giant Veggies',3,1],['🥦 Produce','Cuties Mandarins',4,1.05],
   ['🥩 Meat','Tyson Chicken',5,.95],['🥩 Meat','Oscar Mayer',4,1],['🥩 Meat','Ball Park Franks',4,1],['🥩 Meat','Hormel Bacon',4,1.05],['🥩 Meat','Johnsonville Brats',3,1.05],['🥩 Meat','Jimmy Dean Sausage',3,1],['🥩 Meat','Perdue Chicken',3,.95],
@@ -105,9 +106,9 @@ function render(){
 window.smwPr = function(act, id){
   const r = R();
   if(act === 't'){ r.drop[id] = !r.drop[id]; if(r.drop[id]){ r.caps = r.caps.filter(x => x !== id); if(r.deal === id) r.deal = null; } }
-  if(act === 'cap'){ if(r.caps.includes(id)) r.caps = r.caps.filter(x => x !== id); else if(r.caps.length < 3) r.caps.push(id); else return toast('All 3 end caps are full. Tap one to remove it first.'); }
-  if(act === 'deal') r.deal = r.deal === id ? null : id;
-  if(act === 'pull'){ const c = 800 * nStores(); if(G.cash < c) return toast('Not enough cash'); G.cash -= c; r.recall.pulled = true; news(`🧺 You pulled ${byId(r.recall.id).n} from every shelf.`); refreshHUD(); }
+  if(act === 'cap'){ if(r.caps.includes(id)) r.caps = r.caps.filter(x => x !== id); else if(r.caps.length < 3){ r.caps.push(id); ev('capsmax', r.caps.length); } else return toast('All 3 end caps are full. Tap one to remove it first.'); }
+  if(act === 'deal'){ r.deal = r.deal === id ? null : id; if(r.deal) ev('deals'); }
+  if(act === 'pull'){ const c = 800 * nStores(); if(G.cash < c) return toast('Not enough cash'); G.cash -= c; r.recall.pulled = true; ev('recall'); news(`🧺 You pulled ${byId(r.recall.id).n} from every shelf.`); refreshHUD(); }
   render();
 };
 

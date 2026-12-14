@@ -3,6 +3,7 @@
    hire away your store's crew. Weather forecasts give you a week to stock up. Every December one chain is named
    Grocer of the Year. Decisions show as cards at the top of Overview. Hooks GXY_ENGINE.simTown. State: G.r4. */
 (function(){
+const ev = (t, v) => { try{ if(window.GXY) GXY.event('supermarket-wars', t, v); }catch(e){} };
 const HOL = [ // extra holidays (the update pack already has Big Game, Cookout, July 4th, Back to School, Thanksgiving, Holiday Feast)
   { wk:1,  n:'🎉 New Year’s',        b:1.04 }, { wk:7,  n:'💘 Valentine’s Day', b:1.04 }, { wk:11, n:'☘️ St. Patrick’s Day', b:1.03 },
   { wk:14, n:'🐣 Easter',            b:1.06 }, { wk:18, n:'🌮 Cinco de Mayo',   b:1.03 }, { wk:19, n:'💐 Mother’s Day',      b:1.04 },
@@ -29,7 +30,7 @@ function weekTick(){
     r.war.left--;
     if(r.war.left <= 0){
       const mine = G.stores.filter(s => s.metro === r.war.mk && s.town === r.war.town), sh = mine.reduce((a, s) => a + (s.share || 0), 0);
-      const won = sh >= r.war.share0 - .01;
+      const won = sh >= r.war.share0 - .01; if(won) ev('warwin');
       news(won ? `🏳️ ${r.war.ceo} gave up the price war in ${r.war.town}. You held your shoppers.` : `💸 You lost ground in the ${r.war.town} price war to ${r.war.chain}.`);
       mine.forEach(s => s.reputation = Math.max(.7, Math.min(1.3, (s.reputation || 1) + (won ? .03 : -.02))));
       toast(won ? `🏳️ You won the price war in ${r.war.town}!` : `💸 The ${r.war.town} price war is over. You lost shoppers.`);
@@ -40,7 +41,7 @@ function weekTick(){
   if(r.poach && --r.poach.ttl <= 0) resolvePoach('let');
   // weather: last week's forecast arrives now
   r.wxNow = null;
-  if(r.wx){ r.wxNow = r.wx; if(r.wx.mode === 'storm-hit') {} r.wx = null; news(`${WX[r.wxNow.k].n} hit ${r.wxNow.town}${r.wxNow.ready ? '. You were ready for it.' : '. You were not ready.'}`); }
+  if(r.wx){ r.wxNow = r.wx; if(r.wx.ready) ev('wxready'); r.wx = null; news(`${WX[r.wxNow.k].n} hit ${r.wxNow.town}${r.wxNow.ready ? '. You were ready for it.' : '. You were not ready.'}`); }
   // new events
   const towns = [...new Set(G.stores.map(s => s.metro + '|' + s.town))];
   if(!r.war && Math.random() < .04 && towns.length){
@@ -70,7 +71,7 @@ function grocerOfYear(){
   const bar = .98 + Math.random() * .12;
   if(score >= bar){
     const prize = Math.round(25000 * Math.sqrt(G.stores.length));
-    G.cash += prize; r.awards.push(G.year); G.stores.forEach(s => s.reputation = Math.min(1.3, (s.reputation || 1) + .03));
+    G.cash += prize; r.awards.push(G.year); ev('goty'); G.stores.forEach(s => s.reputation = Math.min(1.3, (s.reputation || 1) + .03));
     news(`🏆 You were named GROCER OF THE YEAR ${G.year}! ${fmt(prize)} prize.`);
     setTimeout(() => showModal(`<h2>🏆 Grocer of the Year ${G.year}</h2><p style="margin:10px 0">Shoppers, workers and critics agree: <b>${esc2(G.name || 'your chain')}</b> is the best grocer of ${G.year}.</p><p>Prize: <b>${fmt(prize)}</b> and a reputation boost in every store.</p><p style="color:var(--dim);font-size:13px">Awards won: ${r.awards.length}</p><button class="btn" onclick="closeModal()">Take a bow</button>`), 900);
   } else {
@@ -82,7 +83,7 @@ function resolvePoach(how){
   const r = R(), q = r.poach; if(!q) return; r.poach = null;
   const s = G.stores.find(x => x.id === q.sid); if(!s) return;
   const o = window.SMW_PEOPLE ? SMW_PEOPLE.O(s) : null;
-  if(how === 'pay'){ if(G.cash < q.cost) return toast('Not enough cash'); G.cash -= q.cost; if(o) o.happy = Math.min(1, o.happy + .08); news(`🤝 You kept your ${q.town} crew with a retention bonus.`); }
+  if(how === 'pay'){ if(G.cash < q.cost) return toast('Not enough cash'); G.cash -= q.cost; if(o) o.happy = Math.min(1, o.happy + .08); ev('keep'); news(`🤝 You kept your ${q.town} crew with a retention bonus.`); }
   else { if(o) o.happy = Math.max(0, o.happy - .18); s.reputation = Math.max(.7, (s.reputation || 1) - .02); news(`👋 ${q.chain} hired away part of your ${q.town} crew.`); }
 }
 

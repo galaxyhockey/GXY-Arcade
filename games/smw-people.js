@@ -3,6 +3,7 @@
    Per town: community sponsorships. Chain-wide: social media feed with viral posts.
    Hooks GXY_ENGINE.simTown. State: G.ppl, lazily created; defaults leave old saves unchanged. */
 (function(){
+const ev = (t, v) => { try{ if(window.GXY) GXY.event('supermarket-wars', t, v); }catch(e){} };
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], DAYW = [.92,.92,.92,.95,1.05,1.2,1.04];
 const PAY = [['Minimum', .85, -.18], ['Standard', 1, 0], ['Good', 1.15, .12], ['Top', 1.3, .22]];
 const COMM = {
@@ -48,8 +49,8 @@ function weekTick(){
   const p = S(), wk = G.year + '/' + G.week; if(p.wk === wk) return; p.wk = wk;
   G.stores.forEach(s => {
     const o = O(s);
-    if(o.strike > 0){ o.strike--; if(!o.strike){ o.happy = Math.max(o.happy, .45); toast(`✅ The strike at ${s.town} is over.`); } return; }
-    o.happy += (happyTarget(o) - o.happy) * .2;
+    if(o.strike > 0){ o.strike--; if(!o.strike){ ev('strike'); o.happy = Math.max(o.happy, .45); toast(`✅ The strike at ${s.town} is over.`); } return; }
+    o.happy += (happyTarget(o) - o.happy) * .2; ev('happymax', Math.round(o.happy * 100)); if(hrsDay(o) >= 24 && o.days.every(Boolean)) ev('h24');
     o.low = o.happy < .22 ? o.low + 1 : 0;
     if(o.low >= 3 && Math.random() < .5){ o.strike = 2; o.low = 0; toast(`✊ Workers at ${s.town} are ON STRIKE! Raise pay or add a break room.`); post(s, false, true); }
     const v = p.viral[s.id]; if(v && v.left > 0) v.left--;
@@ -57,10 +58,11 @@ function weekTick(){
     if(Math.random() < .35) post(s, sc + (Math.random() - .5) * .4 > 0, false);
     if(Math.random() < .03 && Math.abs(sc) > .08){
       const good = sc > 0; p.viral[s.id] = { m: good ? 1.07 : .9, left:3, good };
-      post(s, good, true); toast(good ? `📈 A post about ${s.town} went viral! Sales up for 3 weeks.` : `📉 A bad post about ${s.town} went viral! Respond in the People tab.`);
+      post(s, good, true); if(good) ev('viral'); toast(good ? `📈 A post about ${s.town} went viral! Sales up for 3 weeks.` : `📉 A bad post about ${s.town} went viral! Respond in the People tab.`);
     }
     Object.keys(T(s).on).filter(k => T(s).on[k]).forEach(k => { s.reputation = Math.min(1.3, (s.reputation || 1) + COMM[k].rep); });
   });
+  ev('fansmax', p.fans);
   p.fans = Math.max(0, Math.round(p.fans * 1.01 + p.feed.filter(f => f.wk === 'W' + G.week).reduce((a, f) => a + (f.good ? 1 : -1) * (f.viral ? 300 : 8), 0)));
 }
 
@@ -121,7 +123,7 @@ window.smwPpl = function(act, id, val){
   if(act === 'pay') o.pay = +val;
   if(act === 'brk'){ if(G.cash < 8000) return toast('Not enough cash'); G.cash -= 8000; o.brk = true; refreshHUD(); }
   if(act === 'pr'){ if(G.cash < 5000) return toast('Not enough cash'); G.cash -= 5000; const v = p.viral[id]; v.m = 1 - (1 - v.m) / 2; v.left = 1; v.good = true; toast('📣 You apologized. The story is dying down.'); refreshHUD(); }
-  if(act === 'comm'){ const t = p.town[id] || (p.town[id] = { on:{} }); t.on[val] = !t.on[val]; }
+  if(act === 'comm'){ const t = p.town[id] || (p.town[id] = { on:{} }); t.on[val] = !t.on[val]; ev('commmax', Object.values(t.on).filter(Boolean).length); }
   if(act === 'eotm') p.eotm = !p.eotm;
   render();
 };

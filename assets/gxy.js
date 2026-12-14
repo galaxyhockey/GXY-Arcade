@@ -114,6 +114,26 @@
     A('gxy-tech-empire','te-review','📰',"Critics' Darling",'Launch a device that reviews 9.0+',150,'gxy-tech-empire.review',90),
     A('tv-battles','tvb-plus','🚀','Streaming Mogul','Reach 3 million GXY+ subscribers',150,'tv-battles.plus',3000000),
     A('supermarket-wars','smw-recess','📉','Recession Proof','Make it through a recession',100,'supermarket-wars.survived',1),
+    A('supermarket-wars','smw-walkin','🏪','Grand Opening','Walk into one of your stores',25,'supermarket-wars.walkin',1),
+    A('supermarket-wars','smw-layout','📐','Floor Planner','Get +10% sales from a store layout',100,'supermarket-wars.layoutmax',10),
+    A('supermarket-wars','smw-mop','🧽','Clean Up on Aisle 5','Mop up 25 spills',50,'supermarket-wars.mop',25),
+    A('supermarket-wars','smw-served','🛍️','Happy Customers','Check out 100 shoppers while watching a store',75,'supermarket-wars.served',100),
+    A('supermarket-wars','smw-caps','🪧','End Cap King','Fill all 3 end caps',50,'supermarket-wars.capsmax',3),
+    A('supermarket-wars','smw-recall','🚨','Safety First','Pull a recalled product in time',75,'supermarket-wars.recall',1),
+    A('supermarket-wars','smw-deals','💥','Deal Maker','Run 10 deals of the week',75,'supermarket-wars.deals',10),
+    A('supermarket-wars','smw-247','🌙','Never Closes','Run a store 24 hours a day, 7 days a week',50,'supermarket-wars.h24',1),
+    A('supermarket-wars','smw-happy','😊','Best Place to Work','Get a store crew to 80% happiness',100,'supermarket-wars.happymax',80),
+    A('supermarket-wars','smw-strike','✊','Back to Work','Get through a worker strike',50,'supermarket-wars.strike',1),
+    A('supermarket-wars','smw-comm','🤝','Good Neighbor','Run 3 community programs in one town',75,'supermarket-wars.commmax',3),
+    A('supermarket-wars','smw-viral','📈','Gone Viral','Have a good post about your store go viral',100,'supermarket-wars.viral',1),
+    A('supermarket-wars','smw-fans','📱','Influencer','Reach 5,000 followers',150,'supermarket-wars.fansmax',5000),
+    A('supermarket-wars','smw-war','🏳️','Price War Winner','Win a price war',150,'supermarket-wars.warwin',1),
+    A('supermarket-wars','smw-crew','💰','Loyal Crew','Keep your crew when a rival tries to poach them',50,'supermarket-wars.keep',1),
+    A('supermarket-wars','smw-storm','❄️','Weather the Storm','Be stocked up when a storm hits',75,'supermarket-wars.wxready',1),
+    A('supermarket-wars','smw-goty','🏆','Grocer of the Year','Win Grocer of the Year',300,'supermarket-wars.goty',1),
+    A('supermarket-wars','smw-scen1','🎯','Scenario Rookie','Win a Supermarket Wars scenario',100,'supermarket-wars.scen',1),
+    A('supermarket-wars','smw-scen10','🎖️','Scenario Master','Win all 10 scenarios',500,'supermarket-wars.scenmax',10),
+    A('supermarket-wars','smw-eras','🕰️','Time Traveler','Start an Eras game',50,'supermarket-wars.eras_start',1),
     A('brand-clicker-27','bc-first','📦','Unboxed','Open your first Brand Clicker box',25,'brand-clicker-27.boxes',1),
     A('brand-clicker-27','bc-100box','🎁','Box Addict','Open 100 boxes in Brand Clicker',100,'brand-clicker-27.boxes',100),
     A('brand-clicker-27','bc-25','🛍️','Brand Collector','Collect 25 brands',75,'brand-clicker-27.collection',25),
@@ -134,7 +154,7 @@
     A('arcade','ach48','🥇','Trophy Master','Unlock 48 achievements',3500,'arcade.achs',48),
     A('arcade','achall','🏆','Trophy Legend','Unlock every achievement',5000,'arcade.achs',0),
   ];
-  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds|achs)$/;
+  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds|achs|layoutmax|capsmax|happymax|commmax|fansmax|scenmax)$/;
   const META = ACH.filter(a => a.stat === 'arcade.achs');
   META.find(a => a.id === 'achall').at = ACH.length - META.length;
   const achCount = () => { const g = get('gxy_ach', {}); return ACH.filter(a => a.stat !== 'arcade.achs' && g[a.id]).length; };

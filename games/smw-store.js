@@ -3,6 +3,7 @@
    The layout feeds the weekly sim through GXY_ENGINE.simTown: missing or blocked departments, too few checkouts,
    dirty floors, empty shelves and unhappy shoppers all lower sales. State: G.sv[storeId], lazily created. */
 (function(){
+const ev = (t, v) => { try{ if(window.GXY) GXY.event('supermarket-wars', t, v); }catch(e){} };
 const DEPTS = ['🥦 Produce','🥩 Meat','🥛 Dairy','🥖 Bakery','🍿 Snacks','🧊 Frozen','🥤 Beverages','🧻 Household'];
 const FIX = {
   aisle: { n:'Aisle',          ic:'🛒', cost:4000,  col:'#334155' },
@@ -88,8 +89,8 @@ function analyze(s){
 window.SMW_STORE = { SV, analyze, DEPTS, FIX };
 
 /* ---------- weekly hook ---------- */
-const E = window.GXY_ENGINE, _sim = E.simTown;
-E.simTown = function(town, mine, rivals){
+const E = window.GXY_ENGINE, _sim = E && E.simTown;
+if(E) E.simTown = function(town, mine, rivals){
   const res = _sim.apply(this, arguments);
   if(typeof G === 'undefined' || !G || !G.stores) return res;
   const wk = G.year + '/' + G.week;
@@ -124,6 +125,7 @@ let W = null;
 window.smwWalkIn = function(id){
   const s = G.stores.find(x => x.id === id); if(!s) return;
   if(W) W.close();
+  ev('walkin');
   const v = SV(s), ov = document.createElement('div');
   ov.id = 'smwWalk';
   ov.style.cssText = 'position:fixed;inset:0;z-index:150;background:#0b1220;display:flex;flex-direction:column;color:#e5e7eb;font-family:inherit';
@@ -198,7 +200,7 @@ window.smwWalkIn = function(id){
       } else if(p.state === 'line'){
         const q = live.queues[p.lane] || [], f = v.cells[p.lane];
         if(!f){ p.state = 'shop'; p.tasks = []; plan(p); continue; }
-        if(q[0] === p){ p.svc = (p.svc ?? FIX[f[0]].svc) - dt; if(p.svc <= 0){ q.shift(); live.served++; p.state = 'paid'; think(p, p.mood > .55 ? '🙂' : '😐', 0); plan(p); } }
+        if(q[0] === p){ p.svc = (p.svc ?? FIX[f[0]].svc) - dt; if(p.svc <= 0){ q.shift(); live.served++; ev('served'); p.state = 'paid'; think(p, p.mood > .55 ? '🙂' : '😐', 0); plan(p); } }
         else { p.wait += dt; if(p.wait > 9 && !p.grumbled){ p.grumbled = 1; think(p, '⏳ This line…', -.2); } }
       } else {
         live.shop.splice(live.shop.indexOf(p), 1);
@@ -231,7 +233,8 @@ window.smwWalkIn = function(id){
     if(live.edit){ ctx.strokeStyle = 'rgba(15,23,42,.15)'; for(let x = 0; x <= v.w; x++){ ctx.beginPath(); ctx.moveTo(x * T, 0); ctx.lineTo(x * T, cv.height); ctx.stroke(); } for(let y = 0; y <= v.h; y++){ ctx.beginPath(); ctx.moveTo(0, y * T); ctx.lineTo(cv.width, y * T); ctx.stroke(); } }
   }
   function side(){
-    const a = analyze(s), pct = Math.round((a.m - 1) * 100), h = live.left ? live.happySum / live.left : null;
+    const a = analyze(s), pct = Math.round((a.m - 1) * 100); if(pct > 0 && pct !== live.pct){ live.pct = pct; ev('layoutmax', pct); }
+    const h = live.left ? live.happySum / live.left : null;
     ov.querySelector('#swStat').textContent = `${live.shop.length} shoppers inside · ${live.served} checked out${h != null ? ` · ${Math.round(h * 100)}% happy` : ''}`;
     const nStock = v.cells.filter(f => f && f[0] === 'aisle').length;
     ov.querySelector('#swSide').innerHTML = `
@@ -276,7 +279,7 @@ window.smwWalkIn = function(id){
       }
       rebuild(); refreshHUD(); side(); return;
     }
-    const sp = live.spills.indexOf(c); if(sp >= 0){ live.spills.splice(sp, 1); return; }
+    const sp = live.spills.indexOf(c); if(sp >= 0){ live.spills.splice(sp, 1); ev('mop'); return; }
     const f = v.cells[c];
     if(f && f[0] === 'aisle' && live.stock[c] < .6){ if(G.cash < 150) return toast('Not enough cash'); G.cash -= 150; live.stock[c] = 1; refreshHUD(); return; }
     const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * cv.width, py = (ev.clientY - r.top) / r.height * cv.height;

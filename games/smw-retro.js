@@ -2,6 +2,7 @@
    eras with their own store format, a historical tech tree (no barcode scanners before 1974) and real-era events.
    Loaded after smw-*.js and gxy.js. Uses G, ensureV7State, startResearch, smwRunWeek, refreshHUD, showModal, toast, money. State: G.retro. */
 (function(){
+const ev = (t, v) => { try{ if(window.GXY) GXY.event('supermarket-wars', t, v); }catch(e){} };
   const owned = () => !!(window.GXY && GXY.wallet().owned['retro-retail']) || !!sessionStorage.dlc_test;
   const ERAS = [
     { y:1955, n:'Neighborhood Grocer', f:'Corner grocery with a butcher counter', m:.96 },
@@ -44,7 +45,7 @@
   window.ensureV7State = ensureV7State = function(){
     _ens.apply(this, arguments);
     if(G && !G.retro && G.week === 1 && !G.stores.length && window.SMW_ERA_START){
-      const y = window.SMW_ERA_START; window.SMW_ERA_START = null;
+      const y = window.SMW_ERA_START; window.SMW_ERA_START = null; ev('eras_start');
       G.year = y; G.retro = { done:{}, era:0, start:y }; G.retro.era = ERAS.indexOf(era());
       EVENTS.forEach(([ey]) => { if(ey < y) G.retro.done[ey] = 1; }); }
   };
