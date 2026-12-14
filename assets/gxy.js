@@ -204,10 +204,12 @@
     A('brand-clicker-27','bc-events','🎪','Limited Edition','Collect 5 Event brands',100,'brand-clicker-27.events',5),
     A('brand-clicker-27','bc-curator','🏛️','Curator','Collect 150 brands for the Brand Museum',300,'brand-clicker-27.collection',150),
     A('gxy-football','fb-league','🛠️','Commissioner','Create a custom YOUFL league',50,'gxy-football.leagues',1),
-    A('arcade','ach16','🥉','Trophy Hunter','Unlock 16 achievements',1000,'arcade.achs',16),
-    A('arcade','ach32','🥈','Trophy Collector','Unlock 32 achievements',2500,'arcade.achs',32),
-    A('arcade','ach48','🥇','Trophy Master','Unlock 48 achievements',3500,'arcade.achs',48),
-    A('arcade','achall','🏆','Trophy Legend','Unlock every achievement',5000,'arcade.achs',0),
+    A('arcade','ach16','🥉','Trophy Hunter','Unlock 15 achievements',1000,'arcade.achs',15),
+    A('arcade','ach32','🥈','Trophy Collector','Unlock 30 achievements',2500,'arcade.achs',30),
+    A('arcade','ach48','🥇','Trophy Master','Unlock 50 achievements',3500,'arcade.achs',50),
+    A('arcade','ach75','💎','Trophy Champion','Unlock 75 achievements',5000,'arcade.achs',75),
+    A('arcade','ach125','👑','Trophy Royalty','Unlock 125 achievements',7500,'arcade.achs',125),
+    A('arcade','achall','🏆','Trophy Legend','Unlock every achievement',10500,'arcade.achs',0),
   ];
   const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds|achs|layoutmax|capsmax|happymax|commmax|fansmax|scenmax|sectormax|starsmax)$/;
   const META = ACH.filter(a => a.stat === 'arcade.achs');
