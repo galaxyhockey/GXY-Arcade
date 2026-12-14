@@ -284,36 +284,70 @@ export function makePlayer(team, num, isHome, name){
   const key = team.abbr + isHome + num + (name || '');
   const jm = NUMMAT[key] || (NUMMAT[key] = new THREE.MeshStandardMaterial({ map:tex(jerseyCanvas(U, num, name)), roughness:.7 }));
   const sm = NUMMAT[key + 's'] || (NUMMAT[key + 's'] = new THREE.MeshStandardMaterial({ map:tex(sleeveCanvas(U, num)), roughness:.7 }));
-  const legs = [], arms = [];
+  const glove = K.glove || (K.glove = new THREE.MeshStandardMaterial({ color:U.i % 2 ? U.main : '#161616', roughness:.5 }));
+  const legs = [], knees = [], arms = [], elbows = [];
+  const body = new THREE.Group(); body.position.y = .95; G.add(body);
+  const pelvis = new THREE.Mesh(g2.pelvis, K.pants); pelvis.position.y = .02; pelvis.scale.set(1, .7, 1.25); body.add(pelvis);
   for(const s of [-1, 1]){
     const hip = new THREE.Group(); hip.position.set(0, .95, s * .14);
-    const leg = new THREE.Mesh(geo.leg, K.pants); leg.position.y = -.3; leg.scale.y = .72; hip.add(leg);
-    K.pStripes.forEach((mt, i, a) => { const st = new THREE.Mesh(ugeo.pStripe, mt); st.position.set((i - (a.length - 1) / 2) * .034, -.28, s * .128); st.scale.x = a.length === 1 ? 1.8 : 1; hip.add(st); });
-    const sock = new THREE.Mesh(ugeo.sock, K.socks); sock.position.y = -.6; hip.add(sock);
-    for(let b = 0; b <= (U.socks === 2 ? 1 : 0); b++){ const sb = new THREE.Mesh(ugeo.sockBand, K.sockBand); sb.position.y = -.53 - b * .05; hip.add(sb); }
-    const shoe = new THREE.Mesh(geo.shoe, K.shoe); shoe.position.set(.06, -.72, 0); hip.add(shoe);
-    G.add(hip); legs.push(hip);
-    const sh = new THREE.Group(); sh.position.set(0, 1.55, s * .42);
-    const arm = new THREE.Mesh(geo.arm, sk); arm.position.y = -.28; sh.add(arm);
-    const sl = new THREE.Mesh(ugeo.sleeve, sm); sl.position.y = -.1; sl.rotation.y = s > 0 ? 0 : Math.PI; sh.add(sl);
-    G.add(sh); arms.push(sh);
+    const thigh = new THREE.Mesh(g2.thigh, K.pants); thigh.position.y = -.22; hip.add(thigh);
+    K.pStripes.forEach((mt, i, a) => { const st = new THREE.Mesh(ugeo.pStripe, mt); st.position.set((i - (a.length - 1) / 2) * .034, -.22, s * .14); st.scale.set(a.length === 1 ? 1.8 : 1, .8, 1); hip.add(st); });
+    const knee = new THREE.Group(); knee.position.y = -.45; hip.add(knee);
+    const kp = new THREE.Mesh(g2.kneePad, K.pants); kp.position.set(.05, 0, 0); knee.add(kp);
+    const shin = new THREE.Mesh(g2.shin, K.socks); shin.position.y = -.21; knee.add(shin);
+    for(let b = 0; b <= (U.socks === 2 ? 1 : 0); b++){ const sb = new THREE.Mesh(ugeo.sockBand, K.sockBand); sb.position.y = -.1 - b * .05; knee.add(sb); }
+    const shoe = new THREE.Mesh(geo.shoe, K.shoe); shoe.position.set(.06, -.44, 0); knee.add(shoe);
+    G.add(hip); legs.push(hip); knees.push(knee);
+    const sh = new THREE.Group(); sh.position.set(0, .6, s * .4);
+    const cap = new THREE.Mesh(g2.padCap, K.base); cap.position.y = .02; cap.scale.set(1, .7, 1); sh.add(cap);
+    const up = new THREE.Mesh(g2.upper, sk); up.position.y = -.17; sh.add(up);
+    const sl = new THREE.Mesh(ugeo.sleeve, sm); sl.position.y = -.09; sl.rotation.y = s > 0 ? 0 : Math.PI; sh.add(sl);
+    const el = new THREE.Group(); el.position.y = -.34; sh.add(el);
+    const fo = new THREE.Mesh(g2.fore, sk); fo.position.y = -.14; el.add(fo);
+    const hand = new THREE.Mesh(g2.hand, glove); hand.position.y = -.31; hand.scale.set(1, 1.2, .8); el.add(hand);
+    body.add(sh); arms.push(sh); elbows.push(el);
   }
-  const torso = new THREE.Mesh(ugeo.torso, jm); torso.position.y = 1.3; G.add(torso);
-  const pads = new THREE.Mesh(geo.pads, K.base); pads.position.y = 1.62; pads.rotation.y = Math.PI / 2; pads.scale.set(.95, .8, .95); G.add(pads);
-  const helmet = new THREE.Mesh(geo.helmet, K.helmet); helmet.position.y = 1.93; G.add(helmet);
+  const torso = new THREE.Mesh(ugeo.torso, jm); torso.position.y = .35; body.add(torso);
+  const pads = new THREE.Mesh(geo.pads, K.base); pads.position.y = .67; pads.rotation.y = Math.PI / 2; pads.scale.set(.95, .8, .95); body.add(pads);
+  const neck = new THREE.Mesh(g2.neck, sk); neck.position.y = .82; body.add(neck);
+  const head = new THREE.Group(); head.position.y = .98; body.add(head);
+  const face = new THREE.Mesh(g2.face, sk); face.position.set(.06, -.03, 0); head.add(face);
+  const helmet = new THREE.Mesh(geo.helmet, K.helmet); head.add(helmet);
   const dm = decal(team);
-  for(const s of [-1, 1]){ const d = new THREE.Mesh(geo.decal, dm); d.position.set(-.02, 1.95, s * .215); d.rotation.y = s > 0 ? 0 : Math.PI; G.add(d); }
-  const mask = new THREE.Mesh(geo.mask, K.mask); mask.position.set(.17, 1.88, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); G.add(mask);
+  for(const s of [-1, 1]){ const d = new THREE.Mesh(geo.decal, dm); d.position.set(-.02, .02, s * .215); d.rotation.y = s > 0 ? 0 : Math.PI; head.add(d); }
+  const mask = new THREE.Mesh(geo.mask, K.mask); mask.position.set(.17, -.05, 0); mask.rotation.set(0, Math.PI / 2, Math.PI / 2); head.add(mask);
+  const bar = new THREE.Mesh(g2.bar, K.mask); bar.position.set(.2, -.02, 0); bar.rotation.x = Math.PI / 2; head.add(bar);
   G.traverse(o => { if(o.isMesh) o.castShadow = true; });
-  G.userData = { legs, arms, phase:Math.random() * 6 };
+  G.userData = { legs, knees, arms, elbows, body, head, phase:Math.random() * 6, pt:0, pose:'run' };
   G.scale.setScalar(.92);
   return G;
 }
-export function animatePlayer(G, speed, dt, crouch){
-  const u = G.userData; u.phase += dt * (4 + speed * 1.2);
-  const a = Math.min(1, speed / 6) * .9, s = Math.sin(u.phase) * a;
-  u.legs[0].rotation.z = s; u.legs[1].rotation.z = -s; u.arms[0].rotation.z = -s * .8; u.arms[1].rotation.z = s * .8;
-  G.position.y = crouch ? -.25 : Math.abs(Math.cos(u.phase)) * .05 * a;
+const g2 = { thigh:new THREE.CapsuleGeometry(.145, .28, 4, 10), shin:new THREE.CapsuleGeometry(.105, .28, 4, 8), kneePad:new THREE.SphereGeometry(.12, 10, 8),
+  upper:new THREE.CapsuleGeometry(.1, .2, 4, 8), fore:new THREE.CapsuleGeometry(.085, .2, 4, 8), hand:new THREE.SphereGeometry(.075, 8, 6),
+  neck:new THREE.CylinderGeometry(.1, .13, .16, 10), face:new THREE.SphereGeometry(.15, 12, 10), padCap:new THREE.SphereGeometry(.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+  pelvis:new THREE.SphereGeometry(.26, 12, 8), bar:new THREE.CylinderGeometry(.015, .015, .3, 6) };
+/* poses: run, carry, stance, throw, catch, dive, down, celebrate */
+export function animatePlayer(G, speed, dt, pose = 'run'){
+  const u = G.userData; if(!u.knees) return;
+  if(u.pose !== pose){ u.pose = pose; u.pt = 0; } else u.pt += dt;
+  u.phase += dt * (4 + speed * 1.25);
+  const a = Math.min(1, speed / 6.5), s = Math.sin(u.phase) * a, c = Math.cos(u.phase), t = u.pt;
+  let lean = .12 + a * .28, legs = [s * .95, -s * .95], knees = [.15 + Math.max(0, c) * 1.3 * a, .15 + Math.max(0, -c) * 1.3 * a],
+    arms = [-s * .9, s * .9], elb = [.5 + a * .9, .5 + a * .9], y = Math.abs(c) * .06 * a, head = -lean * .6;
+  switch(pose){
+    case 'carry': arms[1] = .35; elb[1] = 2.1; break;                                   // ball tucked high and tight
+    case 'stance': lean = 1.05; legs = [.85, .55]; knees = [1.3, 1.1]; arms = [1.2, .3]; elb = [.2, .5]; y = -.3; head = -.9; break;
+    case 'throw': { const k = t < .18 ? 0 : Math.min(1, (t - .18) / .14); arms[1] = -2.5 + k * 3.7; elb[1] = 1.4 - k * 1.2; arms[0] = .9 - k * .6; elb[0] = .9; lean = .05 + k * .35; legs = [.35, -.25]; knees = [.3, .2]; break; }
+    case 'catch': arms = [2.55, 2.55]; elb = [.35, .35]; lean = .05; head = .35; y += .08; break;
+    case 'dive': lean = 1.35; arms = [2.7, 2.7]; elb = [.1, .1]; legs = [-.6, -.9]; knees = [.3, .2]; y = .25; head = .9; break;
+    case 'down': arms = [2.3, 2.0]; elb = [.6, .9]; legs = [-.1, .2]; knees = [.4, .7]; lean = 0; head = .4; y = 0; break;
+    case 'celebrate': { const j = Math.abs(Math.sin(t * 7)); arms = [2.9 + Math.sin(t * 14) * .2, 2.9 - Math.sin(t * 14) * .2]; elb = [.2, .2]; lean = -.1; y = j * .35; legs = [.2 * j, -.2 * j]; knees = [.5 * j, .5 * j]; head = .3; break; }
+  }
+  const k = Math.min(1, dt * (pose === 'run' || pose === 'carry' ? 22 : 14)), L = (o, v) => o + (v - o) * k;
+  for(let i = 0; i < 2; i++){ u.legs[i].rotation.z = L(u.legs[i].rotation.z, legs[i]); u.knees[i].rotation.z = L(u.knees[i].rotation.z, -knees[i]);
+    u.arms[i].rotation.z = L(u.arms[i].rotation.z, arms[i]); u.elbows[i].rotation.z = L(u.elbows[i].rotation.z, elb[i]); }
+  u.body.rotation.z = L(u.body.rotation.z, -lean); u.head.rotation.z = L(u.head.rotation.z, -head * .5);
+  G.position.y = (pose === 'stance' ? Math.min(0, y) * .3 : y);
 }
 export function makeBall(){ const b = new THREE.Mesh(geo.ball, new THREE.MeshStandardMaterial({ color:'#7a3b16', roughness:.7 })); b.castShadow = true; return b; }
 export function drawJumbo(j, lines, logos){
