@@ -31,7 +31,7 @@
     I('after-dark', 'Neon Siege: After Dark', 'dlc', 'neon-siege', 'weekly', null, 4000, 'Night-time tower defense: EMP drones, splitters, stealth crawlers, four new towers, blackout maps and a Nightfall campaign.', { icon:'🌙' }),
     // Limited-Time Featured (fixed until the cutoff)
     I('gridiron-dynasty', 'YOUFL Football: Gridiron Dynasty', 'dlc', 'gxy-football', 'featured', null, 10000, 'Run a franchise for decades: drafts, scouting, contracts, the salary cap, player aging, records and a Hall of Fame.', { icon:'🏈' }),
-    I('cartoon-classics', 'GXY Trivia: Cartoon Classics', 'dlc', 'trivia', 'featured', null, 2500, 'Expert-level animated TV trivia with Cartoon Showdown, Expert Marathon, Episode Detective and more.', { icon:'📺' }),
+    I('cartoon-classics', 'GXY Trivia: Cartoon Classics', 'dlc', 'trivia', 'featured', null, 2500, 'Expert-level animated TV trivia with Cartoon Showdown, Expert Marathon, Episode Detective and more.', { icon:'📺', playUrl:'games/trivia.html', releaseState:'released', publishedVersion:'1.0' }),
     // Daily Discoveries: group A
     I('kraken2022-archives', 'Kraken2022 Archives', 'game_collection', null, 'daily', 'A', 3500, '29 original Scratch-era games by Kraken2022, preserved exactly as they were made: Brand Clicker editions, Spotify on Scratch, NHL Chase! and more. Not remastered; built for keyboard and mouse.', { icon:'🗄️', playUrl:'https://galaxyhockey.github.io/Kraken2022-Archives/', releaseState:'released', publishedVersion:'1.0' }),
     I('storm-season', 'Airport Empire: Storm Season', 'dlc', 'airport-empire', 'daily', 'A', 3000, 'A weather-disruption scenario pack: hurricanes, blizzards and ground stops with recovery goals.', { icon:'🌀' }),
