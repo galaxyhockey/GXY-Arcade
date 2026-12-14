@@ -91,7 +91,7 @@ window.SMW_STORE = { SV, analyze, DEPTS, FIX };
 const E = window.GXY_ENGINE, _sim = E.simTown;
 E.simTown = function(town, mine, rivals){
   const res = _sim.apply(this, arguments);
-  if(!window.G || !G.stores) return res;
+  if(typeof G === 'undefined' || !G || !G.stores) return res;
   const wk = G.year + '/' + G.week;
   res.forEach(r => {
     const s = r.store; if(s.isRival || !G.stores.includes(s)) return;
@@ -191,7 +191,7 @@ window.smwWalkIn = function(id){
         p.busy -= dt; if(p.busy > 0) continue; p.busy = undefined;
         const t = p.tasks.shift();
         if(t && t.cell != null){
-          if(t.dep){ if(live.stock[t.cell] < .08) think(p, '📭 Empty shelf!', -.2); else { live.stock[t.cell] -= .05; p.bought++; } }
+          if(t.dep){ if(live.stock[t.cell] < .08) think(p, '📭 Empty shelf!', -.2); else { live.stock[t.cell] -= .05; p.bought++; const PR = window.SMW_PRODUCTS; if(PR){ const miss = PR.missingFav(t.dep); if(miss && Math.random() < .5) think(p, `🙁 No ${miss}?`, -.08); else if(Math.random() < .35){ const n = PR.pick(t.dep); if(n) think(p, `😊 ${n}!`, .03); } } } }
           else { p.bought++; think(p, '😊 ' + FIX[t.fix].n + '!', .1); }
         }
         plan(p);
