@@ -115,7 +115,7 @@ G.chrisCarCol = G.colliders.find(c => c.x0 === -18 && c.z0 === 6.8); G.chrisDriv
 // ---------- menus ----------
 function openPause(on){ G.paused = on; $('pause').style.display = on ? 'flex' : 'none'; if(on){ E.unlock(); $('pRestart').disabled = !SV.cp; } }
 G.hotkey = e => { if(['Escape', 'KeyP'].includes(e.code) && !$('title').offsetParent){ if($('mapv').style.display === 'flex'){ $('mapv').style.display = 'none'; G.paused = false; return; } openPause(!G.paused); }
-  if(e.code === 'KeyM'){ if($('mapv').style.display === 'flex'){ $('mapv').style.display = 'none'; G.paused = false; } else if(!G.paused && G.ctl){ $('mapv').style.display = 'flex'; G.paused = true; E.unlock(); E.drawMap($('mapc').getContext('2d'), 900, 0, -180, .67, 'N'); G.onMap && G.onMap($('mapc').getContext('2d'), 0, -180, .67, 900); } } };
+  if(e.code === 'KeyM'){ if($('mapv').style.display === 'flex'){ $('mapv').style.display = 'none'; G.paused = false; } else if(!G.paused && G.ctl){ $('mapv').style.display = 'flex'; G.paused = true; E.unlock(); E.drawMap($('mapc').getContext('2d'), 900, 430, -180, .45, 'N'); G.onMap && G.onMap($('mapc').getContext('2d'), 430, -180, .45, 900); } } };
 $('pResume').onclick = () => openPause(false);
 { let q = 'MEDIUM'; try{ q = localStorage.getItem('b2k_gfx') || 'MEDIUM'; }catch(e){} E.setQuality(q); }
 $('pRestart').onclick = () => { openPause(false); restartCP(); };

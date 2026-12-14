@@ -109,6 +109,7 @@ R.render = (scene, cam) => {
   quad.material = finalM; R.setRenderTarget(prevT); R.toneMapping = tm; orig(quadScene, quadCam);
 };
 /* ---------- slow-motion crash cam: a hard stop at speed drops time to 25% for a moment ---------- */
+const T0 = G.ticks.length;   // ticks from here on survive mission resets (game.js keeps only .amb ticks)
 G.ticks.push(dt => {
   const sp = G.driving ? Math.abs(G.driving.speed) : 0;
   if(G.look !== 'MODERN' && G.driving && !G.mission && prevSpeed > 20 && sp < prevSpeed * .35 && !G.paused){ slow = 1; E.sfx && E.sfx('fail'); shake = .6; G.onCrash && G.onCrash(); }
@@ -152,3 +153,5 @@ applyLook();
 /* ---------- settings row ---------- */
 G.setLook = v => { G.look = v; try{ localStorage.setItem('b2k_look', v); }catch(e){} applyLook(); };
 G.LOOKS = LOOKS;
+
+G.ticks.slice(T0).forEach(t => t.amb = true);

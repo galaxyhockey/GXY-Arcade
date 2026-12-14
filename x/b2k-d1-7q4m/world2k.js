@@ -44,6 +44,7 @@ function scanRoads(){
     o.material = m; });
 }
 let scanT = 0;
+const T0 = G.ticks.length;   // ticks from here on survive mission resets (game.js keeps only .amb ticks)
 G.ticks.push(dt => {
   if((scanT -= dt) <= 0){ scanT = 2.5; if(G.look !== 'MODERN'){ G.scene.traverse(o => { if(o.userData && o.userData.wheels) shinyCar(o); }); if(!roadMats.size) scanRoads(); } }
   const want = G.look === 'MODERN' ? 0 : G.wet ? 1 : G.time === 'night' ? .38 : G.time === 'dusk' ? .18 : 0; wet += (want - wet) * Math.min(1, dt * .5);
@@ -120,3 +121,5 @@ function stats(){
 }
 { const b = document.createElement('button'); b.id = 'pStats'; b.textContent = 'STATS · 100%'; const r = $('pResume'); if(r) r.after(b); b.onclick = stats; }
 G.stats2k = { S, CDS, TRAPS, stats, pct };
+
+G.ticks.slice(T0).forEach(t => t.amb = true);

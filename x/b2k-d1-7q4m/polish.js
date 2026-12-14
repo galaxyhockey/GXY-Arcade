@@ -93,6 +93,7 @@ const TIPS = ['Blockbuster wants that tape back by noon tomorrow. Be kind, rewin
 /* ---------- title screen: slow flyover of town behind the logo ---------- */
 const SHOTS = [[-426, 252, 'PUBLIC SQUARE'], [1238, 323, 'ST. CLAIR SQUARE'], [401, 481, 'SKYVIEW DRIVE-IN'], [0, 0, 'HOME']];
 let ft = 0;
+const T0 = G.ticks.length;   // ticks from here on survive mission resets (game.js keeps only .amb ticks)
 G.ticks.push(dt => {
   const t = $('title'), on = t && t.style.display !== 'none' && getComputedStyle(t).display !== 'none';
   if(on){ t.classList.add('pfly'); ft += dt; const i = Math.floor(ft / 9) % SHOTS.length, u = (ft % 9) / 9, [x, z] = SHOTS[i], a = u * .9 + i;
@@ -129,3 +130,5 @@ function credits(){ let el = $('pCred'); if(!el){ el = document.createElement('d
   el.onclick = () => el.style.display = 'none'; }
 { const ab = $('bAbout'); if(ab){ const b = document.createElement('button'); b.id = 'bCred'; b.textContent = 'CREDITS'; ab.after(b); b.onclick = credits; } }
 G.credits = credits;
+
+G.ticks.slice(T0).forEach(t => t.amb = true);
