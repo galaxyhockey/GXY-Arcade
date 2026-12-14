@@ -147,6 +147,15 @@ function endSeason(L){
   const myRes = L.po.done.filter(g => g.h === L.me || g.a === L.me), last = myRes[myRes.length - 1];
   L.history.unshift({ season:L.season, champ, rec:`${me.w}-${me.l}${me.t ? '-' + me.t : ''}`, result:champ === L.me ? '🏆 YOUFL Champions' : last ? `Lost in the ${roundName(last.round)}` : 'Missed the playoffs' });
   addNews(L, `🏆 The ${TEAMS[champ].city} ${TEAMS[champ].name} win the ${L.season} YOUFL Championship!`);
+  // Gridiron Dynasty bookkeeping (always recorded; shown to DLC owners)
+  L.titles = L.titles || {}; L.titles[champ] = (L.titles[champ] || 0) + 1;
+  for(const p of Object.values(L.players)){ p.peak = Math.max(p.peak || 0, Math.round(p.ovr)); p.szn = (p.szn || 0) + 1; if(p.t === champ) p.rings = (p.rings || 0) + 1; }
+  const rec = L.records = L.records || {}, pct = (me.w + me.t / 2) / Math.max(1, me.w + me.l + me.t);
+  if(!rec.best || pct > rec.best.pct) rec.best = { pct, rec:L.history[0].rec, season:L.season };
+  if(!rec.worst || pct < rec.worst.pct) rec.worst = { pct, rec:L.history[0].rec, season:L.season };
+  if(!rec.pf || me.pf > rec.pf.v) rec.pf = { v:me.pf, season:L.season };
+  if(L.goal){ const made = { po:!!last || champ === L.me, div:!!last || champ === L.me, title:champ === L.me, rebuild:pct >= .35 }[L.goal.k]; L.legacy = (L.legacy || 0) + (made ? L.goal.pts : -Math.round(L.goal.pts / 3)); L.goal.done = made; L.goals = [{ ...L.goal, season:L.season }, ...(L.goals || [])].slice(0, 30); L.goal = null; }
+  if(champ === L.me) L.legacy = (L.legacy || 0) + 50;
   // draft order: non-playoff teams by record, then playoff teams by exit round, champion last
   const exit = {}; L.po.done.forEach(g => { const l = g.w === g.h ? g.a : g.h; exit[l] = g.round; }); exit[champ] = 9;
   const order = T.slice().sort((a, b) => (exit[a.i] ?? -1) - (exit[b.i] ?? -1) || a.pct - b.pct || (a.pf - a.pa) - (b.pf - b.pa)).map(x => x.i);
@@ -160,7 +169,8 @@ function progress(L){
     const d = a <= 24 ? rnd(1, 3 + (p.pot - p.ovr) / 3) : a <= 28 ? rnd(-1, 2.5) : a <= 31 ? rnd(-3, 1) : rnd(-6, -1);
     p.ovr = clamp(p.ovr + d, 40, Math.max(p.pot, p.ovr)); if(p.ovr > p.pot) p.pot = p.ovr;
     if(p.t >= 0) p.yrs--;
-    if(!p.pro && (a >= 36 || (a >= 32 && p.ovr < 62 && Math.random() < .5) || (a >= 33 && Math.random() < .25))){ retired.push(p); delete L.players[p.id]; }
+    if(!p.pro && (a >= 36 || (a >= 32 && p.ovr < 62 && Math.random() < .5) || (a >= 33 && Math.random() < .25))){ retired.push(p); delete L.players[p.id];
+      const pk = Math.max(p.peak || 0, Math.round(p.ovr)); if((pk >= 88 && (p.szn || 0) >= 8) || (pk >= 85 && (p.rings || 0) >= 2) || pk >= 93){ L.hof = L.hof || []; L.hof.unshift({ n:p.n, pos:p.pos, peak:pk, szn:p.szn || 0, rings:p.rings || 0, t:p.t, year:L.season + 1 }); addNews(L, `🏛️ ${p.n} (${p.pos}) heads to the Hall of Fame.`); } }
   }
   const big = retired.filter(p => p.ovr >= 78).slice(0, 3); if(big.length) addNews(L, `Retiring: ${big.map(p => `${p.n} (${p.pos})`).join(', ')}.`);
 }
@@ -270,7 +280,10 @@ export function franchiseHub(ctx){
   }
   function draw2(){
     const S = standings(L), g = myGame(L), phase = L.phase;
-    const tabs = [['home', 'Home'], ['sched', 'Schedule'], ['stand', 'Standings'], ['roster', 'Roster'], ['trade', 'Trades'], ...(L.po ? [['po', 'Playoffs']] : []), ['hist', 'History']];
+    const dyn = !!(window.GXY && GXY.wallet().owned['gridiron-dynasty']) || !!sessionStorage.dlc_test;
+    if(dyn && !L.goal && phase === 'regular'){ const o = teamOvr(L, L.me), k = o >= 84 ? 'title' : o >= 79 ? 'po' : o >= 74 ? 'div' : 'rebuild';
+      L.goal = { k, pts:{ title:60, po:35, div:30, rebuild:20 }[k], txt:{ title:'Win the YOUFL Championship', po:'Make the playoffs', div:'Make the playoffs', rebuild:'Win at least 6 games and show progress' }[k] }; save(KEY, L); }
+    const tabs = [['home', 'Home'], ['sched', 'Schedule'], ['stand', 'Standings'], ['roster', 'Roster'], ['trade', 'Trades'], ...(L.po ? [['po', 'Playoffs']] : []), ['hist', 'History'], ['dyn', dyn ? '🏛️ Dynasty' : '🔒 Dynasty']];
     let body = '';
     if(tab === 'home'){
       let main = '';
@@ -300,6 +313,11 @@ export function franchiseHub(ctx){
         <div class="card"><b>${chk ? `<span class="${chk.ok ? 'ok' : 'bad'}">${chk.why}</span>` : 'Select players on both sides.'}</b>${chk && chk.ratio ? ` <small>(value ratio ${chk.ratio.toFixed(2)}, they need 1.08)</small>` : ''}<div class="btns" style="margin-top:8px"><button class="go" id="trGo" ${chk && chk.ok ? '' : 'disabled style="opacity:.5"'}>Make the trade</button></div></div>`; }
     if(tab === 'po' && L.po){ const rounds = [0, 1, 2, 3].map(r => L.po.done.filter(g => g.round === r).concat(L.po.round === r ? L.po.games : []));
       body = `<div class="bracket">${rounds.map((gs, r) => `<div><h3>${roundName(r)}</h3>${gs.map(g => `<div class="bg"><div class="${g.w === g.a ? 'w' : ''}">${logo(g.a)}${T(g.a).abbr} ${g.r ? g.r[1] : ''}</div><div class="${g.w === g.h ? 'w' : ''}">${logo(g.h)}${T(g.h).abbr} ${g.r ? g.r[0] : ''}</div></div>`).join('')}</div>`).join('')}</div>`; }
+    if(tab === 'dyn'){ body = !dyn ? `<div class="card"><h3>🏛️ Gridiron Dynasty · XP Store DLC</h3><p>Add a Hall of Fame, an all-time record book, owner goals every season and a legacy score that follows your franchise for decades.</p><div class="btns"><a class="go" href="../store.html">Get it in the XP Store</a></div></div>`
+      : `<div class="card"><h3>Legacy score: ${L.legacy || 0}</h3><p>${L.goal ? `This season the owner wants you to: <b>${L.goal.txt}</b> (+${L.goal.pts}). Titles add +50.` : 'Owner goal arrives with the regular season.'}</p>${(L.goals || []).slice(0, 8).map(g => `<p>${g.season}: ${g.txt} · ${g.done ? '✅' : '❌'}</p>`).join('')}</div>
+      <div class="card"><h3>Record book</h3>${L.records ? `<p>Best season: ${L.records.best.rec} (${L.records.best.season})</p><p>Worst season: ${L.records.worst.rec} (${L.records.worst.season})</p><p>Most points: ${L.records.pf.v} (${L.records.pf.season})</p>` : '<p>Finish a season to start the book.</p>'}
+      <h3>Championships by team</h3><p>${Object.entries(L.titles || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${logo(+t)}${T(+t).abbr} ${n}`).join(' · ') || 'None yet.'}</p></div>
+      <div class="card"><h3>Hall of Fame (${(L.hof || []).length})</h3><table><tr><th>Class</th><th>Player</th><th>Pos</th><th>Peak</th><th>Seasons</th><th>Rings</th></tr>${(L.hof || []).map(h => `<tr><td>${h.year}</td><td>${esc(h.n)}</td><td>${h.pos}</td><td>${h.peak}</td><td>${h.szn}</td><td>${h.rings}</td></tr>`).join('') || '<tr><td colspan="6">Players with long, great careers get in when they retire.</td></tr>'}</table></div>`; }
     if(tab === 'hist'){ body = `<div class="card"><table><tr><th>Season</th><th>Champion</th><th>Your record</th><th>Your finish</th></tr>${L.history.map(h => `<tr><td>${h.season}</td><td>${logo(h.champ)}${esc(T(h.champ).city)} ${esc(T(h.champ).name)}</td><td>${h.rec}</td><td>${h.result}</td></tr>`).join('') || '<tr><td colspan="4">Your first season is underway.</td></tr>'}</table></div>
       <div class="btns"><button class="go ghost" id="fDel">Delete this franchise</button></div>`; }
     el.innerHTML = `<div class="mbox fr">${css}${head(`Franchise · ${L.season} ${phase === 'regular' ? 'Season' : phase === 'playoffs' ? 'Playoffs' : 'Offseason'}`, 1)}<div class="tabs">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}</div>`;
