@@ -36,7 +36,7 @@
     I('kraken2022-archives', 'Kraken2022 Archives', 'game_collection', null, 'daily', 'A', 3500, '29 original Scratch-era games by Kraken2022, preserved exactly as they were made: Brand Clicker editions, Spotify on Scratch, NHL Chase! and more. Not remastered; built for keyboard and mouse.', { icon:'🗄️', playUrl:'https://galaxyhockey.github.io/Kraken2022-Archives/', releaseState:'released', publishedVersion:'1.0' }),
     I('storm-season', 'Airport Empire: Storm Season', 'dlc', 'airport-empire', 'daily', 'A', 3000, 'A weather-disruption scenario pack: hurricanes, blizzards and ground stops with recovery goals.', { icon:'🌀' }),
     I('vice-city-theme', 'Vice City Theme', 'cosmetic', null, 'daily', 'A', 750, 'A neon pink-and-teal sunset theme for the arcade launcher. Cosmetic only.', { icon:'🌴' }),
-    I('sports-legends', 'GXY Trivia: Sports Legends', 'dlc', 'trivia', 'daily', 'A', 2000, 'A sports trivia pack with sourced questions, difficulty tiers and accepted-answer aliases.', { icon:'🏆' }),
+    I('sports-legends', 'GXY Trivia: Sports Legends', 'dlc', 'trivia', 'daily', 'A', 2000, 'A sports trivia pack with sourced questions, difficulty tiers and accepted-answer aliases.', { icon:'🏆', playUrl:'games/trivia.html', releaseState:'released', publishedVersion:'1.0' }),
     // group B
     I('brand-clicker-27', "Brand Clicker '27", 'game', null, 'daily', 'B', 4500, 'A brand-new revival of the original Scratch-era clicker.', { hidden:true, icon:'🖱️' }),
     I('hockey-play-now', 'GXY Hockey: Play Now', 'dlc', 'gxy-hockey', 'daily', 'B', 2000, 'A dedicated quick-match hockey experience built on the existing controls and teams.', { icon:'🏒' }),
