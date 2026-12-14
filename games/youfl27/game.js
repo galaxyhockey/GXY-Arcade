@@ -112,7 +112,7 @@ const yardToX = (y, t = S.poss) => DIRS[t] * (y - 50);
 const xToYard = (x, t = S.poss) => DIRS[t] * x + 50;
 function bug(){
   const [h, a] = S.teams, ql = S.ot ? 'OT' : ['1st', '2nd', '3rd', '4th'][S.q - 1], m = Math.floor(S.clock / 60), s = Math.floor(S.clock % 60);
-  const dd = S.phase === 'pat' ? 'PAT' : `${['1st', '2nd', '3rd', '4th'][S.down - 1]} & ${S.yard + S.togo >= 100 ? 'Goal' : S.togo}`;
+  const dd = S.ret ? (S.ret === 'kickoff' ? 'Kick return' : 'Punt return') : S.phase === 'pat' ? 'PAT' : `${['1st', '2nd', '3rd', '4th'][S.down - 1]} & ${S.yard + S.togo >= 100 ? 'Goal' : S.togo}`;
   const spot = S.yard === 50 ? 'Midfield' : S.yard < 50 ? `${team(S.poss).abbr} ${Math.round(S.yard)}` : `${team(1 - S.poss).abbr} ${Math.round(100 - S.yard)}`;
   $('bug').innerHTML = `<div class="net">GSN</div><div class="t" style="--c:${a.color}">${S.poss === 1 ? '🏈 ' : ''}<img class="lg" src="${LOGO(a)}" alt="">${esc(a.abbr)}<b>${S.score[1]}</b></div><div class="t" style="--c:${h.color}">${S.poss === 0 ? '🏈 ' : ''}<img class="lg" src="${LOGO(h)}" alt="">${esc(h.abbr)}<b>${S.score[0]}</b></div>
     <div class="q">${ql} ${m}:${String(s).padStart(2, '0')}</div><div class="dd">${dd}<small>${spot}</small></div>`;
@@ -135,10 +135,33 @@ function intro(){
 /* ---------------- kickoffs + possession ---------------- */
 function kickoff(recv){
   if(S.over) return;
-  panel(''); S.poss = recv; S.yard = 25; S.down = 1; S.togo = 10; S.ballZ = 0; S.drive = { plays:0, yds:0 };
-  lower('KICKOFF', `${team(recv).city} receive`, 'Touchback. Ball on the 25.', team(recv).color);
-  say(`The kick is deep into the end zone. Touchback, ${team(recv).name} start at the 25.`);
-  toCall();
+  panel(''); S.drive = { plays:0, yds:0 };
+  const land = rnd(-7, 11), z = rnd(-12, 12);                 // landing spot, yards from the receiving team's goal line
+  setupReturn(recv, Math.max(land, -6), z, 30);
+  lower('KICKOFF', `${team(1 - recv).city} kick off`, `${team(recv).city} receive`, team(1 - recv).color);
+  flyBall(yardToX(65, recv), 0, yardToX(Math.max(land, -6), recv), z, 9, 3.4, () => {
+    if(land < -3 && (recv !== S.us ? Math.random() < .7 : false) || land < -6.5){ S.poss = recv; S.yard = 25; S.down = 1; S.togo = 10; S.ballZ = 0;
+      say(`Deep into the end zone. Touchback, ${team(recv).name} start at the 25.`); lower('TOUCHBACK', `${team(recv).city} ball`, 'On the 25', team(recv).color); return toCall(); }
+    startReturn('kickoff');
+  });
+}
+/* kick returns: the receiving team's offense becomes the return unit, the kicking team's defense covers */
+function setupReturn(recv, y, z, cover){
+  S.poss = recv; S.yard = clamp(y, 1, 99); S.ballZ = 0; S.play = { n:'Return', k:'ret', run:null, r:null }; S.down = 1; S.togo = 10;
+  setupFormation(); W3.fdl.visible = false;
+  const d = DIRS[recv], x0 = yardToX(y, recv), off = S.pl.filter(p => p.on && p.team === recv), cov = S.pl.filter(p => p.on && p.team !== recv);
+  const ret = P(recv, 'RB');
+  off.forEach((p, i) => { if(p === ret){ p.x = x0; p.z = z; } else { p.x = x0 + d * rnd(7, 16); p.z = clamp(z + (i - 5) * 3.2, -SIDE + 2, SIDE - 2); } p.face = d > 0 ? 0 : Math.PI; p.route = null; p.blocker = true; });
+  cov.forEach((p, i) => { p.x = x0 + d * (cover + rnd(-4, 6)); p.z = clamp((i - 5) * 4.4, -SIDE + 2, SIDE - 2); p.face = d > 0 ? Math.PI : 0; p.asg = { t:'rush' }; });
+  S.pl.forEach(p => { if(p.on){ p.mesh.position.set(p.x, 0, p.z); p.mesh.rotation.set(0, p.face, 0); } });
+  W3.los.position.x = x0;
+}
+function startReturn(kind){
+  const O = S.poss, ret = P(O, 'RB');
+  S.phase = 'live'; S.t = 0; S.ret = kind; S.playStartYard = S.yard; S.carrier = ret; S.ballState = { s:'held' }; S.thrown = false; S.handT = null; S.result = null; S.frames = []; S.turnover = false;
+  S.user = O === S.us ? ret : S.pl.filter(p => p.on && p.team === S.us).sort((a, b) => d2(a, ret) - d2(b, ret))[1];
+  $('help').textContent = O === S.us ? 'Steer the returner · Shift sprint · Space juke' : 'Make the tackle · Space dive · Q switch player';
+  say(`${ret.name} fields it at the ${Math.round(S.yard)}…`);
 }
 function toCall(){
   if(S.over) return;
@@ -224,7 +247,10 @@ function presnap(){
   if(!mine) S.autoSnap = rnd(1.2, 2.2);
 }
 function showIcons(on){ ELIG.forEach((r, i) => { const p = P(S.poss, r); p.ic.visible = on && !!p.route; p.ic.material.map = icon(i + 1); p.ic.material.needsUpdate = true; }); }
-function snap(){ S.phase = 'live'; S.t = 0; $('help').textContent = ''; S.playStartYard = S.yard; S.carrier = P(S.poss, 'QB'); S.ballState = { s:'held' }; }
+function snap(){
+  if(S.two == null && Math.random() < .045){ const off = Math.random() < .55, t = off ? S.poss : 1 - S.poss, who = pick(S.pl.filter(p => p.on && p.team === t && (off ? OL : DL).includes(p.role)));
+    return enforce({ t, yds:5, name:off ? 'False start' : 'Offside', who, pre:true }); }
+  S.phase = 'live'; S.t = 0; $('help').textContent = ''; S.playStartYard = S.yard; S.carrier = P(S.poss, 'QB'); S.ballState = { s:'held' }; }
 
 /* ---------------- input ---------------- */
 function onKey(k){
@@ -314,7 +340,7 @@ function live(dt){
 }
 function blocking(dt){
   const O = S.poss, D = 1 - O;
-  const blockers = S.pl.filter(p => p.on && p.team === O && (OL.includes(p.role) || (p.blocker && ['TE', 'RB'].includes(p.role) && S.carrier !== p)));
+  const blockers = S.pl.filter(p => p.on && p.team === O && S.carrier !== p && (S.ret || OL.includes(p.role) || (p.blocker && ['TE', 'RB'].includes(p.role))));
   const rushers = S.pl.filter(p => p.on && p.team === D && p.asg && (p.asg.t === 'rush' || (S.carrier && S.carrier.role !== 'QB')));
   for(const r of rushers){ if(r.eng && (Math.random() < dt * .45 * (r.rat / r.eng.rat) || dist(r, r.eng) > 1.8)) { r.eng.engT = 0; r.eng = null; } }
   for(const b of blockers){
@@ -392,7 +418,9 @@ function arrive(){
   const dr = dist(r, spot), defs = S.pl.filter(p => p.on && p.team !== S.poss && !p.down).sort((a, c) => d2(a, spot) - d2(c, spot)), dd = defs[0] ? dist(defs[0], spot) : 99;
   if(Math.abs(spot.z) > SIDE || xToYard(spot.x) > 110){ return incomplete('Overthrown, out of play.'); }
   if(dr > 2.3){ if(dd < 1.3 && Math.random() < .35) return intercept(defs[0]); return incomplete(`Incomplete, ${r.name.split(' ')[1]} couldn't get there.`); }
-  if(dd < 1.6){ const roll = Math.random(); if(roll < .16 * (defs[0].rat / r.rat) * (defs[0].team === S.us ? 1 : S.diff)) return intercept(defs[0]); if(roll < .5) return incomplete(`Broken up by ${defs[0].name.split(' ')[1]}!`); }
+  if(dd < 1.6){ const roll = Math.random(); if(roll < .16 * (defs[0].rat / r.rat) * (defs[0].team === S.us ? 1 : S.diff)) return intercept(defs[0]);
+    if(roll < .5){ if(Math.random() < .22 && xToYard(spot.x) - S.playStartYard > 6) S.pi = { t:1 - S.poss, spot:clamp(Math.round(xToYard(spot.x)), 1, 99), name:'Pass interference', auto:true, who:defs[0] };
+      return incomplete(`Broken up by ${defs[0].name.split(' ')[1]}!`); } }
   else if(Math.random() > .93 + (r.rat - 80) / 400) return incomplete(`Dropped by ${r.name.split(' ')[1]}!`);
   S.carrier = r; S.ballState = { s:'held' }; r.st.catches++; b.from.st.comp++;
   if(S.us === S.poss) S.user = r;
@@ -418,6 +446,14 @@ function touchdown(c){
 /* ---------------- end of play ---------------- */
 function dead(kind, c){
   if(S.phase !== 'live') return;
+  if(!S.ret && S.two == null && kind !== 'td' && !S.turnover && !S.sack){
+    const O = S.poss, gain = c ? xToYard(c.x, O) - S.playStartYard : 0, rr = Math.random();
+    if(kind === 'inc' && S.pi) S.pen = S.pi;
+    else if(gain > 4 && rr < .05) S.pen = { t:O, yds:10, name:'Holding', who:pick(S.pl.filter(p => p.on && p.team === O && OL.includes(p.role))) };
+    else if(S.thrown && rr > .975) S.pen = { t:1 - O, yds:5, name:'Defensive holding', auto:true, who:pick(S.pl.filter(p => p.on && p.team !== O && ['CB1', 'CB2', 'SS', 'FS'].includes(p.role))) };
+    if(S.pen) flag(c ? c.x : yardToX(S.playStartYard), c ? c.z : 0);
+  }
+  S.pi = null;
   S.phase = 'dead'; S.t = 0; S.result = { kind, x:c ? c.x : null, team:c ? c.team : S.poss, carrier:c };
   if(c && kind !== 'td'){ c.mesh.rotation.z = (DIRS[c.team]) * -1.2; }
 }
@@ -427,6 +463,13 @@ function resolve(){
     if(r.kind === 'td'){ S.score[r.team] -= 4; lower('2-POINT', r.team === t ? 'Conversion GOOD!' : 'Defensive two points!', '', team(r.team).color); }
     else lower('2-POINT', 'Conversion fails', '', '#64748b');
     bug(); return kickoff(1 - t); }
+  if(S.ret && r.kind !== 'td'){ const k = S.ret; S.ret = null; const ny = r.x == null ? 25 : xToYard(r.x, O);
+    const y = ny < 1 ? 20 : clamp(ny, 1, 99), gain = Math.round(y - start); if(r.carrier) r.carrier.st.ret = (r.carrier.st.ret || 0) + gain;
+    S.yard = y; S.down = 1; S.togo = Math.min(10, 100 - y); S.ballZ = clamp(r.carrier ? r.carrier.z : 0, -HASH, HASH); tickClock(k === 'kickoff' ? 6 : 4);
+    lower(k === 'kickoff' ? 'KICK RETURN' : 'PUNT RETURN', `${gain} yards`, `${team(O).city} ball on the ${y > 50 ? team(1 - O).abbr + ' ' + Math.round(100 - y) : Math.round(y)}`, team(O).color);
+    if(gain >= 30) S.big = true; return endPlay(); }
+  if(S.ret) S.ret = null;
+  if(S.pen){ const pn = S.pen; S.pen = null; return enforce(pn); }
   if(r.kind !== 'td' && r.kind !== 'inc' && !S.turnover && r.x != null && xToYard(r.x, O) <= 0){ S.score[1 - O] += 2; banner('SAFETY!', team(1 - O).color); say('<b>SAFETY!</b> Two points.'); tickClock(6); if(S.ot) return endGame(); return kickoff(O); }
   let used = r.kind === 'inc' || r.kind === 'out' ? 7 : rnd(24, 36);
   S.drive.plays++;
@@ -446,7 +489,30 @@ function resolve(){
   else { S.down++; if(S.down > 4){ say('⛔ Turnover on downs!'); lower('TURNOVER ON DOWNS', `${team(1 - O).city} take over`, '', team(1 - O).color); S.poss = 1 - O; S.yard = 100 - S.yard; S.down = 1; S.togo = 10; } }
   tickClock(used); endPlay();
 }
-function endPlay(){ S.sack = false; if(!S.over) toCall(); }
+/* yellow flag on the field + penalty graphics; enforce from the previous spot */
+let flagMesh = null;
+function flag(x, z){
+  if(!flagMesh){ flagMesh = new THREE.Mesh(new THREE.BoxGeometry(.35, .06, .35), new THREE.MeshStandardMaterial({ color:'#facc15', emissive:'#a16207' })); scene.add(flagMesh); }
+  flagMesh.position.set(x + rnd(-2, 2), .05, clamp(z + rnd(-2, 2), -SIDE, SIDE)); flagMesh.visible = true; banner('🚩 FLAG', '#ca8a04');
+}
+function enforce(pn){
+  const O = S.poss, start = S.yard, offFoul = pn.t === O, num = pn.who ? '#' + pn.who.num + ' ' : '';
+  if(pn.pre) flag(yardToX(start), S.ballZ);
+  let y;
+  if(offFoul) y = start - pn.yds < 1 ? Math.max(1, Math.round(start / 2)) : start - pn.yds;
+  else if(pn.spot) y = pn.spot;
+  else y = start + pn.yds > 99 ? Math.round(start + (100 - start) / 2) : start + pn.yds;
+  const moved = Math.round(Math.abs(y - start));
+  S.yard = y; S.togo += offFoul ? moved : -moved;
+  if(!offFoul && (pn.auto || S.togo <= 0)){ S.down = 1; S.togo = Math.min(10, 100 - y); }
+  if(S.togo > 99 - y) S.togo = Math.min(S.togo, 100 - y);
+  const call = `${pn.name}, ${team(pn.t).abbr} ${num}`.trim();
+  lower('PENALTY', call, `${moved} yards${pn.pre ? '' : ', from the previous spot'}${!offFoul && (pn.auto || S.down === 1) ? ' · automatic first down' : ', replay the down'}`, '#facc15');
+  say(`🚩 <b>Flag on the play.</b> ${call}. ${moved} yards.`); if(pn.who) pn.who.st.pen = (pn.who.st.pen || 0) + 1;
+  S.stats.pen = S.stats.pen || [[0, 0], [0, 0]]; S.stats.pen[pn.t][0]++; S.stats.pen[pn.t][1] += moved;
+  tickClock(pn.pre ? 0 : 6); endPlay();
+}
+function endPlay(){ if(flagMesh) setTimeout(() => { if(flagMesh && S && S.phase !== 'live') flagMesh.visible = false; }, 2500); S.sack = false; if(!S.over) toCall(); }
 function afterTD(t){
   if(S.over) return;
   if(S.ot){ return endGame(); }
@@ -471,10 +537,13 @@ function tickClock(sec){
 /* ---------------- special teams ---------------- */
 function special(k){
   panel(''); setupFormation();
-  if(k === 'punt'){ const land = clamp(S.yard + rnd(36, 48), 0, 120); const ny = land >= 100 ? 20 : 100 - land;
-    flyBall(yardToX(S.yard - 12), S.ballZ, yardToX(Math.min(land, 105)), rnd(-8, 8), 18, 4.2, () => {
-      say(`Punt of ${Math.round(land - S.yard)} yards.${land >= 100 ? ' Touchback.' : ''}`); lower('PUNT', `${Math.round(land - S.yard)} yards`, land >= 100 ? 'Touchback' : 'Fair catch', team(S.poss).color);
-      tickClock(10); S.poss = 1 - S.poss; S.yard = ny; S.down = 1; S.togo = 10; S.ballZ = 0; toCall(); }); return; }
+  if(k === 'punt'){ const land = clamp(S.yard + rnd(36, 48), 0, 120), ny = land >= 100 ? 20 : 100 - land, kicker = S.poss, fz = rnd(-10, 10), from = yardToX(S.yard - 12);
+    tickClock(8);
+    if(land < 100){ setupReturn(1 - kicker, ny, fz, 9); }
+    flyBall(from, S.ballZ, yardToX(Math.min(land, 105), kicker), fz, 18, 4.2, () => {
+      if(land >= 100){ say('Punt into the end zone. Touchback.'); lower('PUNT', 'Touchback', `${team(1 - kicker).city} ball on the 20`, team(kicker).color); S.poss = 1 - kicker; S.yard = 20; S.down = 1; S.togo = 10; S.ballZ = 0; return toCall(); }
+      if(S.poss !== S.us && Math.random() < .35){ say(`${P(S.poss, 'RB').name.split(' ')[1]} signals for the fair catch.`); lower('PUNT', 'Fair catch', `${team(S.poss).city} ball on the ${Math.round(S.yard)}`, team(kicker).color); S.down = 1; S.togo = 10; S.ballZ = 0; return toCall(); }
+      startReturn('punt'); }); return; }
   if(k === 'fg'){ const dist = Math.round(100 - S.yard + 17);
     if(S.poss === S.us){ S.phase = 'kickmeter'; S.km = { t:0, dist }; $('meter').style.display = 'block'; $('help').textContent = 'Press Space when the needle is in the green'; return; }
     return kickFG(dist, rnd(.55, 1)); }
@@ -504,7 +573,7 @@ function endGame(){
   const line = p => p.role === 'QB' ? `${p.st.comp}/${p.st.att}, ${p.st.pass} yds, ${p.st.td} TD` : p.side === 'D' ? `${p.st.tkl} tackles, ${p.st.sack} sacks, ${p.st.int} INT` : `${p.st.rush + p.st.rec} yds, ${p.st.td} TD`;
   panel(`<div class="intro"><div class="gsn">GSN · FINAL${S.ot ? ' / OT' : ''}</div><h2>${w < 0 ? 'Tie game' : esc(team(w).city) + ' win!'}</h2>
     <div class="vs"><div style="--c:${a.color}"><img class="lg" src="${LOGO(a)}" alt=""><b>${esc(a.abbr)}</b><small>${S.score[1]}</small></div><span>–</span><div style="--c:${h.color}"><img class="lg" src="${LOGO(h)}" alt=""><b>${esc(h.abbr)}</b><small>${S.score[0]}</small></div></div>
-    <table><tr><th></th><th>${esc(a.abbr)}</th><th>${esc(h.abbr)}</th></tr><tr><td>Total yards</td><td>${S.stats.yds[1]}</td><td>${S.stats.yds[0]}</td></tr><tr><td>First downs</td><td>${S.stats.fd[1]}</td><td>${S.stats.fd[0]}</td></tr><tr><td>Turnovers</td><td>${S.stats.to[1]}</td><td>${S.stats.to[0]}</td></tr></table>
+    <table><tr><th></th><th>${esc(a.abbr)}</th><th>${esc(h.abbr)}</th></tr><tr><td>Total yards</td><td>${S.stats.yds[1]}</td><td>${S.stats.yds[0]}</td></tr><tr><td>First downs</td><td>${S.stats.fd[1]}</td><td>${S.stats.fd[0]}</td></tr><tr><td>Penalties</td><td>${(S.stats.pen || [[0,0],[0,0]])[1].join('-')}</td><td>${(S.stats.pen || [[0,0],[0,0]])[0].join('-')}</td></tr><tr><td>Turnovers</td><td>${S.stats.to[1]}</td><td>${S.stats.to[0]}</td></tr></table>
     <div class="gsn" style="margin-top:10px">⭐ PLAYER OF THE GAME</div><p><b>${esc(pog.name)}</b> (${esc(team(pog.team).abbr)} ${pog.role.replace(/\d/, '')}) · ${line(pog)}</p>
     <button class="go" onclick="location.reload()">Play again</button> <a class="go ghost" href="../index.html">Back to the arcade</a></div>`);
   if(window.GXY) try{ GXY.event('youfl27', 'games'); if(w === S.us) GXY.event('youfl27', 'wins'); }catch(e){}
