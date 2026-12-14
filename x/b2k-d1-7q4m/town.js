@@ -277,6 +277,16 @@ export function buildTown({ road, tree, M, rep, leafM }){
   biz('WEHRENBERG CINEMAS', 40, 26, 470, 200, { h:6.2, brick:'#a89070', sbg:'#8a1a2a', sfg:'#f2d030', awn:'#8a1a2a', inside:'diner' });
   biz('BELLEVILLE BOWL', 40, 24, -200, 330, { h:6, wall:'#c8b89a', sbg:'#1a4a8a', sfg:'#fff', awn:'#c8202a', inside:'diner' });
   biz('ST. CLAIR SQUARE', 64, 30, 470, 360, { h:6.2, brick:'#a8917a', sbg:'#5a2a2a', sfg:'#fff', awn:null, inside:'mall', units:['SBARRO', 'ORANGE JULIUS', 'ELECTRONICS BOUTIQUE', "SPENCER'S", 'HOT TOPIC', 'JOURNEYS', 'SPRINT PCS'], ubg:['#2a6a3a', '#e87a1a', '#1a2a6a', '#1a1a1a', '#111', '#1a1a1a', '#e8c822'] });
+  // St. Clair Square anchors as they were in 2003 (Famous-Barr became Macy's in 2006) and the Fairview Heights Rt 159 strip
+  biz('FAMOUS-BARR', 50, 34, 520, 340, { h:9, wall:'#d9cdb8', sbg:'#d9cdb8', sfg:'#1a1a1a', awn:null, inside:'mall', inSign:'COSMETICS' });
+  biz("DILLARD'S", 48, 34, 520, 400, { h:9, wall:'#c8b8a0', sbg:'#c8b8a0', sfg:'#111', awn:null, inside:'mall', inSign:'MENS · WOMENS' });
+  biz('JCPENNEY', 46, 32, 430, 400, { h:8.6, brick:'#9a6a52', sbg:'#c8202a', sfg:'#fff', awn:null, inside:'mall', inSign:'CATALOG PICKUP' });
+  biz('SEARS', 48, 32, 430, 330, { h:8.6, wall:'#cfcac0', sbg:'#1b3a8a', sfg:'#fff', awn:null, inside:'store', inSign:'CRAFTSMAN TOOLS' });
+  biz('TOYS "R" US', 44, 30, 560, 300, { h:7.4, wall:'#f2f2f2', sbg:'#1b5ab8', sfg:'#ffd23f', awn:null, trim:'#c8202a', inside:'store', inSign:'VIDEO GAMES' });
+  biz('CIRCUIT CITY', 40, 28, 560, 240, { h:7, wall:'#e8e8e8', sbg:'#c8102e', sfg:'#fff', awn:null, inside:'store', inSign:'HOME THEATER' });
+  biz('OLIVE GARDEN', 30, 22, 500, 250, { h:5.4, wall:'#d8b888', sbg:'#5a6a2a', sfg:'#fff', awn:'#5a6a2a', trim:'#8a5a3a' });
+  biz("APPLEBEE'S", 28, 20, 520, 200, { h:5, brick:'#7a4a3a', sbg:'#c8202a', sfg:'#fff', awn:'#2f5a3a' });
+  biz('HOTEL BELLEVILLE', 26, 20, -410, 262, { h:12, brick:'#8a6a4a', sbg:'#2a2a2a', sfg:'#e8d8a0', awn:null });
   biz('BELLEVILLE AUTO SALES', 34, 20, 470, 120, { h:5, wall:'#f2f2f2', sbg:'#1b3a8a', sfg:'#fff', awn:'#c8202a', inside:'bank', inSign:'USED CARS' });
   biz('SPLASH CAR WASH', 22, 14, 440, 270, { h:4.4, wall:'#e8f2f8', sbg:'#2a8ad8', sfg:'#fff', awn:'#2a8ad8', noCool:true, inside:'store', inSign:'SELF SERVE' });
   biz('PHILLIPS 66', 16, 12, -250, 130, { h:4, wall:'#e8e4da', sbg:'#c8202a', sfg:'#fff', awn:null, noCool:true, inside:'store', inSign:'SNACKS' }); biz('SHELL', 16, 12, 160, 60, { h:4, wall:'#e8e4da', sbg:'#f2c22a', sfg:'#c8202a', awn:null, noCool:true, inside:'store', inSign:'SNACKS' });
