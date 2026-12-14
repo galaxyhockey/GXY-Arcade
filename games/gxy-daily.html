@@ -95,6 +95,7 @@ button{font-family:inherit;cursor:pointer;border:none;}
 </div>
 <div class="modal" id="modal" onclick="if(event.target===this&&window._allowClose!==false)closeModal()"><div class="box" id="modalBox"></div></div>
 <div id="toastMount"></div>
+<script src="daily-words.js"></script>
 <script>
 /* ===== Daily Word — themed 5-letter answers (Minecraft / Biking People World) =====
    ANSWERS rotate as daily solutions (deterministic by date). All 5 letters, A-Z.
@@ -118,7 +119,7 @@ const EXTRA_VALID=[
  "CROWD","MATCH","ROUND","POINT","WINGS","SHOTS","SAVES","TEAMS","PIZZA","DANCE",
  "SMILE","DREAM","BEAST","CHARM","GLORY","SPEED","SHARP","SOLID","VITAL","EAGER"
 ].filter(w=>/^[A-Z]{5}$/.test(w));
-const VALID_SET=new Set(ANSWERS.concat(EXTRA_VALID));
+const VALID_SET=new Set([...ANSWERS,...EXTRA_VALID,...(window.DW_VALID||[]),...(window.DW_ANSWERS||[])]);
 const $=s=>document.querySelector(s);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
@@ -129,7 +130,11 @@ function puzzleNumber(){
   const d=new Date(); const utc=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
   return Math.floor((utc-EPOCH)/86400000)+1;
 }
-function answerForToday(){ const n=puzzleNumber(); return ANSWERS[((n-1)%ANSWERS.length+ANSWERS.length)%ANSWERS.length]; }
+// From Dec 14, 2026 the answers come from the everyday-word list; earlier puzzles keep the old themed list.
+const SWITCH_DAY=Math.floor((Date.UTC(2026,11,14)-EPOCH)/86400000)+1;
+function answerForToday(){ const n=puzzleNumber();
+  if(window.DW_ANSWERS && n>=SWITCH_DAY){ const L=window.DW_ANSWERS; return L[(n-SWITCH_DAY)%L.length]; }
+  return ANSWERS[((n-1)%ANSWERS.length+ANSWERS.length)%ANSWERS.length]; }
 
 const MAXROWS=6, WORDLEN=5;
 let G=null;
@@ -321,7 +326,7 @@ function openHowTo(){
     '<span style="display:inline-block;width:22px;height:22px;background:var(--green);border-radius:4px;vertical-align:middle;"></span> Right letter, right spot.<br>'+
     '<span style="display:inline-block;width:22px;height:22px;background:var(--yellow);border-radius:4px;vertical-align:middle;"></span> Right letter, wrong spot.<br>'+
     '<span style="display:inline-block;width:22px;height:22px;background:var(--absent);border-radius:4px;vertical-align:middle;"></span> Not in the word.<br><br>'+
-    'A new word drops every day, and everyone gets the same one. Words are themed around Biking People World and Minecraft. Solve fast, keep your streak alive, and climb the leaderboard!</p>'+
+    'A new word drops every day, and everyone gets the same one. Answers are everyday words, with a few Biking People World and Minecraft words mixed in, and any real 5-letter word counts as a guess. Solve fast, keep your streak alive, and climb the leaderboard!</p>'+
     '<button class="btn green big" style="margin-top:1rem;" onclick="closeModal()">Got it</button>');
 }
 window.openHowTo=openHowTo;
