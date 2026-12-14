@@ -19,6 +19,8 @@ const NEED = 3;   // zone points to activate
 
 export function assignXF(pl){
   for(const team of [0, 1]){
+    const preset = pl.filter(p => p.team === team && p.xf && XF[p.xf]);   // franchise players bring their own unlocked X Factors
+    if(preset.length){ pl.filter(p => p.team === team).forEach(p => { if(!preset.includes(p)) p.xf = null; p.xfp = 0; p.zone = false; }); continue; }
     const cand = pl.filter(p => p.team === team && Object.values(XF).some(x => x.roles.includes(p.role))).sort((a, b) => b.rat - a.rat).slice(0, 3);
     cand.forEach((p, i) => { const opts = Object.keys(XF).filter(k => XF[k].roles.includes(p.role)); p.xf = opts[(p.num + i) % opts.length]; p.xfp = 0; p.zone = false; });
   }

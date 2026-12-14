@@ -669,6 +669,9 @@ function tackle(by, c, rel = 6){
   S.tackler = by; by.st.tkl++; c.down = true; by.down = true; c.fall = 1.35; by.fall = 1.2;
   for(const q of S.pl) if(q.on && q !== c && q !== by && !q.down && dist(q, c) < 2.2 && Math.random() < .4){ q.down = true; q.fall = rnd(.9, 1.4); }
   if(rel > 13){ lower('BIG HIT', by.name, `${Math.round(rel * 2)} mph collision`, team(by.team).color); }
+  if(!S.tut && !S.dr && !S.ret && Math.random() < (rel > 13 ? .07 : .006)){ const h = Math.random() < .7 ? c : by;
+    if(!h.hurt && !(S.pro && P(S.us, S.pro.role) === h)){ h.hurt = true; h.rat = Math.max(45, h.rat - 12); S.inj = S.inj || []; if(h.id) S.inj.push(h.id);
+      setTimeout(() => { if(S && !S.over){ lower('INJURY', `${h.name} is shaken up`, `${team(h.team).abbr} ${h.role} · questionable to return`, '#ef4444'); say(`🚑 ${h.name} is slow to get up. Trainers are on the field.`); } }, 1600); } }
   const sack = c.role === 'QB' && !S.thrown && c.team === S.poss && xToYard(c.x) < S.playStartYard;
   if(sack){ by.st.sack++; S.sack = true; banner('SACK!', team(by.team).color); say(`<b>SACK!</b> ${by.name} brings him down.`); }
   else say(`${last(c.name)} brought down by ${last(by.name)}.`);
@@ -941,7 +944,7 @@ function endGame(){
   const pog = S.pl.map(p => ({ p, v:p.st.pass * .04 + p.st.rush * .1 + p.st.rec * .1 + p.st.td * 6 + p.st.tkl * .8 + p.st.sack * 3 + p.st.int * 5 })).sort((x, y) => y.v - x.v)[0].p;
   const line = p => p.role === 'QB' ? `${p.st.comp}/${p.st.att}, ${p.st.pass} yds, ${p.st.td} TD` : p.side === 'D' ? `${p.st.tkl} tackles, ${p.st.sack} sacks, ${p.st.int} INT` : `${p.st.rush + p.st.rec} yds, ${p.st.td} TD`;
   music(true); roar(.8);
-  const done = S.opts.onEnd ? () => { const res = { score:S.score.slice(), us:S.us, teams:S.teams, ot:S.ot, pro:S.pro ? { ...P(S.us, S.pro.role).st } : null, pog:{ name:pog.name, team:pog.team } }, cb = S.opts.onEnd; exitGame(); cb(res); } : () => location.reload();
+  const done = S.opts.onEnd ? () => { const res = { score:S.score.slice(), us:S.us, teams:S.teams, ot:S.ot, inj:S.inj || [], box:Object.fromEntries(S.pl.filter(p => p.id).map(p => [p.id, p.st])), pro:S.pro ? { ...P(S.us, S.pro.role).st } : null, pog:{ name:pog.name, team:pog.team } }, cb = S.opts.onEnd; exitGame(); cb(res); } : () => location.reload();
   saveTheater(); if(S.opts.playoff && w === S.us && S.us >= 0) celebrate(S.opts.final);
   postgame(pog, line, done, reel);
   if(window.GXY) try{ GXY.event('youfl27', 'games'); if(w === S.us) GXY.event('youfl27', 'wins'); }catch(e){}

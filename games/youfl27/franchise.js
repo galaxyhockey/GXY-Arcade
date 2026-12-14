@@ -2,6 +2,7 @@
    The same league engine backs Be a Pro (pro.js). Saved in localStorage. */
 import { TEAMS } from './teams.js';
 import { stadiumOf } from './stadium.js';
+import { XF } from './gameday.js';
 
 export const CAP = 255, ROSTER_MIN = 38, ROSTER_MAX = 46, WEEKS = 17;
 export const POS = { QB:2, RB:3, WR:5, TE:2, OL:8, DL:6, LB:5, CB:4, S:3 };
@@ -32,18 +33,41 @@ function number(L, p){
   for(let k = 0; k < 60; k++){ const pair = r.length > 2 && Math.random() < .5 ? [r[2], r[3]] : [r[0], r[1]]; const n = pair[0] + Math.floor(Math.random() * (pair[1] - pair[0] + 1)); if(!used.has(n)){ p.num = n; return; } }
   p.num = r[0];
 }
+export const capOf = L => (L && L.cap) || CAP;
+/* ---------- Part 2: injuries, depth chart, XP, X Factors, contracts ---------- */
+const INJ = [['Ankle sprain', 1, 2, 30], ['Hamstring strain', 1, 3, 25], ['Concussion', 1, 2, 12], ['Shoulder sprain', 2, 4, 12], ['High ankle sprain', 3, 6, 9], ['Broken hand', 3, 5, 6], ['Knee sprain (MCL)', 3, 6, 4], ['Torn ACL', 99, 99, 2]];
+export function injure(L, p){
+  if(!p || p.pro || p.inj) return null;
+  let r = Math.random() * INJ.reduce((a, x) => a + x[3], 0), k = INJ[0]; for(const x of INJ){ if((r -= x[3]) < 0){ k = x; break; } }
+  const w = k[1] === 99 ? 99 : k[1] + Math.floor(Math.random() * (k[2] - k[1] + 1));
+  p.inj = { k:k[0], w }; if(w >= 8) p.ir = true;
+  if(p.t === L.me) addNews(L, `🚑 ${p.n} (${p.pos}): ${k[0]}, ${w >= 99 ? 'out for the season' : `out ${w} week${w > 1 ? 's' : ''}`}.`);
+  return p.inj;
+}
+const XFPOS = { QB:['dime', 'gunslinger'], RB:['bulldozer', 'ankle'], WR:['ankle', 'velcro', 'deep'], TE:['bulldozer', 'velcro'], DL:['edge'], LB:['edge', 'enforcer'], CB:['lockdown', 'hawk'], S:['enforcer', 'hawk'] };
+export const xfOptions = p => XFPOS[p.pos] || [];
+export const upCost = p => Math.round(60 + Math.max(0, p.ovr - 60) * 6) * (p.ovr >= p.pot ? 2 : 1);
+export const XF_COST = 600;
+function weeklyXP(L, box){
+  const d = depth(L, L.me);
+  for(const pos in d) d[pos].forEach((p, k) => { const starter = k < (ROLE_COUNT[pos] || 1); if(p.inj) return;
+    const st = box && box[p.id]; let x = starter ? 10 : 4;
+    if(st) x += Math.round((st.pass || 0) * .06 + (st.rush || 0) * .2 + (st.rec || 0) * .2 + (st.td || 0) * 25 + (st.tkl || 0) * 4 + (st.sack || 0) * 20 + (st.int || 0) * 30);
+    else if(starter) x += Math.floor(Math.random() * 12);
+    p.xp = (p.xp || 0) + x; });
+}
 export const teamPlayers = (L, t) => Object.values(L.players).filter(p => p.t === t);
-export const payroll = (L, t) => Math.round(teamPlayers(L, t).reduce((s, p) => s + p.sal, 0) * 10) / 10;
+export const payroll = (L, t) => Math.round((teamPlayers(L, t).reduce((s, p) => s + p.sal, 0) + ((L.dead || {})[t] || 0)) * 10) / 10;
 export function depth(L, t){
   const d = {}; for(const k in POS) d[k] = [];
   for(const p of teamPlayers(L, t)) d[p.pos].push(p);
-  for(const k in d) d[k].sort((a, b) => (b.pro ? 1 : 0) - (a.pro ? 1 : 0) || b.ovr - a.ovr); return d;
+  for(const k in d) d[k].sort((a, b) => (a.inj ? 1 : 0) - (b.inj ? 1 : 0) || (b.pro ? 1 : 0) - (a.pro ? 1 : 0) || (a.dc ?? 99) - (b.dc ?? 99) || b.ovr - a.ovr); return d;
 }
 /* role -> { name, num, rat } for the 3D game */
 export function rosterFor(L, t){
   const d = depth(L, t), out = {};
   for(const role in ROLE){ const [pos, i] = ROLE[role], p = d[pos][i] || d[pos][d[pos].length - 1] || { n:'Reserve Player', num:99, ovr:55 };
-    out[role] = { name:p.n, num:p.num, rat:clamp(Math.round(p.ovr), 50, 99), id:p.id }; }
+    out[role] = { name:p.n, num:p.num, rat:clamp(Math.round(p.ovr) - (p.unhappy ? 3 : 0) - (p.inj ? 12 : 0), 50, 99), id:p.id, xf:p.xf || null }; }
   return out;
 }
 export function teamOvr(L, t){
@@ -65,7 +89,7 @@ export function newLeague(me, opts = {}){
   addNews(L, `Welcome to the ${TEAMS[me].city} ${TEAMS[me].name}. The ${L.season} season starts now.`);
   return L;
 }
-function fitCap(L, t){ const pay = payroll(L, t); if(pay > CAP){ const k = CAP * .97 / pay; teamPlayers(L, t).forEach(p => p.sal = Math.round(p.sal * k * 10) / 10); } }
+function fitCap(L, t){ const pay = payroll(L, t); if(pay > capOf(L)){ const k = capOf(L) * .97 / pay; teamPlayers(L, t).forEach(p => p.sal = Math.round(p.sal * k * 10) / 10); } }
 export function addNews(L, s){ L.news.unshift(`${L.phase === 'regular' ? 'Wk ' + (L.week + 1) : L.phase === 'playoffs' ? 'Playoffs' : 'Offseason'} · ${s}`); L.news.length = Math.min(L.news.length, 30); }
 export const save = (key, L) => localStorage.setItem(key, JSON.stringify(L));
 export const load = key => { try{ return JSON.parse(localStorage.getItem(key)); }catch(e){ return null; } };
@@ -89,15 +113,35 @@ export function recordResult(L, g, sh, sa){
 }
 function growWeekly(L){ for(const p of Object.values(L.players)) if(p.t >= 0 && p.age <= 24 && p.ovr < p.pot) p.ovr = Math.min(p.pot, p.ovr + (p.pot - p.ovr) * .012 + .05); }
 /* finish the current week/round: sim every unplayed game, then advance */
-export function finishWeek(L){
+function weekInjuries(L, games, played){
+  for(const p of Object.values(L.players)) if(p.inj && p.inj.w < 99 && --p.inj.w <= 0){ if(p.t === L.me) addNews(L, `✅ ${p.n} is back from his ${p.inj.k.toLowerCase()}.`); p.inj = null; p.ir = false; }
+  const mine = played && myGame(L);
+  for(const g of games) for(const t of [g.h, g.a]){
+    if(mine && g === mine){ (played.inj || []).forEach(id => { const p = L.players[id]; if(p && p.t === t) injure(L, p); }); continue; }
+    for(let k = 0; k < 2; k++) if(Math.random() < .3){ const tp = teamPlayers(L, t).filter(p => !p.inj && !p.pro); injure(L, pick(tp)); }
+  }
+}
+function holdout(L){
+  if(L.phase !== 'regular' || L.week !== 3 || L.hold) return;
+  const p = teamPlayers(L, L.me).filter(p => p.ovr >= 83 && p.yrs <= 1 && !p.pro && !p.unhappy).sort((a, b) => b.ovr - a.ovr)[0];
+  if(p){ L.hold = { id:p.id, ask:Math.round(salaryFor(p.ovr, p.age) * 1.12 * 10) / 10 }; addNews(L, `💼 ${p.n} wants a new contract before the season ends.`); }
+}
+export function holdoutAnswer(L, yes, yrs = 4){
+  const h = L.hold, p = h && L.players[h.id]; if(!p){ L.hold = null; return null; }
+  if(yes){ if(payroll(L, L.me) - p.sal + h.ask > capOf(L)) return 'Not enough cap space for that deal.'; p.sal = h.ask; p.yrs = yrs + 1; addNews(L, `✍️ ${p.n} signs a ${yrs}-year extension at $${h.ask}M a year.`); }
+  else { p.unhappy = true; addNews(L, `😠 ${p.n} is unhappy after contract talks broke down (−3 OVR this season).`); }
+  L.hold = { done:true }; return null;
+}
+export function finishWeek(L, played){
   if(L.phase === 'regular'){
     for(const g of L.sched[L.week]) if(!g.r) g.r = simGame(L, g.h, g.a);
+    weekInjuries(L, L.sched[L.week], played); weeklyXP(L, played && played.box);
     const mg = myGame(L); if(mg){ const w = mg.r[mg.h === L.me ? 0 : 1], o = mg.r[mg.h === L.me ? 1 : 0]; addNews(L, `${w > o ? 'Win' : w < o ? 'Loss' : 'Tie'}, ${w}-${o} vs ${TEAMS[mg.h === L.me ? mg.a : mg.h].abbr}.`); }
-    growWeekly(L); aiTrades(L);
+    growWeekly(L); aiTrades(L); holdout(L);
     if(++L.week >= WEEKS){ L.phase = 'playoffs'; startPlayoffs(L); }
     return;
   }
-  if(L.phase === 'playoffs'){ for(const g of L.po.games) if(!g.r){ g.r = simGame(L, g.h, g.a, true); } advancePlayoffs(L); }
+  if(L.phase === 'playoffs'){ for(const g of L.po.games) if(!g.r){ g.r = simGame(L, g.h, g.a, true); } weekInjuries(L, L.po.games, played); weeklyXP(L, played && played.box); advancePlayoffs(L); }
 }
 /* ---------- standings ---------- */
 export function standings(L){
@@ -164,7 +208,9 @@ function endSeason(L){
 }
 function progress(L){
   const retired = [];
+  L.hold = null;
   for(const p of Object.values(L.players)){
+    p.unhappy = false; if(p.inj){ if(p.inj.w >= 99) p.ovr -= 2; p.inj = null; p.ir = false; }
     p.age++; const a = p.age;
     const d = a <= 24 ? rnd(1, 3 + (p.pot - p.ovr) / 3) : a <= 28 ? rnd(-1, 2.5) : a <= 31 ? rnd(-3, 1) : rnd(-6, -1);
     p.ovr = clamp(p.ovr + d, 40, Math.max(p.pot, p.ovr)); if(p.ovr > p.pot) p.pot = p.ovr;
@@ -204,25 +250,36 @@ export function finishDraft(L){
 }
 export const expiring = (L, t) => teamPlayers(L, t).filter(p => p.yrs <= 0);
 export function resign(L, p, yrs){ p.yrs = yrs; p.sal = salaryFor(p.ovr, p.age); }
+export function tag(L, p){ p.yrs = 1; p.sal = Math.round(salaryFor(p.ovr, p.age) * 1.25 * 10) / 10; p.tagged = true; L.tagged = L.season; addNews(L, `🏷️ Franchise tag on ${p.n}: one year at $${p.sal}M.`); }
+export function release(L, p){ const dead = Math.round(p.sal * Math.min(Math.max(p.yrs, 1), 2) * .5 * 10) / 10; L.dead = L.dead || {}; L.dead[p.t] = Math.round(((L.dead[p.t] || 0) + dead) * 10) / 10; p.t = -1; p.yrs = 0; return dead; }
 export function startFA(L){
   for(const p of expiring(L, L.me)) { p.t = -1; p.yrs = 0; }
   for(let t = 0; t < 32; t++){ if(t === L.me) continue;
-    for(const p of expiring(L, t)){ if(p.ovr >= 70 && payroll(L, t) + salaryFor(p.ovr, p.age) - p.sal <= CAP && Math.random() < .7) resign(L, p, 1 + Math.floor(Math.random() * 4)); else { p.t = -1; p.yrs = 0; } } }
+    for(const p of expiring(L, t)){ if(p.ovr >= 70 && payroll(L, t) + salaryFor(p.ovr, p.age) - p.sal <= capOf(L) && Math.random() < .7) resign(L, p, 1 + Math.floor(Math.random() * 4)); else { p.t = -1; p.yrs = 0; } } }
   for(const p of Object.values(L.players)) if(p.t === -1) p.sal = salaryFor(p.ovr, p.age);
   L.phase = 'fa'; addNews(L, `Free agency opens with ${freeAgents(L).length} players available.`);
 }
 export const freeAgents = L => Object.values(L.players).filter(p => p.t === -1).sort((a, b) => b.ovr - a.ovr);
 export function sign(L, p, t, yrs){ p.t = t; p.yrs = yrs; p.sal = salaryFor(p.ovr, p.age); number(L, p); }
+/* top free agents may pick another team unless you overpay */
+export function bid(L, p, over){
+  const ask = salaryFor(p.ovr, p.age), price = Math.round(ask * (over ? 1.15 : 1) * 10) / 10;
+  if(!over && p.ovr >= 78 && Math.random() < .45){ const t = [...Array(32).keys()].filter(t => t !== L.me && payroll(L, t) + ask <= capOf(L))[Math.floor(Math.random() * 20)];
+    if(t != null){ sign(L, p, t, 3); addNews(L, `${p.n} chose the ${TEAMS[t].name} instead.`); return `${p.n} signed with the ${TEAMS[t].city} ${TEAMS[t].name} instead.`; } }
+  sign(L, p, L.me, over ? 3 : 2); p.sal = price; addNews(L, `Signed free agent ${p.n} (${p.pos}) at $${price}M.`); return null;
+}
 export function newSeason(L){
   for(let t = 0; t < 32; t++){ if(t === L.me) continue;      // AI teams fill holes from free agency, then sign camp bodies
     const d = depth(L, t);
-    for(const pos in POS) while(d[pos].length < POS[pos]){ const fa = freeAgents(L).find(p => p.pos === pos && payroll(L, t) + p.sal <= CAP);
+    for(const pos in POS) while(d[pos].length < POS[pos]){ const fa = freeAgents(L).find(p => p.pos === pos && payroll(L, t) + p.sal <= capOf(L));
       const p = fa || newPlayer(L, pos, 58, 23, t); if(fa) sign(L, fa, t, 1 + Math.floor(Math.random() * 3)); else { p.sal = .8; number(L, p); } d[pos].push(p); } }
   for(let t = 0; t < 32; t++){ if(t === L.me) continue; const tp = teamPlayers(L, t).sort((a, b) => value(a) - value(b));
     for(const p of tp){ if(teamPlayers(L, t).length <= ROSTER_MAX - 2) break; if(depth(L, t)[p.pos].length > POS[p.pos]){ p.t = -1; p.yrs = 0; } } }
   { const d = depth(L, L.me); for(const pos in POS) while(d[pos].length < POS[pos]){ const p = newPlayer(L, pos, 56, 23, L.me); p.sal = .8; p.yrs = 1; number(L, p); d[pos].push(p); } }
   for(const p of Object.values(L.players)){ if(p.t === -1 && Math.random() < .5) delete L.players[p.id]; if(p.t >= 0 && p.yrs <= 0) p.yrs = 1; }
+  L.cap = Math.round(capOf(L) * 1.04); L.dead = {}; L.hold = null; for(const p of Object.values(L.players)) p.tagged = false;
   L.season++; L.week = 0; L.phase = 'regular'; L.sched = schedule(); L.po = null; L.draft = null;
+  addNews(L, `The salary cap rises to $${L.cap}M.`);
   addNews(L, `The ${L.season} season kicks off.`);
 }
 /* ---------- trades ---------- */
@@ -231,8 +288,8 @@ export function tradeCheck(L, give, get){
   const vg = give.reduce((s, p) => s + value(p), 0), vt = get.reduce((s, p) => s + value(p), 0);
   const myPay = payroll(L, L.me) - give.reduce((s, p) => s + p.sal, 0) + get.reduce((s, p) => s + p.sal, 0);
   const thPay = payroll(L, them) - get.reduce((s, p) => s + p.sal, 0) + give.reduce((s, p) => s + p.sal, 0);
-  if(myPay > CAP) return { ok:false, why:`That puts you $${(myPay - CAP).toFixed(1)}M over the cap.`, ratio:vg / vt };
-  if(thPay > CAP) return { ok:false, why:`They can't fit that salary under the cap.`, ratio:vg / vt };
+  if(myPay > capOf(L)) return { ok:false, why:`That puts you $${(myPay - capOf(L)).toFixed(1)}M over the cap.`, ratio:vg / vt };
+  if(thPay > capOf(L)) return { ok:false, why:`They can't fit that salary under the cap.`, ratio:vg / vt };
   if(teamPlayers(L, them).length - get.length + give.length > ROSTER_MAX) return { ok:false, why:'Their roster would be too big.', ratio:vg / vt };
   if(L.phase === 'regular' && L.week >= 11) return { ok:false, why:'The trade deadline has passed (after week 11).' };
   const ratio = vg / vt; return { ok:ratio >= 1.08, ratio, why:ratio >= 1.08 ? 'They accept!' : ratio >= .9 ? 'Close. They want a little more.' : 'Not even close.' };
@@ -263,7 +320,7 @@ export function franchiseHub(ctx){
     const draw = () => { el.innerHTML = `<div class="mbox fr">${css}${head('Franchise · New League', 1)}<div class="card"><h3>Pick your franchise</h3><div class="grid">${TEAMS.map((t, i) => `<button class="tm ${me === i ? 'on' : ''}" style="--c:${t.color}" data-i="${i}"><img class="lg" src="${LOGO(t)}" alt=""><b>${t.abbr}</b><small>${esc(t.city)}</small><i>${teamBase(t)}</i></button>`).join('')}</div>
       <div class="row"><div><h3>Quarter length</h3><div class="pills">${[3, 5, 8, 15].map(v => `<button class="${q === v ? 'on' : ''}" data-q="${v}">${v} min</button>`).join('')}</div></div>
       <div><h3>Difficulty</h3><div class="pills">${[['rookie', 'Rookie'], ['pro', 'Pro'], ['allpro', 'All-Pro']].map(([v, n]) => `<button class="${diff === v ? 'on' : ''}" data-d="${v}">${n}</button>`).join('')}</div></div></div>
-      <p class="hint">You will be GM and head coach: play or sim every game, manage the salary cap ($${CAP}M), trade, re-sign, sign free agents and run the draft, season after season.</p>
+      <p class="hint">You will be GM and head coach: play or sim every game, manage the salary cap ($${capOf(L)}M), trade, re-sign, sign free agents and run the draft, season after season.</p>
       <button class="go" id="frGo">🏆 Start the ${2027} season with the ${esc(T(me).name)}</button></div></div>`;
       el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { me = +b.dataset.i; draw(); });
       el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { q = +b.dataset.q; draw(); });
@@ -275,7 +332,7 @@ export function franchiseHub(ctx){
   function playMine(g){
     const h = TEAMS[g.h], a = TEAMS[g.a], us = g.h === L.me ? 0 : 1;
     start({ ...h, rating:teamOvr(L, g.h) }, { ...a, rating:teamOvr(L, g.a) }, us, L.q, L.diff, false,
-      { ros:[rosterFor(L, g.h), rosterFor(L, g.a)], playoff:L.phase === 'playoffs' ? roundName(L.po.round) : null, final:L.phase === 'playoffs' && L.po.round === 3, onEnd:res => { L = load(KEY); const mg = myGame(L); recordResult(L, mg, res.score[0], res.score[1]); finishWeek(L); persist(); el.style.display = 'flex'; tab = 'home'; draw2(); },
+      { ros:[rosterFor(L, g.h), rosterFor(L, g.a)], playoff:L.phase === 'playoffs' ? roundName(L.po.round) : null, final:L.phase === 'playoffs' && L.po.round === 3, onEnd:res => { L = load(KEY); const mg = myGame(L); recordResult(L, mg, res.score[0], res.score[1]); finishWeek(L, res); persist(); el.style.display = 'flex'; tab = 'home'; draw2(); },
         onQuit:() => { el.style.display = 'flex'; draw2(); } });
   }
   function draw2(){
@@ -283,7 +340,7 @@ export function franchiseHub(ctx){
     const dyn = !!(window.GXY && GXY.wallet().owned['gridiron-dynasty']) || !!sessionStorage.dlc_test;
     if(dyn && !L.goal && phase === 'regular'){ const o = teamOvr(L, L.me), k = o >= 84 ? 'title' : o >= 79 ? 'po' : o >= 74 ? 'div' : 'rebuild';
       L.goal = { k, pts:{ title:60, po:35, div:30, rebuild:20 }[k], txt:{ title:'Win the YOUFL Championship', po:'Make the playoffs', div:'Make the playoffs', rebuild:'Win at least 6 games and show progress' }[k] }; save(KEY, L); }
-    const tabs = [['home', 'Home'], ['sched', 'Schedule'], ['stand', 'Standings'], ['roster', 'Roster'], ['trade', 'Trades'], ...(L.po ? [['po', 'Playoffs']] : []), ['hist', 'History'], ['dyn', dyn ? '🏛️ Dynasty' : '🔒 Dynasty']];
+    const tabs = [['home', 'Home'], ['sched', 'Schedule'], ['stand', 'Standings'], ['roster', 'Roster'], ['depth', 'Depth Chart'], ['dev', 'Development'], ['trade', 'Trades'], ...(L.po ? [['po', 'Playoffs']] : []), ['hist', 'History'], ['dyn', dyn ? '🏛️ Dynasty' : '🔒 Dynasty']];
     let body = '';
     if(tab === 'home'){
       let main = '';
@@ -295,8 +352,11 @@ export function franchiseHub(ctx){
         else main = `<div class="card"><b>${phase === 'playoffs' ? 'Your season is over. The playoffs go on.' : 'Bye week.'}</b></div><div class="btns"><button class="go" id="fSim">${phase === 'playoffs' ? 'Sim the next round' : 'Sim week'}</button></div>`;
       } else if(phase === 'draft') main = `<div class="card"><b>🎤 The ${L.season + 1} YOUFL Draft is live on the YOUFL Network.</b><p>Use your 15 scouting points, then make your picks.</p></div><div class="btns"><button class="go" id="fDraft">Go to the draft</button></div>`;
       else if(phase === 'resign') main = `<div class="card"><b>✍️ Re-sign your players</b><p>${expiring(L, L.me).length} contracts are expiring. Anyone you don't re-sign becomes a free agent.</p></div><div class="btns"><button class="go" id="fRe">Open contracts</button></div>`;
-      else if(phase === 'fa') main = `<div class="card"><b>🖊️ Free agency is open</b><p>Cap space: $${(CAP - payroll(L, L.me)).toFixed(1)}M. Fill your roster to at least ${ROSTER_MIN}.</p></div><div class="btns"><button class="go" id="fFA">Browse free agents</button><button class="go ghost" id="fNew">Start the ${L.season + 1} season</button></div>`;
-      body = `${main}<div class="two"><div class="card"><h3>${esc(T(L.me).city)} ${esc(T(L.me).name)} · ${L.season}</h3><p>Record ${rec(S, L.me)} · Team OVR ${teamOvr(L, L.me)} · Payroll $${payroll(L, L.me)}M / $${CAP}M · Roster ${teamPlayers(L, L.me).length}</p>
+      else if(phase === 'fa') main = `<div class="card"><b>🖊️ Free agency is open</b><p>Cap space: $${(capOf(L) - payroll(L, L.me)).toFixed(1)}M. Fill your roster to at least ${ROSTER_MIN}.</p></div><div class="btns"><button class="go" id="fFA">Browse free agents</button><button class="go ghost" id="fNew">Start the ${L.season + 1} season</button></div>`;
+      const hp = L.hold && L.hold.id && L.players[L.hold.id], hurt = teamPlayers(L, L.me).filter(p => p.inj).sort((a, b) => b.ovr - a.ovr);
+      if(hp) main += `<div class="card"><h3>💼 Contract demand</h3><p><b>${esc(hp.n)}</b> (${hp.pos}, ${ovr(hp)} OVR) is in the last year of his deal and wants an extension: <b>$${L.hold.ask}M a year</b> (now $${hp.sal}M). Say no and he plays the rest of the season unhappy (−3 OVR).</p><div class="btns"><button class="go" id="hoYes">Extend 4 years</button><button class="go ghost" id="hoNo">Refuse</button></div></div>`;
+      main += `<div class="card"><h3>🚑 Injury report</h3>${hurt.length ? hurt.map(p => `<p>${p.pos} <b>${esc(p.n)}</b> · ${esc(p.inj.k)} · <span class="bad">${p.inj.w >= 99 ? 'Out for the season' : `Out ${p.inj.w} wk`}</span></p>`).join('') : '<p class="ok">Everyone is healthy.</p>'}</div>`;
+      body = `${main}<div class="two"><div class="card"><h3>${esc(T(L.me).city)} ${esc(T(L.me).name)} · ${L.season}</h3><p>Record ${rec(S, L.me)} · Team OVR ${teamOvr(L, L.me)} · Payroll $${payroll(L, L.me)}M / $${capOf(L)}M · Roster ${teamPlayers(L, L.me).length}</p>
         <table>${DIVS.map((d, di) => di !== Math.floor(L.me / 4) ? '' : TEAMS.map((t, i) => Math.floor(i / 4) === di ? `<tr class="${i === L.me ? 'me' : ''}"><td>${logo(i)}${t.abbr}</td><td>${rec(S, i)}</td></tr>` : '').join('')).join('')}</table></div>
         <div class="card news"><h3>League news</h3>${L.news.slice(0, 12).map(n => `<p>${esc(n)}</p>`).join('')}</div></div>`;
     }
@@ -305,8 +365,17 @@ export function franchiseHub(ctx){
     if(tab === 'stand'){ body = `<div class="two">${[0, 1].map(c => `<div class="card"><h3>${CONFS[c]} Conference</h3>${[0, 1, 2, 3].map(k => { const di = c * 4 + k;
       return `<table><tr><th>${DIVS[di]}</th><th>W-L-T</th><th>PF</th><th>PA</th></tr>${S.filter(x => Math.floor(x.i / 4) === di).sort(rank).map(x => `<tr class="${x.i === L.me ? 'me' : ''}"><td>${logo(x.i)}${T(x.i).abbr}</td><td>${rec(S, x.i)}</td><td>${x.pf}</td><td>${x.pa}</td></tr>`).join('')}</table>`; }).join('')}</div>`).join('')}</div>`; }
     if(tab === 'roster'){ const d = depth(L, L.me);
-      body = `<div class="card scroll"><p>Payroll $${payroll(L, L.me)}M of $${CAP}M · ${teamPlayers(L, L.me).length} players · starters are your best at each spot. Release a player to free cap space.</p><table><tr><th>Pos</th><th>#</th><th>Name</th><th>Age</th><th>OVR</th><th>POT</th><th>Contract</th><th></th></tr>
-        ${Object.keys(POS).map(pos => d[pos].map((p, k) => `<tr><td>${pos}${k < (ROLE_COUNT[pos] || 1) ? ' ★' : ''}</td><td>${p.num}</td><td>${esc(p.n)}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>${grade(p.pot)}</td><td>$${p.sal}M × ${Math.max(p.yrs, 0)}y</td><td><button class="mback" data-rel="${p.id}">Release</button></td></tr>`).join('')).join('')}</table></div>`; }
+      const dead = (L.dead || {})[L.me] || 0, top = teamPlayers(L, L.me).sort((a, b) => b.sal - a.sal).slice(0, 3);
+      body = `<div class="card"><h3>💰 Cap sheet</h3><p>Salary cap <b>$${capOf(L)}M</b> · Payroll <b>$${payroll(L, L.me)}M</b> · Space <b class="${capOf(L) - payroll(L, L.me) < 0 ? 'bad' : 'ok'}">$${(capOf(L) - payroll(L, L.me)).toFixed(1)}M</b> · Dead money $${dead}M</p><p>Biggest deals: ${top.map(p => `${esc(p.n)} $${p.sal}M`).join(' · ')}</p><p class="hint">Releasing a player leaves half of up to two years of his salary on this season's cap as dead money. The cap rises 4% every season.</p></div>
+        <div class="card scroll"><p>${teamPlayers(L, L.me).length} players · set starters on the Depth Chart tab.</p><table><tr><th>Pos</th><th>#</th><th>Name</th><th>Age</th><th>OVR</th><th>POT</th><th>Contract</th><th></th></tr>
+        ${Object.keys(POS).map(pos => d[pos].map((p, k) => `<tr><td>${pos}${k < (ROLE_COUNT[pos] || 1) ? ' ★' : ''}</td><td>${p.num}</td><td>${esc(p.n)}${p.xf ? ` ${XF[p.xf].ic}` : ''}${p.inj ? ' 🚑' : ''}${p.unhappy ? ' 😠' : ''}${p.tagged ? ' 🏷️' : ''}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>${grade(p.pot)}</td><td>$${p.sal}M × ${Math.max(p.yrs, 0)}y</td><td><button class="mback" data-rel="${p.id}">Release</button></td></tr>`).join('')).join('')}</table></div>`; }
+    if(tab === 'depth'){ const d = depth(L, L.me);
+      body = `<div class="card"><p>Move players up or down to set your starters. Injured players drop to the bottom automatically and come back when healthy.</p></div><div class="two">${Object.keys(POS).map(pos => `<div class="card"><h3>${pos} · ${ROLE_COUNT[pos] || 1} starting</h3>${d[pos].map((p, k) => `<div class="pl" style="cursor:default"><span>${k < (ROLE_COUNT[pos] || 1) ? '★' : `${k + 1}.`} ${esc(p.n)} <b>${ovr(p)}</b>${p.xf ? ' ' + XF[p.xf].ic : ''}${p.inj ? ` <span class="bad">🚑 ${esc(p.inj.k)}</span>` : ''}</span><span>${k > 0 && !p.inj ? `<button class="mback" data-up="${p.id}">▲</button>` : ''}${k < d[pos].length - 1 && !p.inj ? `<button class="mback" data-dn="${p.id}">▼</button>` : ''}</span></div>`).join('')}</div>`).join('')}</div>`; }
+    if(tab === 'dev'){ const tp = teamPlayers(L, L.me).sort((a, b) => (b.xp || 0) - (a.xp || 0) || b.ovr - a.ovr);
+      body = `<div class="card"><h3>📈 Player development</h3><p>Players earn XP every week: starters more than backups, and big games in the 3D game earn the most. Spend it to raise OVR (it costs double once a player passes his potential), or unlock an <b>X Factor</b> (${XF_COST} XP, OVR 82+) that he brings into every game.</p></div>
+        <div class="card scroll"><table><tr><th>Pos</th><th>Name</th><th>Age</th><th>OVR</th><th>POT</th><th>XP</th><th>Upgrade</th><th>X Factor</th></tr>${tp.map(p => { const c = upCost(p), xo = xfOptions(p);
+          return `<tr><td>${p.pos}</td><td>${esc(p.n)}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>${grade(p.pot)}</td><td>${p.xp || 0}</td><td>${p.ovr < 99 ? `<button class="mback" data-upg="${p.id}" ${(p.xp || 0) < c ? 'disabled style="opacity:.4"' : ''}>+1 OVR · ${c}</button>` : 'MAX'}</td>
+            <td>${p.xf ? `${XF[p.xf].ic} ${XF[p.xf].n}` : xo.length && p.ovr >= 82 ? xo.map(k => `<button class="mback" title="${esc(XF[k].d)}" data-xf="${p.id}" data-k="${k}" ${(p.xp || 0) < XF_COST ? 'disabled style="opacity:.4"' : ''}>${XF[k].ic} ${XF[k].n}</button>`).join(' ') : '<small>—</small>'}</td></tr>`; }).join('')}</table></div>`; }
     if(tab === 'trade'){ const them = sel.team, list = (t, set, side) => `<div class="scroll">${teamPlayers(L, t).sort((a, b) => b.ovr - a.ovr).map(p => `<div class="pl ${set.has(p.id) ? 'on' : ''}" data-${side}="${p.id}"><span>${p.pos} · ${esc(p.n)} · ${p.age}y</span><span><b>${ovr(p)}</b> · $${p.sal}M</span></div>`).join('')}</div>`;
       const give = [...sel.give].map(id => L.players[id]).filter(Boolean), get = [...sel.get].map(id => L.players[id]).filter(Boolean), chk = give.length && get.length ? tradeCheck(L, give, get) : null;
       body = `<div class="two"><div class="card"><h3>You give</h3>${list(L.me, sel.give, 'g')}</div><div class="card"><h3>You get · <select id="trTeam">${TEAMS.map((t, i) => i === L.me ? '' : `<option value="${i}" ${i === them ? 'selected' : ''}>${t.city} ${t.name}</option>`).join('')}</select></h3>${list(them, sel.get, 'x')}</div></div>
@@ -329,7 +398,14 @@ export function franchiseHub(ctx){
     on('fNew', () => { if(teamPlayers(L, L.me).length > ROSTER_MAX) return alert(`Cut down to ${ROSTER_MAX} players first.`); newSeason(L); persist(); tab = 'home'; draw2(); });
     on('fDel', () => { if(confirm('Delete this franchise? This cannot be undone.')){ localStorage.removeItem(KEY); L = null; setup(); } });
     el.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => { const p = L.players[b.dataset.rel]; if(teamPlayers(L, L.me).length <= ROSTER_MIN - 2) return alert('Your roster is too thin to release anyone.');
-      if(confirm(`Release ${p.n}? He becomes a free agent.`)){ p.t = -1; p.yrs = 0; addNews(L, `Released ${p.n}.`); persist(); draw2(); } });
+      const dm = Math.round(p.sal * Math.min(Math.max(p.yrs, 1), 2) * .5 * 10) / 10;
+      if(confirm(`Release ${p.n}? He becomes a free agent and $${dm}M stays on your cap as dead money.`)){ release(L, p); addNews(L, `Released ${p.n} ($${dm}M dead money).`); persist(); draw2(); } });
+    on('hoYes', () => { const e = holdoutAnswer(L, true); if(e) return alert(e); persist(); draw2(); }); on('hoNo', () => { holdoutAnswer(L, false); persist(); draw2(); });
+    const shift = (id, dir) => { const p = L.players[id], list = depth(L, L.me)[p.pos].filter(q => !q.inj), i = list.indexOf(p), j = i + dir; if(j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]]; list.forEach((q, k) => q.dc = k); persist(); draw2(); };
+    el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => shift(+b.dataset.up, -1)); el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => shift(+b.dataset.dn, 1));
+    el.querySelectorAll('[data-upg]').forEach(b => b.onclick = () => { const p = L.players[b.dataset.upg], c = upCost(p); if((p.xp || 0) < c) return; p.xp -= c; p.ovr = Math.min(99, Math.round(p.ovr) + 1); if(p.ovr > p.pot) p.pot = p.ovr; persist(); draw2(); });
+    el.querySelectorAll('[data-xf]').forEach(b => b.onclick = () => { const p = L.players[b.dataset.xf]; if((p.xp || 0) < XF_COST) return; p.xp -= XF_COST; p.xf = b.dataset.k; addNews(L, `${XF[p.xf].ic} ${p.n} unlocks the ${XF[p.xf].n} X Factor.`); if(window.GXY) try{ GXY.event('youfl27', 'xfactor'); }catch(e){} persist(); draw2(); });
     el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const id = +b.dataset.g; sel.give.has(id) ? sel.give.delete(id) : sel.give.add(id); draw2(); });
     el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const id = +b.dataset.x; sel.get.has(id) ? sel.get.delete(id) : sel.get.add(id); draw2(); });
     const tt = el.querySelector('#trTeam'); if(tt) tt.onchange = () => { sel.team = +tt.value; sel.get.clear(); draw2(); };
@@ -361,20 +437,22 @@ export function franchiseHub(ctx){
   function drawResign(){
     const list = expiring(L, L.me);
     if(!list.length){ startFA(L); persist(); tab = 'home'; return draw2(); }
-    el.innerHTML = `<div class="mbox fr">${css}${head('Re-sign players', 1)}<div class="card"><p>Cap space $${(CAP - payroll(L, L.me)).toFixed(1)}M (expiring deals still count until you decide).</p><table><tr><th>Pos</th><th>Name</th><th>Age</th><th>OVR</th><th>Asking</th><th></th></tr>
-      ${list.map(p => `<tr><td>${p.pos}</td><td>${esc(p.n)}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>$${salaryFor(p.ovr, p.age)}M/yr</td><td>${[1, 2, 3, 4].map(y => `<button class="mback" data-rs="${p.id}" data-y="${y}">${y}y</button>`).join(' ')}</td></tr>`).join('')}</table>
+    el.innerHTML = `<div class="mbox fr">${css}${head('Re-sign players', 1)}<div class="card"><p>Cap space $${(capOf(L) - payroll(L, L.me)).toFixed(1)}M (expiring deals still count until you decide).</p><table><tr><th>Pos</th><th>Name</th><th>Age</th><th>OVR</th><th>Asking</th><th></th></tr>
+      ${list.map(p => `<tr><td>${p.pos}</td><td>${esc(p.n)}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>$${salaryFor(p.ovr, p.age)}M/yr</td><td>${[1, 2, 3, 4].map(y => `<button class="mback" data-rs="${p.id}" data-y="${y}">${y}y</button>`).join(' ')}${L.tagged !== L.season ? ` <button class="mback" data-tag="${p.id}" title="One year at 125% of his asking price">🏷️ Tag $${Math.round(salaryFor(p.ovr, p.age) * 12.5) / 10}M</button>` : ''}</td></tr>`).join('')}</table><p class="hint">🏷️ Franchise tag: keep one player for one year at a premium. One tag per offseason.</p>
       <div class="btns" style="margin-top:10px"><button class="go" id="reDone">Let the rest go · open free agency</button></div></div></div>`;
     wireBack();
     el.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { const p = L.players[b.dataset.rs]; resign(L, p, +b.dataset.y); addNews(L, `Re-signed ${p.n}, ${b.dataset.y} years.`); persist(); drawResign(); });
+    el.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { tag(L, L.players[b.dataset.tag]); persist(); drawResign(); });
     el.querySelector('#reDone').onclick = () => { startFA(L); persist(); tab = 'home'; draw2(); };
   }
   function drawFA(){
-    const space = CAP - payroll(L, L.me), n = teamPlayers(L, L.me).length;
+    const space = capOf(L) - payroll(L, L.me), n = teamPlayers(L, L.me).length;
     el.innerHTML = `<div class="mbox fr">${css}${head('Free agency', 1)}<div class="card"><p>Cap space <b>$${space.toFixed(1)}M</b> · Roster ${n}/${ROSTER_MAX}</p><div class="scroll"><table><tr><th>Pos</th><th>Name</th><th>Age</th><th>OVR</th><th>POT</th><th>Asking</th><th></th></tr>
-      ${freeAgents(L).slice(0, 120).map(p => `<tr><td>${p.pos}</td><td>${esc(p.n)}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>${grade(p.pot)}</td><td>$${p.sal}M</td><td>${p.sal <= space && n < ROSTER_MAX ? `<button class="mback" data-fa="${p.id}">Sign 2y</button>` : ''}</td></tr>`).join('')}</table></div>
+      ${freeAgents(L).slice(0, 120).map(p => `<tr><td>${p.pos}</td><td>${esc(p.n)}</td><td>${p.age}</td><td><b>${ovr(p)}</b></td><td>${grade(p.pot)}</td><td>$${p.sal}M</td><td>${p.sal <= space && n < ROSTER_MAX ? `<button class="mback" data-fa="${p.id}">Offer 2y</button>` : ''}${p.ovr >= 78 && p.sal * 1.15 <= space && n < ROSTER_MAX ? ` <button class="mback" data-fo="${p.id}" title="Pay 15% more and he signs for sure">Overpay 3y $${Math.round(p.sal * 11.5) / 10}M</button>` : ''}</td></tr>`).join('')}</table></div><p class="hint">Top free agents (78+) have other suitors: a normal offer might lose him to another team. Overpay to lock him in.</p>
       <div class="btns" style="margin-top:10px"><button class="go ghost" id="faBack">Done</button></div></div></div>`;
     wireBack();
-    el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => { const p = L.players[b.dataset.fa]; sign(L, p, L.me, 2); addNews(L, `Signed free agent ${p.n} (${p.pos}).`); persist(); drawFA(); });
+    const offer = (id, over) => { const msg = bid(L, L.players[id], over); persist(); drawFA(); if(msg) alert(msg); };
+    el.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => offer(b.dataset.fa, false)); el.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => offer(b.dataset.fo, true));
     el.querySelector('#faBack').onclick = () => { tab = 'home'; draw2(); };
   }
   if(!L) setup(); else draw2();
