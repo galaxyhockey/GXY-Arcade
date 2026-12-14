@@ -275,7 +275,7 @@ export function franchiseHub(ctx){
   function playMine(g){
     const h = TEAMS[g.h], a = TEAMS[g.a], us = g.h === L.me ? 0 : 1;
     start({ ...h, rating:teamOvr(L, g.h) }, { ...a, rating:teamOvr(L, g.a) }, us, L.q, L.diff, false,
-      { ros:[rosterFor(L, g.h), rosterFor(L, g.a)], onEnd:res => { L = load(KEY); const mg = myGame(L); recordResult(L, mg, res.score[0], res.score[1]); finishWeek(L); persist(); el.style.display = 'flex'; tab = 'home'; draw2(); },
+      { ros:[rosterFor(L, g.h), rosterFor(L, g.a)], playoff:L.phase === 'playoffs' ? roundName(L.po.round) : null, final:L.phase === 'playoffs' && L.po.round === 3, onEnd:res => { L = load(KEY); const mg = myGame(L); recordResult(L, mg, res.score[0], res.score[1]); finishWeek(L); persist(); el.style.display = 'flex'; tab = 'home'; draw2(); },
         onQuit:() => { el.style.display = 'flex'; draw2(); } });
   }
   function draw2(){

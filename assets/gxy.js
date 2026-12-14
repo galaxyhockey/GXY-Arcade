@@ -11,7 +11,7 @@
 
   const GAMES = {
     'supermarket-wars':'Supermarket Wars', 'transit-tycoon':'Transit Tycoon', 'airport-empire':'Airport Empire', 'tv-battles':'TV Battles',
-    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football',
+    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27",
     'trivia':'GXY Trivia', 'brand-clicker-27':"Brand Clicker '27", 'price-guess':'Price Guess', 'gxy-daily':'Daily Word', 'arcade':'GXY Arcade' };
 
   /* ---------------- cosmetics ---------------- */
@@ -93,6 +93,11 @@
     A('supermarket-wars','smw-100','🏬','Grocery Giant','Play 100 weeks of Supermarket Wars',200,'supermarket-wars.weeks',100,'title-tycoon'),
     A('tv-battles','tvb-10','📺','On the Air','Run 10 weeks of TV Battles',50,'tv-battles.weeks',10),
     A('gxy-tech-empire','te-8','💻','Startup','Play 8 quarters of Technology Empire',50,'gxy-tech-empire.quarters',8),
+    A('youfl27','y27-first','🏈','Kickoff','Play your first YOUFL ’27 game',25,'youfl27.games',1),
+    A('youfl27','y27-win10','🏆','Winning Culture','Win 10 YOUFL ’27 games',150,'youfl27.wins',10),
+    A('youfl27','y27-td50','🙌','End Zone Regular','Score 50 touchdowns in YOUFL ’27',150,'youfl27.tds',50),
+    A('youfl27','y27-gold','🥇','Camp Standout','Earn gold in all 4 YOUFL ’27 mini-camp drills',200,'youfl27.golds',4),
+    A('youfl27','y27-champ','💍','Ring Ceremony','Win a YOUFL Championship in YOUFL ’27 Franchise',300,'youfl27.champ',1),
     A('transit-tycoon','tt-line','🚌','First Route','Open your first transit line',25,'transit-tycoon.lines',1),
     A('transit-tycoon','tt-sub','🚇','Going Underground','Open a subway line',75,'transit-tycoon.subway',1,'av-10'),
     A('transit-tycoon','tt-1m','🎫','A Million Riders','Carry 1,000,000 passengers in total',200,'transit-tycoon.riders',1000000,'title-commuter'),
@@ -125,7 +130,7 @@
     A('brand-clicker-27','bc-curator','🏛️','Curator','Collect 150 brands for the Brand Museum',300,'brand-clicker-27.collection',150),
     A('gxy-football','fb-league','🛠️','Commissioner','Create a custom YOUFL league',50,'gxy-football.leagues',1),
   ];
-  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier)$/;
+  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds)$/;
 
   /* ---------------- weekly challenges ---------------- */
   // Three per week, from different games, chosen the same way for everyone by the week number.
