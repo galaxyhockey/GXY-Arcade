@@ -9,6 +9,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
+:root[data-skin="skin-vice"]{--wall:#1a0b2e!important;--ink:#fdf2f8!important;--dim:#f0abfc!important;--brass:#f472b6!important;--accent:#2dd4bf!important;--card:#2a1240!important}
+:root[data-skin="skin-vice"] body{background:linear-gradient(180deg,#2e0f4d,#7c1d6f 55%,#f97316)!important}
+:root[data-skin="skin-classic"]{--wall:#0b1f4d!important;--ink:#ffffff!important;--dim:#c7d2fe!important;--brass:#fbbf24!important;--accent:#38bdf8!important;--card:#1e3a8a!important}
+:root[data-skin="skin-classic"] body{background:linear-gradient(180deg,#1e40af,#0b1f4d 40%,#0b1f4d)!important;font-family:Verdana,Tahoma,sans-serif!important}
 :root{--wall:#1a120c;--ink:#f6efe6;--dim:#b9a998;--brass:#d9a441;--accent:#f59e0b;--card:#24180f;--wood:#8b5a2b}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh;
@@ -191,6 +195,7 @@ function renderMe(){
   $('xpSpend').textContent=GXY.wallet().spendable.toLocaleString();
   const got=Object.keys(GXY.achievements()).length; $('achCount').textContent=`${got}/${GXY.ACH.length}`;
   document.documentElement.style.setProperty('--wood',C(p.shelf).css||'#8b5a2b');
+  document.documentElement.dataset.skin=GXY.owns(p,p.skin)?p.skin:'skin-default';
   $('padIcon').hidden=!GXY.padConnected();
 }
 /* ---------- now playing stand ---------- */
@@ -259,7 +264,8 @@ function openProfile(){
     <div class="gtitle">Frame</div>${pick('frame','frame')}
     <div class="gtitle">Title</div>${pick('title','title')}
     <div class="gtitle">Bookshelf finish</div>${pick('shelf','shelf')}
-    <p class="meta" style="margin-top:12px">🔒 Locked items are rewards from achievements and weekly challenges.</p>`);
+    <div class="gtitle">Launcher theme</div>${pick('skin','skin')}
+    <p class="meta" style="margin-top:12px">🔒 Locked items are rewards from achievements and weekly challenges, or come from the <a href="store.html" style="color:inherit">XP Store</a> (themes and the Galaxy Profile Pack).</p>`);
 }
 function equip(key,id){const p=GXY.profile();if(!GXY.owns(p,id))return;p[key]=id;GXY.saveProfile(p);openProfile();}
 async function openCloud(){

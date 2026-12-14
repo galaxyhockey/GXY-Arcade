@@ -45,6 +45,18 @@
     { id:'shelf-walnut', type:'shelf', name:'Walnut',       css:'#4a2c17' },
     { id:'shelf-white',  type:'shelf', name:'White Oak',    css:'#c8b08a' },
     { id:'shelf-neon',   type:'shelf', name:'Neon Arcade',  css:'#1e1b4b' },
+    // launcher themes (XP Store)
+    { id:'skin-default', type:'skin', name:'Library', free:true },
+    { id:'skin-vice',    type:'skin', name:'Vice City', store:'vice-city-theme' },
+    { id:'skin-classic', type:'skin', name:'Classic Portal', store:'classic-theme' },
+    // Galaxy Profile Pack (XP Store)
+    { id:'frame-nebula', type:'frame', name:'Nebula', css:'conic-gradient(#312e81,#c026d3,#38bdf8,#312e81)', store:'galaxy-profile-pack' },
+    { id:'frame-supernova', type:'frame', name:'Supernova', css:'radial-gradient(#fef08a,#f97316 45%,#7c2d12)', store:'galaxy-profile-pack' },
+    { id:'frame-blackhole', type:'frame', name:'Event Horizon', css:'conic-gradient(#000,#6d28d9,#000,#f59e0b,#000)', store:'galaxy-profile-pack' },
+    ...['🪐','🌌','☄️','🛸','👩‍🚀','🌠'].map((e, i) => ({ id:'av-g' + i, type:'avatar', name:e, emoji:e, store:'galaxy-profile-pack' })),
+    { id:'title-stargazer', type:'title', name:'Stargazer', store:'galaxy-profile-pack' },
+    { id:'title-cosmic', type:'title', name:'Cosmic Legend', store:'galaxy-profile-pack' },
+    { id:'shelf-galaxy', type:'shelf', name:'Starfield', css:'#0b1026', store:'galaxy-profile-pack' },
   ];
 
   /* ---------------- achievements ---------------- */
@@ -153,12 +165,12 @@
   }
 
   /* ---------------- profile / XP ---------------- */
-  const P0 = { name:'Player', avatar:'av-0', frame:'frame-basic', title:'title-rookie', shelf:'shelf-oak', xp:0, owned:[], created:Date.now() };
+  const P0 = { name:'Player', avatar:'av-0', frame:'frame-basic', title:'title-rookie', shelf:'shelf-oak', skin:'skin-default', xp:0, owned:[], created:Date.now() };
   const profile = () => Object.assign({}, P0, get('gxy_profile', {}));
   const saveProfile = p => { set('gxy_profile', p); emit(); };
   const levelOf = xp => Math.floor((1 + Math.sqrt(1 + 8 * xp / 100)) / 2);      // L needs 100·(L−1) more XP than L−1
   const xpFor = L => 50 * L * (L - 1);
-  const owns = (p, id) => { const c = COSMETICS.find(x => x.id === id); return !!c && (c.free || p.owned.includes(id)); };
+  const owns = (p, id) => { const c = COSMETICS.find(x => x.id === id); return !!c && (c.free || p.owned.includes(id) || (!!c.store && !!wallet().owned[c.store])); };
   function grant(id){ const p = profile(); if(!id || owns(p, id)) return; p.owned.push(id); saveProfile(p); const c = COSMETICS.find(x => x.id === id); toast('🎁', 'Reward unlocked', `${c.type === 'avatar' ? c.emoji + ' avatar' : c.name + ' ' + c.type}`); }
   // key: optional dedupe id. The same key never pays twice (e.g. 'ach:hk-cup', 'weekly:2026-W48:ns-wave').
   function addXP(n, why, key){

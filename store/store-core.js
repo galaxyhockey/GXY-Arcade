@@ -35,18 +35,18 @@
     // Daily Discoveries: group A
     I('kraken2022-archives', 'Kraken2022 Archives', 'game_collection', null, 'daily', 'A', 3500, '29 original Scratch-era games by Kraken2022, preserved exactly as they were made: Brand Clicker editions, Spotify on Scratch, NHL Chase! and more. Not remastered; built for keyboard and mouse.', { icon:'🗄️', playUrl:'https://galaxyhockey.github.io/Kraken2022-Archives/', releaseState:'released', publishedVersion:'1.0' }),
     I('storm-season', 'Airport Empire: Storm Season', 'dlc', 'airport-empire', 'daily', 'A', 3000, 'A weather-disruption scenario pack: hurricanes, blizzards and ground stops with recovery goals.', { icon:'🌀', playUrl:'games/airport-empire.html', releaseState:'released', publishedVersion:'1.0' }),
-    I('vice-city-theme', 'Vice City Theme', 'cosmetic', null, 'daily', 'A', 750, 'A neon pink-and-teal sunset theme for the arcade launcher. Cosmetic only.', { icon:'🌴' }),
+    I('vice-city-theme', 'Vice City Theme', 'cosmetic', null, 'daily', 'A', 750, 'A neon pink-and-teal sunset theme for the arcade launcher. Cosmetic only.', { icon:'🌴', playUrl:'index.html', releaseState:'released', publishedVersion:'1.0', note:'Equip it from your profile (top right of the arcade).' }),
     I('sports-legends', 'GXY Trivia: Sports Legends', 'dlc', 'trivia', 'daily', 'A', 2000, 'A sports trivia pack with sourced questions, difficulty tiers and accepted-answer aliases.', { icon:'🏆', playUrl:'games/trivia.html', releaseState:'released', publishedVersion:'1.0' }),
     // group B
     I('brand-clicker-27', "Brand Clicker '27", 'game', null, 'daily', 'B', 4500, 'A brand-new revival of the original Scratch-era clicker.', { hidden:true, icon:'🖱️' }),
     I('hockey-play-now', 'GXY Hockey: Play Now', 'dlc', 'gxy-hockey', 'daily', 'B', 2000, 'A dedicated quick-match hockey experience built on the existing controls and teams.', { icon:'🏒' }),
     I('metro-builder', 'Transit Empire: Metro Builder', 'dlc', 'transit-tycoon', 'daily', 'B', 3000, 'Expanded subway construction scenarios and tools for Transit Tycoon.', { icon:'🚇', note:'Base game in the arcade: Transit Tycoon' }),
-    I('galaxy-profile-pack', 'GXY Arcade: Galaxy Profile Pack', 'cosmetic_bundle', null, 'daily', 'B', 600, 'Profile backgrounds, frames and avatar cosmetics. Cosmetic only.', { icon:'🌌' }),
+    I('galaxy-profile-pack', 'GXY Arcade: Galaxy Profile Pack', 'cosmetic_bundle', null, 'daily', 'B', 600, 'Profile backgrounds, frames and avatar cosmetics. Cosmetic only.', { icon:'🌌', playUrl:'index.html', releaseState:'released', publishedVersion:'1.0', note:'Equip it from your profile (top right of the arcade).' }),
     // group C
     I('vice-city-transit', 'Transit Tycoon: Vice City', 'dlc', 'transit-tycoon', 'daily', 'C', 3000, 'A new coastal city for Transit Tycoon with its own map, routes and objectives.', { icon:'🌆' }),
     I('technologies', 'Technology Empire: Technologies', 'dlc', 'gxy-tech-empire', 'daily', 'C', 3500, 'New research tree additions, components and strategic decisions.', { icon:'🔬' }),
     I('disaster-pack', 'Supermarket Wars: Disaster Pack', 'dlc', 'supermarket-wars', 'daily', 'C', 2500, 'Supply disruptions, emergencies and extra scenarios.', { icon:'🌪️' }),
-    I('classic-theme', 'GXY Arcade: Classic Theme', 'cosmetic', null, 'daily', 'C', 500, 'A nostalgic early-2000s browser-game-portal skin for the launcher. Cosmetic only.', { icon:'🕹️' }),
+    I('classic-theme', 'GXY Arcade: Classic Theme', 'cosmetic', null, 'daily', 'C', 500, 'A nostalgic early-2000s browser-game-portal skin for the launcher. Cosmetic only.', { icon:'🕹️', playUrl:'index.html', releaseState:'released', publishedVersion:'1.0', note:'Equip it from your profile (top right of the arcade).' }),
   ];
   const byId = id => CATALOG.find(x => x.id === id);
 
