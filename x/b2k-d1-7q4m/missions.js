@@ -76,7 +76,7 @@ const M02 = { title:'Trip to the Kitchen', sub:'SEPTEMBER 23RD 2003', where:"the
   setup(i){ E.setTime('after'); E.setOutfit(pj); clock(day1, ''); G.noTraffic = true; },
   stages:[
     async () => { phoneUp(true); E.cut(true); clock(day1, '2:40 PM'); await H.shot([.1, 2.1, -3.4], [3.1, 1.5, -1.2], 0);
-      await H.card(day1, '“Drain You” would be playing right now. (music placeholder)', 2600);
+      await H.card(day1, '“Drain You” on the stereo.', 2600);
       await H.say(call(true, [[C, 'Dude, today is so damn boring'], ['Zeke', 'Bro, I got the coolest idea, let’s skate over some trash cans or something'],
         [C, "That sounds kick-ass but I can't leave the house, I gotta take care of this bratty ass dog, Pepper"], ['Zeke', 'Lame as fuck bro, just ditch like you always do'],
         [C, 'If i get in trouble again i am gonna be moose meat'], ['Zeke', 'I’ll be there soon,']])); phoneUp(false);

@@ -178,7 +178,11 @@ export function buildTown({ road, tree, M, rep, leafM }){
   function strip(ax, front, a0, a1, face, o = {}){ const d = o.d || 14, first = (o.first || []).slice(); let a = a0;
     while(a < a1 - 5){ const sp = first.shift(); let w = sp ? sp.w : 9 + (rnd() * 4 | 0) * 2; if(a + w > a1 || a1 - a - w < 7) w = a1 - a;
       const r = ax === 'x' ? (face === 's' ? [a, front - d, a + w, front] : [a, front, a + w, front + d]) : (face === 'e' ? [front - d, a, front, a + w] : [front, a, front + d, a + w]);
-      const b = shop(...r, { h:(sp && sp.h) || 6.6 + (rnd() * 3 | 0) * 2.2, face, name:(sp && sp.name) || NAMES[ni++ % NAMES.length], awn:pick(AWN), ...(sp || {}) });
+      const hh = (sp && sp.h) || 6.6 + (rnd() * 3 | 0) * 2.2, b = shop(...r, { h:hh, face, name:(sp && sp.name) || NAMES[ni++ % NAMES.length], awn:pick(AWN), ...(sp || {}) });
+      if(b && b.at && !(sp && sp.fn)){ // downtown Belleville look: tall arched upper windows with stone hoods and a bracketed cornice on every two-storey front
+        const trim = pick(['#e4dccb', '#d8cfb8', '#efe8d8']), win = mat('#1d2a38', { emissive:0x0a1018 }), lw = b.sx ? 1 : 0;
+        if(hh > 7.5) for(let u = -w / 2 + 1.8; u <= w / 2 - 1.8; u += 2.6){ b.P(1.2, 2.1, win, u, hh - 2.6, .04); const [hx, hy, hz] = b.at(u, hh - 1.35, .12); D(lw ? .2 : 1.6, .3, lw ? 1.6 : .2, trim, hx, hy, hz); const [sx2, sy2, sz2] = b.at(u, hh - 3.75, .12); D(lw ? .25 : 1.5, .18, lw ? 1.5 : .25, trim, sx2, sy2, sz2); }
+        const [cx2, cy2, cz2] = b.at(0, hh - .55, .3); D(lw ? .6 : w + .2, .55, lw ? w + .2 : .6, trim, cx2, cy2, cz2); for(let u = -w / 2 + .4; u <= w / 2; u += 1.5){ const [bx, by, bz] = b.at(u, hh - .85, .22); D(lw ? .45 : .25, .3, lw ? .25 : .45, trim, bx, by, bz); } }
       if(b){ ax === 'x' ? pave(a, face === 's' ? front : front - 2.2, a + w, face === 's' ? front + 2.2 : front) : pave(face === 'e' ? front : front - 2.2, a, face === 'e' ? front + 2.2 : front, a + w); if(sp && sp.fn) sp.fn(b); } a += w; } }
   const lite = (x, z, s = 1) => { cyl(.2 * s, 3.4 * s, mat('#5a3d22'), x, 0, z, 5); const l = new THREE.Mesh(new THREE.IcosahedronGeometry(2.3 * s, 0), leafM[rnd() * 5 | 0]); l.position.set(x, 4.6 * s, z); l.scale.y = 1.25; l.rotation.y = rnd() * 3; l.castShadow = true; S.add(l); };
   const fenceLine = (x0, z0, x1, z1, c = '#8a8f96', h = 1.6) => { box(Math.abs(x1 - x0) + .1, h, Math.abs(z1 - z0) + .1, mat(c), (x0 + x1) / 2, 0, (z0 + z1) / 2); };
