@@ -11,7 +11,7 @@
 
   const GAMES = {
     'supermarket-wars':'Supermarket Wars', 'transit-tycoon':'Transit Tycoon', 'airport-empire':'Airport Empire', 'tv-battles':'TV Battles',
-    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27", 'election-night':"Election Night '27", 'game-studio':'Game Studio',
+    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27", 'election-night':"Election Night '27", 'game-studio':'Game Studio', 'music-mogul':'Music Mogul',
     'trivia':'GXY Trivia', 'brand-clicker-27':"Brand Clicker '27", 'price-guess':'Price Guess', 'gxy-daily':'Daily Word', 'arcade':'GXY Arcade' };
 
   /* ---------------- cosmetics ---------------- */
@@ -128,6 +128,14 @@
     A('game-studio','gs-million','💿','Platinum','Sell 1 million copies in total',100,'game-studio.million',1),
     A('game-studio','gs-big','🏰','Big Studio','Move into a big studio',100,'game-studio.bigstudio',1),
     A('game-studio','gs-remaster','🔁','Remastered','Remaster a classic',50,'game-studio.remaster',1),
+    A('music-mogul','mm-sign','✍️','Signed!','Sign your first artist in Music Mogul',25,'music-mogul.signed',1),
+    A('music-mogul','mm-release','🚀','Debut','Release your first song',25,'music-mogul.releases',1),
+    A('music-mogul','mm-1','🥇','Number One','Get a #1 hit on the GXY Top 40',150,'music-mogul.number1',1),
+    A('music-mogul','mm-10no1','👑','Hit Factory','Get 10 #1 hits',200,'music-mogul.number1',10),
+    A('music-mogul','mm-gold','📀','Gold Record','Get a Gold certification',75,'music-mogul.gold',1),
+    A('music-mogul','mm-plat','💿','Platinum','Get a Platinum certification',100,'music-mogul.platinum',1),
+    A('music-mogul','mm-award','🏆','Award Night','Win a GXY Music Award',100,'music-mogul.award',1),
+    A('music-mogul','mm-stadium','🏟️','Stadium Status','Send an artist on a stadium tour',150,'music-mogul.stadium',1),
     A('tv-battles','tvb-plus','🚀','Streaming Mogul','Reach 3 million GXY+ subscribers',150,'tv-battles.plus',3000000),
     A('supermarket-wars','smw-recess','📉','Recession Proof','Make it through a recession',100,'supermarket-wars.survived',1),
     A('supermarket-wars','smw-walkin','🏪','Grand Opening','Walk into one of your stores',25,'supermarket-wars.walkin',1),
