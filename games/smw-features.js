@@ -215,6 +215,7 @@ function showSummary(first, results){
 }
 // hooks for the empire pack (long sims resolve decisions without a modal)
 window.smwRunWeek = runWeek;
+window.smwCeoFor = ceoFor;
 window.smwResolve = (i,j) => { const m = EVENTS[i].o[j][1](); F().pending = null; return EVENTS[i].t+': '+m; };
 window.smwSafeChoice = i => [1,0,1,0,1,0,1,0][i];
 window.smwSafeName = i => EVENTS[i].o[[1,0,1,0,1,0,1,0][i]][0];
