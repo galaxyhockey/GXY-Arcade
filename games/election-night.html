@@ -60,6 +60,7 @@ input,select{font:inherit;background:#0b1220;border:1px solid #334155;color:#fff
     <button class="go" onclick="toCreate()">🗳️ New Presidential Campaign</button>
     <button onclick="startSim()">📺 Election Night Simulator</button>
     <button onclick="histMenu()">📜 Historical Elections (1960–2024)</button>
+    <button onclick="sandbox()">🧪 Sandbox: build your own election night</button>
     <button id="contBtn" onclick="loadGame()" style="display:none">▶ Continue campaign</button>
   </div>
   <p class="note">A simulation. Names of possible 2028 candidates are used as of 2026; none of these results are real, and no candidate is given an edge.</p>
@@ -121,6 +122,7 @@ input,select{font:inherit;background:#0b1220;border:1px solid #334155;color:#fff
       <div class="note" style="margin-top:6px">Solid = projected winner · light = leading · striped = too close to call · gray = polls still open</div></div>
     <div>
       <div class="card"><b id="bsName">Tap a state</b><div id="bsInfo" class="note"></div></div>
+      <div class="card" style="margin-top:10px" id="dbBox"></div>
       <div class="card" style="margin-top:10px"><b>Speed</b><div class="sp pick" id="speed" style="margin-top:6px"></div></div>
       <div class="card feed" style="margin-top:10px;max-height:300px;overflow:auto"><b>🔴 Key race alerts</b><div id="bfeed"></div></div>
     </div>
@@ -508,6 +510,48 @@ function histPlay(y, p){
   rollPolls(); saveGame(); show('s-camp'); draw();
 }
 
+/* ================= PART 4: down-ballot, sandbox ================= */
+// 2028 races: Senate Class III seats and the governorships up that year. Holdover seats are an assumption (even split).
+const SEN28 = ['AL','AK','AZ','AR','CA','CO','CT','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','MD','MO','NV','NH','NY','NC','ND','OH','OK','OR','PA','SC','SD','UT','VT','WA','WI'];
+const GOV28 = ['DE','IN','MO','MT','NH','NC','ND','UT','VT','WA','WV'];
+const HOLD = 33;   // seats not up in 2028, per party (assumed)
+function dbSetup(){
+  if(G.exact) return null;
+  const race = a => N.st[a].fin + gauss(5);   // down-ballot follows the top of the ticket, with candidate quality noise
+  const sen = {}, gov = {}; SEN28.forEach(a => sen[a] = race(a)); GOV28.forEach(a => gov[a] = race(a));
+  let pv = 0, w = 0; ST.forEach(s => { pv += N.st[s.a].fin * s.mv; w += s.mv; });
+  const house = Math.round(217.5 + (pv / w) * 7 + gauss(6));   // seats for your party
+  return { sen, gov, house };
+}
+function drawDB(){
+  const box = $('dbBox'); if(!N.db){ box.style.display = 'none'; return; } box.style.display = '';
+  const done = a => N.st[a].called && N.st[a].rep > .5;
+  let sMe = HOLD, sOp = HOLD, gMe = 0, gOp = 0;
+  SEN28.forEach(a => { if(done(a)) N.db.sen[a] > 0 ? sMe++ : sOp++; });
+  GOV28.forEach(a => { if(done(a)) N.db.gov[a] > 0 ? gMe++ : gOp++; });
+  const frac = ST.reduce((t, s) => t + N.st[s.a].rep * s.mv, 0) / ST.reduce((t, s) => t + s.mv, 0), hMe = Math.round(N.db.house * frac), hOp = Math.round((435 - N.db.house) * frac);
+  const row = (l, a, b, need) => `<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px"><span>${l}</span><span><b style="color:${PC[G.me.p]}">${a}</b> – <b style="color:${PC[G.op.p]}">${b}</b> <span class="note">${need}</span></span></div>`;
+  box.innerHTML = `<b>🏛️ Balance of power</b>${row('Senate', sMe, sOp, '(51 for control)')}${row('House', hMe, hOp, '(218)')}${row('Governors (11 races)', gMe, gOp, '')}<div class="note">Colors: ${PN[G.me.p]} vs ${PN[G.op.p]}. Senate seats not up in 2028 assumed split evenly.</div>`;
+  N.dbFinal = { sMe, sOp, hMe:N.db.house, hOp:435 - N.db.house };
+}
+function sandbox(){
+  const opts = p => POOL[p].map(([n, h]) => `<option value="${h}|${n}">${n}</option>`).join('');
+  modal(`<h2>🧪 Sandbox</h2><p class="note">Set up any matchup and the national mood, then go straight to election night.</p>
+    <label>Democratic nominee</label><select id="sbD">${opts('D')}<option value="">✏️ Custom name…</option></select><input id="sbDn" placeholder="Custom Democrat name">
+    <label>Republican nominee</label><select id="sbR">${opts('R')}<option value="">✏️ Custom name…</option></select><input id="sbRn" placeholder="Custom Republican name">
+    <label>National mood: <span id="sbNv">even</span></label><input id="sbN" type="range" min="-10" max="10" step="0.5" value="0" oninput="$('sbNv').textContent=this.value==0?'even':(this.value<0?'D +'+(-this.value):'R +'+this.value)">
+    <label>Polling error (how surprising the night can be): <span id="sbEv">normal</span></label><input id="sbE" type="range" min="0" max="3" step="1" value="1" oninput="$('sbEv').textContent=['none','normal','big','chaos'][this.value]">
+    <div class="pick" style="margin-top:14px"><button class="go" onclick="sandboxGo()">📺 Go to election night</button><button onclick="closeModal()">Cancel</button></div>`);
+}
+function sandboxGo(){
+  applyYear(null);
+  const pick = (sel, inp, p) => { const v = $(sel).value, cn = $(inp).value.trim(); if(cn) return { n:cn.slice(0, 28), p, h:null }; const [h, n] = (v || '|' + PN[p] + ' candidate').split('|'); return { n, p, h:h || null }; };
+  const d = pick('sbD', 'sbDn', 'D'), r = pick('sbR', 'sbRn', 'R'), mood = +$('sbN').value, err = [0, 1, 2, 3.5][+$('sbE').value];
+  d.vp = { n:'', h:null }; r.vp = { n:'', h:null };
+  G = { sim:true, sandbox:true, errMul:err, me:d, op:r, eff:{}, nat:-mood, polls:{}, feed:[] };   // me = Democrat, so R mood is negative
+  closeModal(); rollPolls(); startNight();
+}
+
 /* ---------------- save ---------------- */
 function saveGame(){ if(G) localStorage.en27_save = JSON.stringify(G); }
 function loadGame(){ try{ G = JSON.parse(localStorage.en27_save); }catch(e){ return; } if(!G) return; if(G.hist) evenYear(G.hist); else applyYear(null); if(G.phase === 'night') return startNight(); show('s-camp'); draw(); }
@@ -524,14 +568,15 @@ function startSim(){
 }
 function startNight(){
   ev('nights');
-  const natErr = gauss(2);
+  const em = G.errMul == null ? 1 : G.errMul, natErr = gauss(2) * em;
   N = { t:18 * 60, st:{}, calls:[], done:false, winner:null };
   ST.forEach(s => {
-    const fin = G.exact ? -s.lean : margin(s) + natErr + gauss(2.5), dur = 60 + s.mv * 9 + (['AZ','NV','CA','AK','UT'].includes(s.a) ? 160 : 0) + rnd(0, 60);
+    const fin = G.exact ? -s.lean : margin(s) + natErr + gauss(2.5) * em, dur = 60 + s.mv * 9 + (['AZ','NV','CA','AK','UT'].includes(s.a) ? 160 : 0) + rnd(0, 60);
     N.st[s.a] = { third:G.exact && third(G.hist).includes(s.a), fin, rep:0, dur, bias:gauss(7), called:null, poll:G.polls[s.a] };
   });
   $('speed').innerHTML = [[1, '1×'], [3, '3×'], [10, '10×'], [40, '40×']].map(([v, l]) => `<button data-v="${v}" class="${SPEED === v ? 'on' : ''}">${l}</button>`).join('');
   document.querySelectorAll('#speed button').forEach(b => b.onclick = () => { SPEED = +b.dataset.v; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b)); });
+  N.db = dbSetup();
   $('alertBox').innerHTML = ''; $('bfeed').innerHTML = '';
   show('s-bc'); clearInterval(timer); timer = setInterval(tick, 250); drawNight();
   ticker(`Polls are about to close. ${G.me.n} (${G.me.p}) vs. ${G.op.n} (${G.op.p}).`);
@@ -573,7 +618,7 @@ function nightColor(s){
 }
 let BSEL = null;
 function drawNight(){
-  $('clock').textContent = clock();
+  $('clock').textContent = clock(); drawDB();
   const [me, op] = calledEV();
   let pvMe = 0, pvOp = 0; ST.forEach(s => { const x = N.st[s.a]; if(N.t < s.close * 60) return; const tot = s.mv * 1e6 * x.rep, sh = .5 + shown(s, x) / 200; pvMe += tot * sh; pvOp += tot * (1 - sh); });
   const side = (c, n, pv, r) => `<div style="width:8px;align-self:stretch;background:${PC[c.p]};border-radius:4px"></div><div><div class="nm">${esc(c.n)} <span class="note">(${c.p})</span></div><div class="pv">${Math.round(pv).toLocaleString()} votes</div></div><div class="num" style="color:${PC[c.p]}">${n}</div>`;
@@ -590,8 +635,9 @@ function winner(){
   const w = cand(N.winner), mine = N.winner === 'me', [me, op] = calledEV();
   $('alertBox').innerHTML = `<div class="alert" style="background:${PC[w.p]};font-size:26px">🇺🇸 GNN PROJECTS: ${esc(w.n.toUpperCase())} WILL BE THE NEXT PRESIDENT OF THE UNITED STATES</div>`;
   ticker(`${w.n} wins the presidency. ${me}–${op} in called states.`);
+  if(G.exact) ev('replays'); if(G.sandbox) ev('sandbox');
   if(G.sim){ ev('simwatched'); return setTimeout(() => modal(`<h2>📺 ${esc(w.n)} wins</h2><p>${esc(G.me.n)} ${me} · ${esc(G.op.n)} ${op} electoral votes (called states).</p><p class="note">Simulated result. Not a prediction.</p><div class="pick"><button class="go" onclick="closeModal();startSim()">Run another night</button><button onclick="closeModal();show('s-title')">Menu</button></div>`), 1500); }
-  if(mine) ev('wins');
+  if(mine){ ev('wins'); if(G.hist) ev('histwins'); if(me >= 400) ev('landslide'); if(me - op <= 10) ev('nailbiter'); if(N.dbFinal && N.dbFinal.sMe >= 51 && N.dbFinal.hMe >= 218) ev('trifecta'); }
   G.done = true; saveGame(); $('contBtn').style.display = 'none';
   setTimeout(() => modal(mine ? `<h2>🎉 You won the presidency!</h2><p>${me} electoral votes.</p><h3>Victory speech</h3>
     <div class="pick" style="flex-direction:column">${['“Tonight, America chose to move forward together. To those who voted for me and those who didn’t: I will be your president too.”', '“They said we couldn’t do it. They were wrong. Tomorrow, we get to work.”', '“This victory belongs to the volunteers who knocked on every door. Thank you.”'].map(t => `<button onclick="speech(this)">${t}</button>`).join('')}</div>`
