@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Studio · GXY Arcade</title>
+<style>
+:root{--bg:#070a12;--pan:#0e1422;--pan2:#131b2d;--line:#1f2a40;--tx:#e6ebf5;--mut:#8b98b3;--acc:#38bdf8;--acc2:#a78bfa;--good:#22c55e;--bad:#ef4444;--gold:#facc15}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1e1b4b55,transparent),var(--bg);color:var(--tx);font-family:"Segoe UI",Inter,Arial,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--pan2);color:var(--tx);font-weight:650}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.pri{background:linear-gradient(135deg,#0ea5e9,#7c3aed);border:0}.pri:hover{filter:brightness(1.12)}
+input,select{font:inherit;background:#0a0f1b;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px 9px}
+.mut{color:var(--mut)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}
+.scr{display:none}.scr.on{display:block}
+/* title */
+#s-title{text-align:center;padding:60px 16px}
+.logo{font:900 54px/1 "Segoe UI",Arial;letter-spacing:-.03em;background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.v2{display:inline-block;background:var(--gold);color:#111;font:900 18px Arial;padding:2px 10px;border-radius:8px;vertical-align:middle;margin-left:8px}
+/* app shell */
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:#0a0f1bcc;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.side .co{font-weight:900;font-size:17px;padding:4px 8px 12px}
+.nav button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;margin:2px 0;color:var(--mut)}
+.nav button.on{background:var(--pan2);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.main{padding:14px 18px 40px;min-width:0}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:110px}.kpi b{display:block;font-size:17px}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.speed{margin-left:auto;display:flex;gap:4px}.speed button{padding:7px 10px}.speed button.on{background:var(--acc);color:#04111d;border-color:var(--acc)}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto}.nav{display:flex;flex-wrap:wrap}.nav button{width:auto}}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 10px;font-size:15px;letter-spacing:.02em}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}td{padding:6px;border-bottom:1px solid #151d2e}
+.bar{height:8px;background:#1a2336;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:#1a2336;color:var(--mut);margin:1px}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.types button{padding:12px 8px;text-align:center}.types button.on{border-color:var(--acc);background:#0c2033}
+.types button .ic{font-size:26px;display:block}
+.parts{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center}
+.feed div{font-size:13px;padding:5px 0;border-bottom:1px solid #151d2e}
+.tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.node{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--pan2);font-size:13px}.node.own{border-color:#14532d;background:#0b1f14}.node.lock{opacity:.45}.node.cur{border-color:var(--acc)}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:14px}.modal.on{display:flex}
+.modal .box{background:var(--pan);border:1px solid #2b3a5a;border-radius:18px;max-width:640px;width:100%;padding:22px;max-height:90vh;overflow:auto;box-shadow:0 30px 80px #000}
+.stars{color:var(--gold);font-size:22px;letter-spacing:2px}
+canvas{width:100%;display:block}
+#toast{position:fixed;left:16px;bottom:16px;display:grid;gap:6px;z-index:60}#toast div{background:#111a2c;border:1px solid var(--acc);padding:9px 14px;border-radius:10px;font-weight:650;font-size:14px;animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+</style>
+<style>
+:root{--acc:#f472b6;--acc2:#fb923c}
+.logo{background:linear-gradient(90deg,#f472b6,#fb923c,#facc15);-webkit-background-clip:text;background-clip:text}
+.pri{background:linear-gradient(135deg,#db2777,#ea580c)}
+.chips{display:flex;gap:4px;align-items:center}.chips i{width:18px;height:18px;border-radius:5px;background:#1a2336;display:inline-block}.chips i.on{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.pick{display:flex;flex-wrap:wrap;gap:6px}.pick button{padding:7px 11px;font-size:13px}.pick button.on{border-color:var(--acc);background:#2a0f20}
+.fitG{color:#22c55e}.fitB{color:#ef4444}
+.hof{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.cab{border-radius:12px;padding:12px 10px;text-align:center;background:linear-gradient(180deg,#1e1b4b,#0e1422);border:2px solid #facc15}
+</style>
+</head>
+<body>
+
+<div class="scr on" id="s-title">
+  <a href="../index.html" style="color:var(--mut);text-decoration:none;font-weight:700">← Arcade</a>
+  <div style="margin-top:30px"><span class="logo">Game Studio</span></div>
+  <p class="mut">It’s 1985. You, a bedroom, and a computer. Make the games people remember.</p>
+  <div style="display:grid;gap:10px;max-width:360px;margin:26px auto">
+    <input id="coName" placeholder="Studio name" maxlength="24" style="text-align:center">
+    <button class="pri" style="font-size:17px;padding:13px" onclick="newGame()">🎮 Start in the bedroom</button>
+    <button id="contBtn" style="display:none" onclick="loadGame()">▶ Continue</button>
+  </div>
+</div>
+
+<div class="scr" id="s-game"><div class="app">
+  <div class="side">
+    <div class="co" id="coLabel"></div>
+    <div class="nav" id="nav"></div>
+    <div class="small mut" style="padding:12px 8px"><a href="../index.html" style="color:var(--mut)">← Arcade</a> · autosaves monthly</div>
+  </div>
+  <div class="main"><div class="top" id="top"></div><div id="pane"></div></div>
+</div></div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =================== data =================== */
+// focus areas: gameplay, visuals, story, audio. Each genre has an ideal mix (sums to 12).
+const FOCUS = [['gp','🕹️ Gameplay'],['gfx','🎨 Visuals'],['st','📖 Story'],['snd','🎵 Audio']];
+const GENRES = {
+  action:['💥 Action',{gp:5,gfx:4,st:1,snd:2}], puzzle:['🧩 Puzzle',{gp:7,gfx:2,st:1,snd:2}], racing:['🏎️ Racing',{gp:5,gfx:4,st:0,snd:3}],
+  sports:['🏈 Sports',{gp:6,gfx:4,st:0,snd:2}], rpg:['🗡️ RPG',{gp:3,gfx:3,st:5,snd:1}], strategy:['♟️ Strategy',{gp:6,gfx:2,st:3,snd:1}],
+  tycoon:['💼 Tycoon',{gp:7,gfx:2,st:2,snd:1}], rhythm:['🥁 Rhythm',{gp:4,gfx:2,st:0,snd:6}], adventure:['🗺️ Adventure',{gp:2,gfx:3,st:6,snd:1}],
+  shooter:['🎯 Shooter',{gp:5,gfx:5,st:1,snd:1}], party:['🎉 Party',{gp:6,gfx:3,st:0,snd:3}], horror:['👻 Horror',{gp:3,gfx:3,st:3,snd:3}],
+};
+// theme: [name, great genres, bad genres]
+const THEMES = {
+  space:['🚀 Space',['shooter','strategy','action'],['sports','rhythm']], fantasy:['🐉 Fantasy',['rpg','adventure','strategy'],['racing','sports']],
+  city:['🏙️ City',['tycoon','racing','action'],['rhythm']], ocean:['🌊 Ocean',['adventure','puzzle','tycoon'],['shooter']],
+  zombies:['🧟 Zombies',['shooter','horror','action'],['tycoon','party']], school:['🏫 School',['adventure','party','puzzle'],['shooter','horror']],
+  food:['🍕 Food',['tycoon','party','puzzle'],['horror','shooter']], animals:['🐾 Animals',['party','adventure','tycoon'],['shooter']],
+  music:['🎸 Music',['rhythm','tycoon','party'],['strategy','shooter']], crime:['🚓 Crime',['action','racing','adventure'],['party','rhythm']],
+  heroes:['🦸 Superheroes',['action','adventure','rpg'],['puzzle','tycoon']], retro:['👾 Retro arcade',['action','puzzle','shooter'],['rpg','adventure']],
+  sport:['⚽ Pro sports',['sports','tycoon','party'],['horror','rpg']], robots:['🤖 Robots',['strategy','action','puzzle'],['horror']],
+};
+// fictional platforms: [name, maker, launch year, peak year, end year, peak audience (M), license fee, likes]
+const PLATFORMS = [
+  ['Home Computer','Generic',1985,2025,2100,60,0,['strategy','tycoon','adventure','rpg']],
+  ['Pixel 8','Mira',1985,1988,1995,30,3e3,['action','puzzle','sports']],
+  ['Pocketeer','Kito',1989,1993,2004,40,8e3,['puzzle','rpg','party']],
+  ['Arcadia 16','Mira',1990,1993,1999,35,2e4,['action','racing','sports']],
+  ['Nova 32','Solaris',1995,1998,2006,60,1e5,['racing','rpg','action']],
+  ['Orbit 64','Kito',1996,1998,2003,30,1e5,['party','action','racing']],
+  ['Nova 2','Solaris',2000,2004,2013,120,2e5,['sports','action','racing']],
+  ['Pocketeer Duo','Kito',2004,2008,2015,140,1.5e5,['puzzle','party','rpg']],
+  ['Orbit Wave','Kito',2006,2008,2014,100,2e5,['party','sports','rhythm']],
+  ['Nova 3','Solaris',2006,2010,2017,85,3e5,['shooter','action','sports']],
+  ['Smartphones','Everyone',2008,2030,2100,2000,5e4,['puzzle','tycoon','party']],
+  ['Nova 4','Solaris',2013,2018,2024,110,4e5,['action','shooter','adventure']],
+  ['VR Headsets','Various',2016,2035,2100,40,2e5,['rhythm','horror','action']],
+  ['Switcheroo','Kito',2017,2021,2030,130,3e5,['party','adventure','puzzle']],
+  ['Nova 5','Solaris',2020,2025,2032,90,5e5,['shooter','action','sports']],
+  ['Cloud Play','Stratus',2022,2040,2100,150,3e5,['strategy','shooter','rpg']],
+];
+// engine features: [year, name, rp]
+const ENGINE = [[1985,'2D sprites',0],[1987,'Color palettes',30],[1989,'Smooth scrolling',50],[1992,'Digital audio',80],[1994,'CD storage',110],[1995,'3D graphics',160],[1998,'Analog control',140],[2000,'Online play',220],[2003,'Physics engine',260],[2006,'HD graphics',320],[2006,'Motion controls',260],[2008,'Touch controls',240],[2011,'Cloud saves',260],[2016,'VR support',420],[2019,'Ray tracing',520],[2024,'AI characters',650],[2030,'Neural worlds',800]];
+// size: [name, weeks, min team, price, budget, quality cap]
+const SIZES = [['Small',8,1,10,2e3,8.2],['Medium',16,3,30,2e5,9.1],['Big',28,8,50,2e6,9.6],['Epic',44,20,60,1.5e7,10]];
+const OFFICES = [['🛏️ Bedroom',1,0,0],['🚗 Garage',4,3e4,500],['🏢 Small studio',12,3e5,4e3],['🏬 Studio floor',35,2.5e6,15e3],['🏰 Big studio',100,2e7,50e3],['🌆 Mega studio',300,1.2e8,150e3]];
+const ROLES = { code:['💻 Programmers','Gameplay, fewer bugs, engine research'], art:['🎨 Artists','Visuals'], wri:['✍️ Writers','Story'], snd:['🎧 Sound designers','Audio'], qa:['🐞 Testers','Catch bugs before launch'] };
+const OUTLETS = ['Pixel Gazette','Joystick Weekly','Save Point','Respawn Review','The Cartridge'];
+const MKT = [['None',0,0],['Magazine ads',5e4,.2],['TV spots',5e5,.45],['Worldwide push',5e6,.8]];
+const RIVALS = ['Bitwise','Moonlit Games','Crank Studios','Polygon Pals','Hydra Interactive'];
+
+/* =================== helpers =================== */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = s => { let u = 0, v = 0; while(!u) u = Math.random(); while(!v) v = Math.random(); return s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const money = n => { const s = n < 0 ? '-' : '', a = Math.abs(n); return s + '$' + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? (a / 1e3).toFixed(0) + 'K' : Math.round(a)); };
+const num = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : Math.round(n) + '';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const modal = h => { $('mbox').innerHTML = h; $('modal').classList.add('on'); };
+const closeModal = () => $('modal').classList.remove('on');
+const toast = t => { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 3200); };
+const gev = (t, v) => { try{ if(window.GXY) GXY.event('game-studio', t, v); }catch(e){} };
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let G = null, TAB = 'dash', timer = null, SPEED = 0, P = null;
+
+/* =================== model =================== */
+const yr = () => G.year + G.week / 52;
+const sal = () => Math.round(800 * Math.pow(1.035, G.year - 1985));
+const staffN = () => Object.values(G.staff).reduce((a, b) => a + b, 0) + 1;   // +1 = you
+function audience(pl){   // millions of owners right now
+  const [, , y0, py, ye, peak] = pl, y = yr();
+  if(pl[0] === 'Home Computer') return 4 + (y - 1985) * 2.5;
+  if(y < y0 || y > ye + 4) return 0;
+  const up = clamp((y - y0 + .3) / Math.max(1, py - y0), 0, 1), dn = y > ye ? Math.max(0, 1 - (y - ye) / 4) : 1;
+  return peak * (up * up * (3 - 2 * up)) * dn * (pl[0] === 'Home Computer' ? clamp((y - 1980) / 30, .1, 1) : 1);
+}
+const livePlatforms = () => PLATFORMS.filter(p => p[2] <= G.year && audience(p) > .5);
+const expectTech = () => ENGINE.filter(e => e[0] <= yr() - 1).length;
+const techScore = () => clamp(ENGINE.filter((e, i) => G.engine[i]).length / Math.max(1, expectTech()), 0, 1.15);
+const rpWeek = () => .6 + G.staff.code * .45;
+function teamSkill(f){ const m = { gp:'code', gfx:'art', st:'wri', snd:'snd' }[f]; return clamp(.35 + Math.log2(1 + G.staff[m]) * .2 + G.xp[f] * .002, .35, 1.3); }
+function themeFit(g, t){ const T = THEMES[t]; return T[1].includes(g) ? 1 : T[2].includes(g) ? -1 : 0; }
+function focusMatch(g, focus){ const ideal = GENRES[g][1]; let d = 0; FOCUS.forEach(([k]) => d += Math.abs((focus[k] || 0) - ideal[k])); return clamp(1 - d / 14, 0, 1); }
+function predict(p){
+  const pl = PLATFORMS[p.pl], fit = themeFit(p.genre, p.theme), fm = focusMatch(p.genre, p.focus), plFit = pl[7].includes(p.genre) ? 1 : 0;
+  let team = 0; FOCUS.forEach(([k]) => team += (p.focus[k] || 0) * teamSkill(k)); team /= 12;
+  const repeat = G.games.filter(x => x.genre === p.genre && x.theme === p.theme && G.year - x.year < 3).length;
+  const expect = Math.min(1.2, (yr() - 1985) * .04);   // players get pickier every year
+  const q = 2 + fm * 2.4 + fit * .9 + plFit * .4 + techScore() * 1.5 + team * 2.6 - expect - repeat * .8 + (G.trend === p.genre ? .4 : 0) + (p.sequel ? .3 : 0);
+  return { q:Math.min(SIZES[p.size][5], q), fit, fm, plFit, repeat };
+}
+
+/* =================== new / save =================== */
+function newGame(){
+  const name = ($('coName').value || 'Bedroom Bits').trim().slice(0, 24);
+  G = { name, year:1985, week:0, cash:15000, fans:0, rp:0, engine:{ 0:1 }, research:null, staff:{ code:0, art:0, wri:0, snd:0, qa:0 }, office:0, xp:{ gp:0, gfx:0, st:0, snd:0 },
+    games:[], dev:null, notes:{}, feed:[], hist:[], awards:[], trend:null, trendW:0, hall:[], totalUnits:0, rivals:RIVALS.map(n => ({ n, fans:rnd(1e4, 1e5), next:Math.floor(rnd(10, 40)) })), ach:{} };
+  news(`🛏️ ${name} is founded in a bedroom. Just you and a computer.`);
+  saveGame(); enterGame();
+  modal(`<h2>Welcome to Game Studio</h2><p>It’s 1985, and <b>${esc(name)}</b> is just you.</p><ol style="line-height:1.7"><li>Pick a <b>genre</b>, a <b>theme</b> and a <b>platform</b>.</li><li>Split 12 points of <b>focus</b> between gameplay, visuals, story and audio. Every genre wants a different mix.</li><li>Make choices during development, then read the reviews.</li><li>Your <b>notebook</b> remembers what worked. Games that score 9+ enter the <b>GXY Arcade Hall of Fame</b>.</li></ol><button class="pri" onclick="closeModal();TAB='make';render()">Make my first game</button>`);
+}
+function saveGame(){ if(G) localStorage.gs_save = JSON.stringify(G); }
+function loadGame(){ try{ G = JSON.parse(localStorage.gs_save); }catch(e){} if(G) enterGame(); }
+if(localStorage.gs_save) $('contBtn').style.display = '';
+function enterGame(){ document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 's-game')); setSpeed(0); render(); }
+function news(t){ G.feed.unshift(`${MONTHS[Math.min(11, Math.floor(G.week / 4.34))]} ${G.year}: ${t}`); G.feed = G.feed.slice(0, 60); }
+
+/* =================== time =================== */
+function setSpeed(s){ SPEED = s; clearInterval(timer); if(s) timer = setInterval(tick, [0, 1000, 450, 180][s]); renderTop(); }
+function tick(){
+  if($('modal').classList.contains('on')) return;
+  G.week++; if(G.week >= 52){ G.week = 0; G.year++; newYear(); }
+  // research
+  if(G.research != null){ G.rp += rpWeek(); const e = ENGINE[G.research]; if(G.rp >= e[2]){ G.rp -= e[2]; G.engine[G.research] = 1; news(`🔧 Engine upgrade done: ${e[1]}.`); toast('🔧 ' + e[1]); G.research = null; } } else G.rp += rpWeek() * .4;
+  // development
+  if(G.dev){ const d = G.dev; d.done++; FOCUS.forEach(([k]) => G.xp[k] += (d.focus[k] || 0) * .02);
+    d.bugs += rnd(.3, 1.2) * (1 - Math.min(.7, G.staff.qa * .08)) * (d.crunch ? 1.6 : 1);
+    if(!d.m1 && d.done >= d.weeks / 3){ d.m1 = 1; devMoment(); }
+    else if(!d.m2 && d.done >= d.weeks * 2 / 3){ d.m2 = 1; devMoment(); }
+    if(d.done >= d.weeks) release(); }
+  if(G.contract > 0 && --G.contract === 0){ const pay = contractPay(); G.cash += pay; G.xp.gp += 2; news(`💼 Contract job finished. ${money(pay)} paid.`); toast(`💼 +${money(pay)}`); }
+  sell();
+  if(G.trendW > 0 && --G.trendW === 0){ news(`📉 The ${GENRES[G.trend][0].slice(3)} craze is over.`); G.trend = null; }
+  G.rivals.forEach(r => { if(--r.next <= 0){ r.next = Math.floor(rnd(25, 60)); const g = shuffle(Object.keys(GENRES))[0], t = shuffle(Object.keys(THEMES))[0], sc = clamp(6.5 + gauss(1.3), 3, 9.8); if(sc >= 8 || Math.random() < .3) news(`🏁 ${r.n} released a ${THEMES[t][0].slice(3).toLowerCase()} ${GENRES[g][0].slice(3).toLowerCase()} game (${sc.toFixed(1)}/10).`); r.best = Math.max(r.best || 0, G.year * 100 + sc); r.lastScore = sc; r.lastYear = G.year; } });
+  const pay = (staffN() - 1) * sal() + OFFICES[G.office][3]; G.cash -= pay; G.wkCost = pay;
+  if(G.week % 4 === 0){ G.hist.push(Math.round(G.cash)); G.hist = G.hist.slice(-120); if(Math.random() < .2) randomEvent(); saveGame(); }
+  if(G.week === 50) awardsShow();
+  if(G.cash < -1e5 && !G.warned){ G.warned = true; modal(`<h2>⚠️ The studio is broke</h2><p>Let some people go, or ship something small to bring in cash.</p><button onclick="closeModal()">OK</button>`); }
+  if(G.cash > 0) G.warned = false;
+  checkAch(); render();
+}
+function newYear(){
+  PLATFORMS.forEach(p => { if(p[2] === G.year) { news(`🆕 ${p[1]} launched a new console: the ${p[0]}!`); toast(`🆕 ${p[0]} is out`); } if(p[4] === G.year) news(`📼 ${p[1]} stopped making the ${p[0]}.`); });
+  ENGINE.forEach(e => { if(e[0] === G.year && e[2]) news(`💡 New tech to research: ${e[1]}.`); });
+}
+function randomEvent(){
+  const E = [
+    () => { G.trend = shuffle(Object.keys(GENRES))[0]; G.trendW = 26; news(`🔥 ${GENRES[G.trend][0].slice(3)} games are suddenly everywhere. Players want more.`); toast(`🔥 ${GENRES[G.trend][0]} craze`); },
+    () => { const g = G.games.filter(g => g.on).sort((a, b) => b.score - a.score)[0]; if(!g) return; g.hype += .4; news(`📺 A famous streamer can't stop playing ${g.name}. Sales jump!`); },
+    () => { G.fans += 2000 + G.fans * .03; news('💌 A fan club sent a giant box of letters. Your fan base is growing.'); },
+    () => { if(G.staff.code < 2) return; G.staff.code--; news(`🕵️ ${shuffle(RIVALS)[0]} hired away one of your programmers.`); },
+    () => { G.rp += 30 + G.staff.code * 4; news('🎓 A game jam weekend gave your team fresh ideas. Research boost!'); },
+    () => { if(G.cash < 5e4) return; const c = Math.round(G.cash * .03); G.cash -= c; news(`⚖️ A publisher dispute cost you ${money(c)} in legal fees.`); },
+  ];
+  E[Math.floor(Math.random() * E.length)]();
+}
+
+/* =================== development =================== */
+const MOMENTS = [
+  ['🐞 A nasty bug', 'A crash bug keeps showing up in the main level.', [['Delay 2 weeks and fix it', d => { d.weeks += 2; d.bugs = Math.max(0, d.bugs - 6); }], ['Patch it later', d => { d.bugs += 4; }]]],
+  ['💡 A wild idea', 'Someone pitches a big new feature halfway through.', [['Add it (+3 weeks)', d => { d.weeks += 3; d.bonus += .5; }], ['Stay focused', d => { d.bonus += .1; }]]],
+  ['😩 Crunch time?', 'The team is behind schedule.', [['Crunch: work weekends', d => { d.crunch = 1; d.weeks -= 2; G.morale -= .2; }], ['Slip the date 3 weeks', d => { d.weeks += 3; }]]],
+  ['🧪 Playtest day', 'Players tried the game at a local store.', [['Listen and rework (+2 weeks)', d => { d.weeks += 2; d.bonus += .45; }], ['Trust your gut', d => { d.bonus += Math.random() < .5 ? .3 : -.3; }]]],
+  ['🎵 Soundtrack', 'A local band offers to make your soundtrack.', [['Hire them ($)', d => { const c = 3e3 * Math.pow(1.1, G.year - 1985); G.cash -= c; d.bonus += .3; }], ['Make it in-house', d => {}]]],
+  ['📰 Magazine preview', 'A magazine wants an early look.', [['Show it off', d => { d.hype += .25; d.bugs += 1; }], ['Keep it secret', d => { d.hype += .05; }]]],
+];
+function devMoment(){
+  const m = MOMENTS[Math.floor(Math.random() * MOMENTS.length)];
+  modal(`<div class="mut small">DURING DEVELOPMENT · ${esc(G.dev.name)}</div><h2 style="margin-top:4px">${m[0]}</h2><p>${m[1]}</p><div style="display:grid;gap:8px">${m[2].map((o, i) => `<button onclick="pickMoment(${MOMENTS.indexOf(m)},${i})">${o[0]}</button>`).join('')}</div>`);
+}
+function pickMoment(mi, oi){ MOMENTS[mi][2][oi][1](G.dev); G.dev.weeks = Math.max(G.dev.done + 1, G.dev.weeks); closeModal(); render(); }
+function startGame(){
+  const s = SIZES[P.size], pl = PLATFORMS[P.pl], cost = s[4] * Math.pow(1.03, G.year - 1985) + pl[6] + MKT[P.mkt][1];
+  if(staffN() < s[2]) return toast(`A ${s[0].toLowerCase()} game needs at least ${s[2]} people.`);
+  if(G.cash < cost) return toast(`You need ${money(cost)}.`);
+  const tot = FOCUS.reduce((a, [k]) => a + (P.focus[k] || 0), 0); if(tot !== 12) return toast('Use all 12 focus points.');
+  G.cash -= cost;
+  const team = Math.max(1, staffN());
+  G.dev = { ...P, focus:{ ...P.focus }, weeks:Math.max(4, Math.round(s[1] * (1.6 - Math.min(.8, team / (s[2] * 3))))), done:0, bugs:0, bonus:0, hype:MKT[P.mkt][2], crunch:0, year0:G.year };
+  news(`🛠️ Work starts on ${P.name}.`); P = null; TAB = 'dash'; render(); if(!SPEED) setSpeed(1);
+}
+function release(){
+  const d = G.dev, pr = predict(d), bugPen = Math.min(2.5, Math.max(0, d.bugs - 4 - G.staff.qa * 2) * .12);
+  const score = +clamp(Math.min(SIZES[d.size][5], pr.q + d.bonus - bugPen + gauss(.45)), 1, 10).toFixed(1);
+  const g = { id:Date.now(), name:d.name, genre:d.genre, theme:d.theme, pl:d.pl, size:d.size, year:G.year, score, price:SIZES[d.size][3], hype:d.hype + (score >= 8.5 ? .3 : 0), age:0, units:0, rev:0, wk:[], on:true, sequel:d.sequel };
+  G.games.push(g); G.dev = null; G.morale = Math.min(1, (G.morale || 1) + .1);
+  G.notes[d.genre + '|' + d.theme] = pr.fit; G.notes['f|' + d.genre] = Math.max(G.notes['f|' + d.genre] || 0, pr.fm); G.notes['p|' + d.pl + '|' + d.genre] = pr.plFit;
+  gev('releases'); gev('topscore', Math.round(score * 10));
+  if(score >= 9){ G.hall.push({ name:g.name, year:g.year, score, genre:g.genre }); gev('hall'); news(`🏛️ ${g.name} was inducted into the GXY Arcade Hall of Fame!`); }
+  news(`🎮 ${g.name} is out on ${PLATFORMS[g.pl][0]}. Reviews: ${score}/10.`);
+  const tips = [];
+  if(pr.fm < .6) tips.push(`The focus felt off for a ${GENRES[d.genre][0].slice(3).toLowerCase()} game.`);
+  if(pr.fit > 0) tips.push(`${THEMES[d.theme][0].slice(3)} and ${GENRES[d.genre][0].slice(3).toLowerCase()} are a perfect match.`); if(pr.fit < 0) tips.push(`${THEMES[d.theme][0].slice(3)} was a strange fit for this genre.`);
+  if(pr.repeat) tips.push('Players have seen this combo from you recently.');
+  if(techScore() < .7) tips.push('The tech looks dated. Research engine upgrades.');
+  if(bugPen > .5) tips.push('Too many bugs. Hire testers.');
+  const q = score >= 9 ? ['Masterpiece.', 'An all-time great.', 'Instant classic.'] : score >= 7.5 ? ['Great fun.', 'Hard to put down.', 'Highly recommended.'] : score >= 6 ? ['Decent.', 'Good, not great.', 'Worth a weekend.'] : ['Rough around the edges.', 'Skip it.', 'Needed more time.'];
+  modal(`<div class="mut small">REVIEWS ARE IN</div><h2 style="margin-top:4px">${esc(g.name)}</h2><div style="font-size:44px;font-weight:900">${score}<span class="mut" style="font-size:18px">/10</span></div>
+    <div class="grid" style="margin:10px 0">${shuffle(OUTLETS).slice(0, 3).map((o, i) => `<div class="card" style="padding:9px"><b>${o}</b> · ${clamp(score + gauss(.5), 1, 10).toFixed(1)}<div class="mut">“${q[i]}”</div></div>`).join('')}</div>
+    ${tips.length ? `<div class="card" style="background:#0a0f1b"><b>📓 Added to your notebook</b>${tips.map(t => `<div class="small">• ${t}</div>`).join('')}</div>` : ''}
+    ${score >= 9 ? '<p style="color:var(--gold);font-weight:800">🏛️ Inducted into the GXY Arcade Hall of Fame!</p>' : ''}<button class="pri" style="margin-top:10px" onclick="closeModal()">Watch it sell</button>`);
+}
+function sell(){
+  G.games.filter(g => g.on).forEach(g => {
+    const aud = audience(PLATFORMS[g.pl]) * 1e6, life = g.age < 2 ? .6 : Math.exp(-(g.age - 2) / (g.score >= 8 ? 40 : 22));
+    const fanF = .4 + G.fans / (G.fans + 2e5), trend = G.trend === g.genre ? 1.4 : 1;
+    const units = Math.round(aud * .00009 * Math.pow(g.score / 10, 4) * fanF * (1 + g.hype * Math.exp(-g.age / 8)) * life * trend * [1, 1.6, 2.6, 3.6][g.size] * rnd(.9, 1.1));
+    g.age++; g.units += units; g.wk.push(units); g.wk = g.wk.slice(-26);
+    const rev = units * g.price * .7; g.rev += rev; G.cash += rev; G.totalUnits += units;
+    G.fans += units * .02 * clamp((g.score - 4) / 5, .05, 1.3);
+    if(g.age > 20 && units < 30){ g.on = false; news(`📦 ${g.name} left store shelves after selling ${num(g.units)}.`); }
+  });
+  G.fans *= .9993;
+}
+function awardsShow(){
+  const mine = G.games.filter(g => g.year === G.year).sort((a, b) => b.score - a.score)[0];
+  const best = G.rivals.filter(r => r.lastYear === G.year).sort((a, b) => b.lastScore - a.lastScore)[0];
+  if(!mine && !best) return;
+  const won = mine && (!best || mine.score >= best.lastScore);
+  if(won){ G.awards.push({ y:G.year, name:mine.name }); G.fans += 2e4 + G.fans * .05; gev('goty'); }
+  modal(`<div class="mut small">LIVE FROM THE GXY GAME AWARDS</div><h2 style="margin-top:4px">🏆 Game of the Year ${G.year}</h2><p>And the winner is…</p><h2 style="color:${won ? 'var(--gold)' : 'var(--tx)'}">${won ? esc(mine.name) + ' by ' + esc(G.name) : 'the latest game from ' + esc(best.n)}</h2><p>${won ? '🎉 Your studio takes home the big one!' : mine ? `${esc(mine.name)} was nominated. Next year!` : ''}</p><button class="pri" onclick="closeModal()">Continue</button>`);
+}
+function checkAch(){ const once = (k, ok) => { if(ok && !G.ach[k]){ G.ach[k] = 1; gev(k, 1); } }; once('million', G.totalUnits >= 1e6); once('bigstudio', G.office >= 4); once('y2000', G.year >= 2000); }
+
+/* =================== actions =================== */
+function newProject(sequelOf){
+  const s = sequelOf != null ? G.games.find(g => g.id === sequelOf) : null;
+  const pl = livePlatforms().sort((a, b) => audience(b) - audience(a))[0];
+  P = { name:s ? s.name.replace(/ \d+$/, '') + ' ' + ((+(s.name.match(/ (\d+)$/) || [0, 1])[1]) + 1) : '', genre:s ? s.genre : 'action', theme:s ? s.theme : 'space', pl:PLATFORMS.indexOf(pl), size:0, focus:{ gp:3, gfx:3, st:3, snd:3 }, mkt:0, sequel:!!s };
+  TAB = 'make'; render();
+}
+function setF(k, d){ const tot = FOCUS.reduce((a, [x]) => a + (P.focus[x] || 0), 0); const v = (P.focus[k] || 0) + d; if(v < 0 || v > 8 || (d > 0 && tot >= 12)) return; P.focus[k] = v; render(); }
+function hire(r, n){ if(n > 0 && staffN() + n > OFFICES[G.office][1]) return toast(`${OFFICES[G.office][0].slice(3)} only fits ${OFFICES[G.office][1]}. Move somewhere bigger.`); G.staff[r] = Math.max(0, G.staff[r] + n); render(); }
+function moveOffice(){ const o = OFFICES[G.office + 1]; if(!o) return; if(G.cash < o[2]) return toast('Not enough money.'); G.cash -= o[2]; G.office++; news(`🏢 Moved into a ${o[0].slice(3).toLowerCase()}!`); render(); }
+const contractPay = () => Math.round((6e3 + staffN() * 4e3) * Math.pow(1.05, G.year - 1985));
+function takeContract(){ if(G.dev || G.contract) return; G.contract = 6; news('💼 You took a contract job making someone else’s game.'); if(!SPEED) setSpeed(1); render(); }
+function remaster(id){ const g = G.games.find(g => g.id === id), pl = livePlatforms().sort((a, b) => audience(b) - audience(a))[0], c = 2e4 * Math.pow(1.08, G.year - 1985); if(G.cash < c) return toast(`A remaster costs ${money(c)}.`); G.cash -= c;
+  const ng = { ...g, id:Date.now(), name:g.name + ' Remastered', pl:PLATFORMS.indexOf(pl), year:G.year, score:+clamp(g.score - .6 + techScore() * .4, 1, 9.5).toFixed(1), age:0, units:0, rev:0, wk:[], on:true, hype:.3, price:Math.round(g.price * .6) };
+  G.games.push(ng); gev('remaster'); news(`💿 ${ng.name} is out on ${pl[0]}.`); toast('💿 Remaster released'); render(); }
+
+/* =================== render =================== */
+const NAV = [['dash','📊 Dashboard'],['make','🎮 New game'],['games','📦 My games'],['notes','📓 Notebook'],['engine','🔧 Engine'],['studio','🏢 Studio'],['platforms','🕹️ Platforms'],['hall','🏛️ Hall of Fame']];
+function render(){
+  if(!G) return;
+  $('coLabel').textContent = G.name;
+  $('nav').innerHTML = NAV.map(([k, l]) => `<button class="${TAB === k ? 'on' : ''}" onclick="TAB='${k}';render()">${l}</button>`).join('');
+  renderTop(); const y = scrollY;
+  $('pane').innerHTML = ({ dash, make, games, notes, engine, studio, platforms, hall })[TAB]();
+  if(TAB === 'dash') drawChart(); if(Math.abs(scrollY - y) > 2) scrollTo(0, y);
+}
+function renderTop(){
+  if(!G) return;
+  $('top').innerHTML = `<div class="kpi"><span>Date</span><b>${MONTHS[Math.min(11, Math.floor(G.week / 4.34))]} ${G.year}</b></div><div class="kpi"><span>Cash</span><b class="${G.cash < 0 ? 'bad' : ''}">${money(G.cash)}</b></div>
+    <div class="kpi"><span>Fans</span><b>${num(G.fans)}</b></div><div class="kpi"><span>Research</span><b>${Math.floor(G.rp)}</b></div><div class="kpi"><span>Team</span><b>${staffN()}</b></div>
+    <div class="speed">${['⏸','▶','▶▶','▶▶▶'].map((l, i) => `<button class="${SPEED === i ? 'on' : ''}" onclick="setSpeed(${i})">${l}</button>`).join('')}</div>`;
+}
+function drawChart(){
+  const c = $('chart'); if(!c) return; const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = 150 * devicePixelRatio, x = c.getContext('2d'), d = G.hist.length ? G.hist : [G.cash];
+  const mx = Math.max(...d, 1), mn = Math.min(...d, 0), Y = v => h - 8 - (v - mn) / (mx - mn || 1) * (h - 16);
+  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#f472b6'); g.addColorStop(1, '#fb923c');
+  x.strokeStyle = g; x.lineWidth = 3 * devicePixelRatio; x.beginPath(); d.forEach((v, i) => { const X = i / Math.max(1, d.length - 1) * w; i ? x.lineTo(X, Y(v)) : x.moveTo(X, Y(v)); }); x.stroke();
+}
+function dash(){
+  const on = G.games.filter(g => g.on), d = G.dev;
+  return `<div class="grid g2"><div class="card"><h3>🛠️ In development</h3>${d ? `<b>${esc(d.name)}</b><div class="small mut">${GENRES[d.genre][0]} · ${THEMES[d.theme][0]} · ${PLATFORMS[d.pl][0]} · ${SIZES[d.size][0]}</div><div class="bar" style="margin:8px 0"><i style="width:${d.done / d.weeks * 100}%"></i></div><div class="small">${d.weeks - d.done} weeks left · bugs found: ${Math.round(d.bugs)}</div>`
+      : G.contract ? `<b>💼 Contract job</b><div class="small mut">${G.contract} weeks left · pays ${money(contractPay())}</div>` : `<p class="mut">Nothing in the works.</p><button class="pri" onclick="newProject()">🎮 Start a new game</button> <button onclick="takeContract()">💼 Contract job (6 weeks, ${money(contractPay())})</button>`}</div>
+    <div class="card"><h3>💰 Cash</h3><canvas id="chart" height="150"></canvas></div></div>
+    <div class="grid g2" style="margin-top:12px"><div class="card"><h3>📦 Selling now</h3>${on.length ? `<table><tr><th>Game</th><th>Score</th><th>Last week</th><th>Total</th></tr>${on.map(g => `<tr><td>${esc(g.name)}</td><td>${g.score}</td><td>${num(g.wk[g.wk.length - 1] || 0)}</td><td>${num(g.units)}</td></tr>`).join('')}</table>` : '<p class="mut">Nothing on shelves.</p>'}</div>
+    <div class="card feed"><h3>📰 News</h3>${G.feed.slice(0, 12).map(t => `<div>${esc(t)}</div>`).join('')}</div></div>`;
+}
+function make(){
+  if(G.contract) return `<div class="card"><p>💼 Finish your contract job first (${G.contract} weeks).</p></div>`;
+  if(G.dev) return `<div class="card"><p>You're already making <b>${esc(G.dev.name)}</b>. One game at a time for now.</p></div>`;
+  if(!P) newProject();
+  const pr = predict(P), s = SIZES[P.size], pl = PLATFORMS[P.pl], tot = FOCUS.reduce((a, [k]) => a + (P.focus[k] || 0), 0);
+  const cost = s[4] * Math.pow(1.03, G.year - 1985) + pl[6] + MKT[P.mkt][1];
+  const fitNote = k => { const n = G.notes[k + '|' + P.theme]; return n == null ? '' : n > 0 ? ' fitG' : n < 0 ? ' fitB' : ''; };
+  return `<div class="card"><h3>🎮 New game ${P.sequel ? '<span class="tag">Sequel</span>' : ''}</h3><input value="${esc(P.name)}" placeholder="Game title" maxlength="32" oninput="P.name=this.value" style="width:100%;max-width:420px;font-size:17px"></div>
+    <div class="grid g2" style="margin-top:12px"><div class="card"><h3>Genre</h3><div class="pick">${Object.entries(GENRES).map(([k, g]) => `<button class="${P.genre === k ? 'on' : ''}${fitNote(k)}" onclick="P.genre='${k}';render()">${g[0]}</button>`).join('')}</div>
+      <h3 style="margin-top:14px">Theme</h3><div class="pick">${Object.entries(THEMES).map(([k, t]) => `<button class="${P.theme === k ? 'on' : ''}" onclick="P.theme='${k}';render()">${t[0]}</button>`).join('')}</div>
+      <p class="small mut">Green genres worked with this theme before, red ones flopped (from your notebook).</p></div>
+    <div class="card"><h3>Platform</h3><div class="pick">${livePlatforms().map(p => { const i = PLATFORMS.indexOf(p); return `<button class="${P.pl === i ? 'on' : ''}" onclick="P.pl=${i};render()">${p[0]}<div class="small mut">${num(audience(p))}M owners${p[6] ? ' · ' + money(p[6]) + ' license' : ''}</div></button>`; }).join('')}</div>
+      <h3 style="margin-top:14px">Size</h3><div class="pick">${SIZES.map((z, i) => `<button class="${P.size === i ? 'on' : ''}" ${staffN() < z[2] ? 'disabled' : ''} onclick="P.size=${i};render()">${z[0]}<div class="small mut">${z[2]}+ people · $${z[3]}</div></button>`).join('')}</div></div></div>
+    <div class="grid g2" style="margin-top:12px"><div class="card"><h3>Focus · ${tot}/12 points</h3>${FOCUS.map(([k, n]) => `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><span style="width:110px">${n}</span><button style="padding:3px 10px" onclick="setF('${k}',-1)">−</button><span class="chips">${Array.from({ length:8 }, (_, i) => `<i class="${i < (P.focus[k] || 0) ? 'on' : ''}"></i>`).join('')}</span><button style="padding:3px 10px" onclick="setF('${k}',1)">+</button></div>`).join('')}
+      ${G.notes['f|' + P.genre] != null ? `<p class="small mut">📓 Best focus match so far for this genre: ${Math.round(G.notes['f|' + P.genre] * 100)}%</p>` : '<p class="small mut">📓 You haven’t made this genre yet. Experiment!</p>'}</div>
+    <div class="card"><h3>Marketing & budget</h3><select onchange="P.mkt=+this.value;render()">${MKT.map((m, i) => `<option value="${i}" ${P.mkt === i ? 'selected' : ''}>${m[0]}${m[1] ? ' (' + money(m[1]) + ')' : ''}</option>`).join('')}</select>
+      <div style="margin-top:12px">Total cost: <b>${money(cost)}</b></div><div class="small mut">${pr.repeat ? '⚠️ You made this combo recently. Players may be bored. ' : ''}${G.trend === P.genre ? '🔥 This genre is trending! ' : ''}</div>
+      <button class="pri" style="width:100%;margin-top:12px;padding:12px" onclick="startGame()">🛠️ Start development</button></div></div>`;
+}
+function games(){
+  const list = [...G.games].reverse();
+  return `<div class="card"><h3>📦 All games</h3>${list.length ? `<table><tr><th>Game</th><th>Year</th><th>Platform</th><th>Score</th><th>Sold</th><th>Earned</th><th></th></tr>${list.map(g => `<tr><td>${esc(g.name)}<div class="small mut">${GENRES[g.genre][0]} · ${THEMES[g.theme][0]}</div></td><td>${g.year}</td><td>${PLATFORMS[g.pl][0]}</td><td>${g.score}</td><td>${num(g.units)}</td><td>${money(g.rev)}</td>
+    <td style="white-space:nowrap">${!G.dev ? `<button style="padding:4px 8px" onclick="newProject(${g.id})">Sequel</button>` : ''} ${g.score >= 7 && !g.on && G.year - g.year >= 5 ? `<button style="padding:4px 8px" onclick="remaster(${g.id})">Remaster</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="mut">No games yet.</p>'}
+    <p class="small mut">Sequels of good games get a boost. Hits that are 5+ years old can be remastered for today's platforms.</p></div>`;
+}
+function notes(){
+  const rows = Object.keys(GENRES).map(g => `<tr><td>${GENRES[g][0]}</td>${Object.keys(THEMES).map(t => { const n = G.notes[g + '|' + t]; return `<td style="text-align:center">${n == null ? '<span class="mut">·</span>' : n > 0 ? '✅' : n < 0 ? '❌' : '➖'}</td>`; }).join('')}<td>${G.notes['f|' + g] != null ? Math.round(G.notes['f|' + g] * 100) + '%' : '?'}</td></tr>`).join('');
+  return `<div class="card" style="overflow:auto"><h3>📓 Notebook</h3><p class="small mut">Every game you release teaches you something. ✅ great match · ➖ okay · ❌ bad match. Focus % is your best focus mix so far for that genre.</p>
+    <table><tr><th></th>${Object.values(THEMES).map(t => `<th title="${t[0]}" style="text-align:center">${t[0].split(' ')[0]}</th>`).join('')}<th>Focus</th></tr>${rows}</table></div>`;
+}
+function engine(){
+  return `<div class="card"><h3>🔧 Engine · ${rpWeek().toFixed(1)} research/week</h3><p class="small mut">Players expect the tech of the year before. Your tech level: <b>${Math.round(techScore() * 100)}%</b>. Programmers research faster.</p>
+    <div class="tree">${ENGINE.map((e, i) => { const own = G.engine[i], lock = e[0] > G.year, cur = G.research === i; return `<div class="node ${own ? 'own' : lock ? 'lock' : ''} ${cur ? 'cur' : ''}"><b>${e[1]}</b><div class="small mut">${e[0]}</div>${own ? '<div class="small good">✔ In your engine</div>' : lock ? `<div class="small">🔒 ${e[0]}</div>` : cur ? `<div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, G.rp / e[2] * 100)}%"></i></div>` : `<button style="margin-top:6px;padding:5px 10px" onclick="G.research=${i};render()">Research · ${e[2]}</button>`}</div>`; }).join('')}</div></div>`;
+}
+function studio(){
+  const o = OFFICES[G.office], n = OFFICES[G.office + 1];
+  return `<div class="grid g2"><div class="card"><h3>🏢 Studio</h3><div style="font-size:20px">${o[0]}</div><div class="small mut">${staffN()} / ${o[1]} people · rent ${money(o[3])}/week</div>${n ? `<button class="pri" style="margin-top:10px" onclick="moveOffice()">Move to ${n[0]} · ${money(n[2])}</button>` : '<p class="good">The biggest studio there is.</p>'}</div>
+    <div class="card"><h3>💸 Weekly</h3><div>Salaries: ${money((staffN() - 1) * sal())} (${money(sal())} each)</div><div>Rent: ${money(o[3])}</div></div></div>
+    <div class="card" style="margin-top:12px"><h3>👥 Team (you + ${staffN() - 1})</h3><table>${Object.entries(ROLES).map(([k, [n, d]]) => `<tr><td><b>${n}</b><div class="small mut">${d}</div></td><td style="font-size:18px;font-weight:800">${G.staff[k]}</td><td style="white-space:nowrap">${[-5, -1, 1, 5].map(v => `<button style="padding:4px 8px" onclick="hire('${k}',${v})">${v > 0 ? '+' : ''}${v}</button>`).join(' ')}</td></tr>`).join('')}</table></div>`;
+}
+function platforms(){
+  return `<div class="card"><h3>🕹️ Platforms</h3><table><tr><th>Platform</th><th>Maker</th><th>Owners now</th><th>Loves</th><th>License</th></tr>${PLATFORMS.filter(p => p[2] <= G.year).map(p => `<tr class="${audience(p) < .5 ? 'mut' : ''}"><td>${p[0]}</td><td>${p[1]}</td><td>${audience(p) < .5 ? 'Discontinued' : num(audience(p)) + 'M'}</td><td>${p[7].map(g => GENRES[g][0].split(' ')[0]).join(' ')}</td><td>${money(p[6])}</td></tr>`).join('')}</table><p class="small mut">Each platform's fans love certain genres. New consoles arrive over the years.</p></div>`;
+}
+function hall(){
+  return `<div class="card"><h3>🏛️ GXY Arcade Hall of Fame</h3><p class="small mut">Games that score 9.0 or higher get a cabinet here. Game of the Year wins: ${G.awards.length}.</p>${G.hall.length ? `<div class="hof">${G.hall.map(h => `<div class="cab"><div style="font-size:28px">${GENRES[h.genre][0].split(' ')[0]}</div><b>${esc(h.name)}</b><div class="small mut">${h.year} · ${h.score}</div></div>`).join('')}</div>` : '<p class="mut">Empty for now. Make a masterpiece.</p>'}
+    ${G.awards.length ? `<h3 style="margin-top:14px">🏆 Game of the Year</h3>${G.awards.map(a => `<div>${a.y}: ${esc(a.name)}</div>`).join('')}` : ''}</div>`;
+}
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('game-studio'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>

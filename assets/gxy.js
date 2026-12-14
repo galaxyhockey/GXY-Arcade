@@ -11,7 +11,7 @@
 
   const GAMES = {
     'supermarket-wars':'Supermarket Wars', 'transit-tycoon':'Transit Tycoon', 'airport-empire':'Airport Empire', 'tv-battles':'TV Battles',
-    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27", 'election-night':"Election Night '27",
+    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27", 'election-night':"Election Night '27", 'game-studio':'Game Studio',
     'trivia':'GXY Trivia', 'brand-clicker-27':"Brand Clicker '27", 'price-guess':'Price Guess', 'gxy-daily':'Daily Word', 'arcade':'GXY Arcade' };
 
   /* ---------------- cosmetics ---------------- */
@@ -120,6 +120,14 @@
     A('gxy-tech-empire','te2-os','💿','Operating System','Build your own OS in V2',75,'gxy-tech-empire.tev2os',1),
     A('gxy-tech-empire','te2-award','🏆','And the Award Goes To','Win a GXY Tech Award in V2',100,'gxy-tech-empire.tev2award',1),
     A('gxy-tech-empire','te2-buyout','🤝','Hostile Takeover','Buy out a rival in V2',150,'gxy-tech-empire.tev2buyout',1),
+    A('game-studio','gs-first','🎮','Day One Patch','Release your first game in Game Studio',25,'game-studio.releases',1),
+    A('game-studio','gs-10','📚','Back Catalog','Release 10 games',75,'game-studio.releases',10),
+    A('game-studio','gs-hall','🏛️','Hall of Famer','Get a game into the GXY Arcade Hall of Fame (9.0+)',100,'game-studio.hall',1),
+    A('game-studio','gs-hall10','👑','Living Legend','Get 10 games into the Hall of Fame',200,'game-studio.hall',10),
+    A('game-studio','gs-goty','🏆','Game of the Year','Win Game of the Year',150,'game-studio.goty',1),
+    A('game-studio','gs-million','💿','Platinum','Sell 1 million copies in total',100,'game-studio.million',1),
+    A('game-studio','gs-big','🏰','Big Studio','Move into a big studio',100,'game-studio.bigstudio',1),
+    A('game-studio','gs-remaster','🔁','Remastered','Remaster a classic',50,'game-studio.remaster',1),
     A('tv-battles','tvb-plus','🚀','Streaming Mogul','Reach 3 million GXY+ subscribers',150,'tv-battles.plus',3000000),
     A('supermarket-wars','smw-recess','📉','Recession Proof','Make it through a recession',100,'supermarket-wars.survived',1),
     A('supermarket-wars','smw-walkin','🏪','Grand Opening','Walk into one of your stores',25,'supermarket-wars.walkin',1),
