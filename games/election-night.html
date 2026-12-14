@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Election Night '27 · GXY Arcade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070b14;color:#e5e7eb;font-family:"Segoe UI",Inter,Arial,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:#1f2937;color:#fff;font-weight:700}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:default}
+.go{background:linear-gradient(135deg,#dc2626,#1d4ed8);font-size:18px;padding:14px 26px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.scr{display:none}.scr.on{display:block}
+a.back{color:#94a3b8;text-decoration:none;font-weight:700}
+.logo{font:900 56px "Arial Black",Arial;letter-spacing:-.02em;margin:8px 0 0}.logo .r{color:#ef4444}.logo .b{color:#3b82f6}
+.sub{color:#94a3b8;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px}
+.note{font-size:12px;color:#94a3b8}
+label{display:block;margin:10px 0 4px;font-weight:700;font-size:14px}
+input,select{font:inherit;background:#0b1220;border:1px solid #334155;color:#fff;border-radius:8px;padding:9px 10px;width:100%;max-width:360px}
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick button{border:2px solid transparent}.pick button.on{border-color:#facc15}
+.D{background:#1d4ed8}.R{background:#b91c1c}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.stat{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:6px 12px;font-size:13px}.stat b{display:block;font-size:17px}
+.cols{display:grid;grid-template-columns:1fr 340px;gap:14px}@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.map{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;aspect-ratio:12/8.4}
+.tile{border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:clamp(9px,1.3vw,14px);cursor:pointer;position:relative;color:#fff;text-shadow:0 1px 2px #0008;border:2px solid transparent;user-select:none}
+.tile small{font-size:clamp(7px,.9vw,10px);font-weight:700;opacity:.9}.tile.sel{border-color:#facc15}
+.tile.hatch{background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(255,255,255,.18) 5px 7px)}
+.acts{display:grid;gap:6px}.acts button{text-align:left}
+.feed div{font-size:13px;padding:4px 0;border-bottom:1px solid #1e293b}
+.bar{height:22px;border-radius:6px;background:#1e293b;overflow:hidden;display:flex;margin:4px 0}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;padding:14px}.modal.on{display:flex}
+.modal .box{background:#0f172a;border:1px solid #334155;border-radius:16px;max-width:640px;width:100%;padding:22px;max-height:90vh;overflow:auto}
+.vps{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}.vps button{text-align:left;font-weight:600}
+/* broadcast */
+#bc{background:#05070d}
+.bchead{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.gnn{background:#b91c1c;color:#fff;font:900 26px "Arial Black",Arial;padding:6px 16px;display:flex;align-items:center;letter-spacing:.04em}
+.desk{background:#111827;flex:1;display:flex;align-items:center;padding:0 14px;font-weight:800;letter-spacing:.1em;font-size:14px}
+.clock{background:#facc15;color:#111;font:900 22px "Arial Black",Arial;padding:6px 14px;display:flex;align-items:center}
+.ev{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.ev .side{display:flex;align-items:center;gap:10px}.ev .side.r{justify-content:flex-end;text-align:right}
+.ev .num{font:900 46px "Arial Black",Arial;line-height:1}.ev .nm{font-weight:800;font-size:18px}.ev .pv{font-size:12px;color:#cbd5e1}
+.evbar{position:relative;height:26px;background:#1e293b;border-radius:6px;overflow:hidden;margin-bottom:10px}
+.evbar .l,.evbar .rr{position:absolute;top:0;bottom:0}.evbar .mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;background:#facc15}
+.ticker{background:#111827;border-top:3px solid #b91c1c;padding:8px 12px;font-weight:700;font-size:15px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert{background:#b91c1c;color:#fff;font:900 20px "Arial Black",Arial;padding:10px 14px;border-radius:8px;margin-bottom:8px;animation:pop .4s}
+@keyframes pop{from{transform:scale(.96);opacity:.3}}
+.sp button{background:#1f2937;padding:6px 10px}.sp button.on{background:#facc15;color:#111}
+.label{display:inline-block;background:#facc15;color:#111;font-weight:900;font-size:11px;padding:2px 6px;border-radius:4px;letter-spacing:.06em}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div class="scr on" id="s-title"><div class="wrap" style="max-width:760px;text-align:center;padding-top:40px">
+  <a class="back" href="../index.html">← Arcade</a>
+  <div class="logo"><span class="b">ELECTION</span> <span class="r">NIGHT</span> '27</div>
+  <div class="sub">Every vote tells a story</div><img src="../assets/election/gnn.png" alt="GNN" style="height:46px;margin-top:10px;background:#fff;border-radius:8px;padding:4px 10px">
+  <div style="display:grid;gap:10px;max-width:420px;margin:28px auto">
+    <button class="go" onclick="toCreate()">🗳️ New Presidential Campaign</button>
+    <button onclick="startSim()">📺 Election Night Simulator</button>
+    <button id="contBtn" onclick="loadGame()" style="display:none">▶ Continue campaign</button>
+  </div>
+  <p class="note">A simulation. Names of possible 2028 candidates are used as of 2026; none of these results are real, and no candidate is given an edge.</p>
+</div></div>
+
+<!-- CREATE -->
+<div class="scr" id="s-create"><div class="wrap" style="max-width:760px">
+  <a class="back" href="#" onclick="show('s-title');return false">← Back</a>
+  <h2>Create your candidate</h2>
+  <div class="card">
+    <label>Your name</label><input id="cName" maxlength="28" placeholder="Jordan Avery">
+    <label>Party</label><div class="pick" id="cParty"><button class="D" data-p="D">Democratic</button><button class="R" data-p="R">Republican</button></div>
+    <label>Home state</label><select id="cHome"></select>
+    <label>Background</label><div class="pick" id="cBg"></div>
+    <p class="note" id="bgNote"></p>
+    <button class="go" style="margin-top:12px" onclick="beginCampaign()">Announce your run →</button>
+  </div>
+</div></div>
+
+<!-- CAMPAIGN -->
+<div class="scr" id="s-camp"><div class="wrap">
+  <div class="top">
+    <a class="back" href="#" onclick="saveGame();show('s-title');return false">← Menu</a>
+    <div class="stat">Week<b id="hWeek"></b></div><div class="stat">Phase<b id="hPhase"></b></div>
+    <div class="stat">Money<b id="hMoney"></b></div><div class="stat">Days left<b id="hDays"></b></div><div class="stat">Energy<b id="hEn"></b></div>
+    <div class="stat" id="hPoll" style="flex:1;min-width:200px"></div>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="card"><div class="map" id="map"></div>
+        <div class="note" style="margin-top:6px" id="mapNote"></div></div>
+      <div class="card" style="margin-top:10px" id="primaryBox"></div>
+    </div>
+    <div>
+      <div class="card"><b id="selName">Pick a state on the map</b><div class="note" id="selInfo"></div>
+        <div class="acts" style="margin-top:8px">
+          <button onclick="act('rally')">📣 Hold a rally here <span class="note">1 day · $200K</span></button>
+          <button onclick="act('ad')">📺 Run TV ads here <span class="note" id="adCost"></span></button>
+          <button onclick="act('fund')">💰 Fundraiser <span class="note">1 day</span></button>
+          <button onclick="act('tv')">🎙️ National TV interview <span class="note">1 day · free</span></button>
+          <button onclick="act('rest')">😴 Rest <span class="note">1 day</span></button>
+          <button class="go" onclick="endWeek()">⏭ End week</button>
+        </div></div>
+      <div class="card feed" style="margin-top:10px"><b>📰 Campaign news</b><div id="feed"></div></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- BROADCAST -->
+<div class="scr" id="s-bc"><div class="wrap" id="bc">
+  <div class="bchead"><div class="gnn" style="background:#fff;padding:4px 10px"><img src="../assets/election/gnn.png" alt="GNN" style="height:38px;display:block"></div><div class="desk">ELECTION NIGHT '27 · DECISION DESK <span class="label" style="margin-left:10px">SIMULATION</span></div><div class="clock" id="clock">6:00 PM ET</div></div>
+  <div id="alertBox"></div>
+  <div class="ev"><div class="side" id="evL"></div><div class="note" style="text-align:center">270 to win</div><div class="side r" id="evR"></div></div>
+  <div class="evbar"><div class="l" id="barL"></div><div class="rr" id="barR"></div><div class="mid"></div></div>
+  <div class="cols">
+    <div class="card"><div class="map" id="bmap"></div>
+      <div class="note" style="margin-top:6px">Solid = projected winner · light = leading · striped = too close to call · gray = polls still open</div></div>
+    <div>
+      <div class="card"><b id="bsName">Tap a state</b><div id="bsInfo" class="note"></div></div>
+      <div class="card" style="margin-top:10px"><b>Speed</b><div class="sp pick" id="speed" style="margin-top:6px"></div></div>
+      <div class="card feed" style="margin-top:10px;max-height:300px;overflow:auto"><b>🔴 Key race alerts</b><div id="bfeed"></div></div>
+    </div>
+  </div>
+  <div class="ticker" id="ticker">GNN Election Night coverage is under way.</div>
+</div></div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+/* ---------------- data ---------------- */
+// [abbr, name, electoral votes, 2024 margin (R+ positive, approx.), poll close hour ET (24h), tile col, tile row, votes in millions (approx.)]
+const ST = [
+['AK','Alaska',3,13,25,0,0,.34],['ME','Maine',4,-7,20,11,0,.83],['WI','Wisconsin',10,1,21,6,1,3.4],['VT','Vermont',3,-32,19,10,1,.37],['NH','New Hampshire',4,-3,20,11,1,.83],
+['WA','Washington',12,-18,23,1,2,4],['ID','Idaho',4,37,23,2,2,.9],['MT','Montana',4,20,22,3,2,.6],['ND','North Dakota',3,36,21,4,2,.37],['MN','Minnesota',10,-4,21,5,2,3.3],['IL','Illinois',19,-11,20,6,2,5.6],['MI','Michigan',15,1.4,20,7,2,5.7],['NY','New York',28,-13,21,9,2,8.3],['MA','Massachusetts',11,-25,20,10,2,3.5],
+['OR','Oregon',8,-14,23,1,3,2.2],['NV','Nevada',6,3,22,2,3,1.5],['WY','Wyoming',3,46,21,3,3,.27],['SD','South Dakota',3,29,21,4,3,.43],['IA','Iowa',6,13,21,5,3,1.7],['IN','Indiana',11,19,19,6,3,3],['OH','Ohio',17,11,19.5,7,3,5.8],['PA','Pennsylvania',19,1.7,20,8,3,7],['NJ','New Jersey',14,-6,20,9,3,4.3],['CT','Connecticut',7,-15,20,10,3,1.8],['RI','Rhode Island',4,-14,20,11,3,.5],
+['CA','California',54,-20,23,1,4,16],['UT','Utah',6,22,22,2,4,1.5],['CO','Colorado',10,-11,21,3,4,3.2],['NE','Nebraska',5,20,21,4,4,.95],['MO','Missouri',10,18,20,5,4,3],['KY','Kentucky',8,31,19,6,4,2.1],['WV','West Virginia',4,42,19.5,7,4,.76],['VA','Virginia',13,-6,19,8,4,4.5],['MD','Maryland',10,-29,20,9,4,3],['DE','Delaware',3,-15,20,10,4,.5],
+['AZ','Arizona',11,5.5,21,2,5,3.4],['NM','New Mexico',5,-6,21,3,5,.9],['KS','Kansas',6,16,21,4,5,1.3],['AR','Arkansas',6,31,20.5,5,5,1.2],['TN','Tennessee',11,30,20,6,5,3.1],['NC','North Carolina',16,3.2,19.5,7,5,5.7],['SC','South Carolina',9,18,19,8,5,2.5],['DC','Washington, D.C.',3,-83,20,9,5,.32],
+['OK','Oklahoma',7,34,20,4,6,1.6],['LA','Louisiana',8,22,21,5,6,2],['MS','Mississippi',6,23,20,6,6,1.2],['AL','Alabama',9,30,20,7,6,2.3],['GA','Georgia',16,2.2,19,8,6,5.3],
+['HI','Hawaii',4,-23,24,0,7,.52],['TX','Texas',40,14,20,4,7,11.4],['FL','Florida',30,13,20,9,7,10.9]
+].map(([a,n,ev,lean,close,c,r,mv]) => ({a,n,ev,lean:lean-1.5,close,c,r,mv}));
+const SI = Object.fromEntries(ST.map(s => [s.a, s]));
+const EARLY = ['IA','NH','NV','SC'];
+// possible 2028 candidates, as of 2026 (none treated differently: only their home state matters)
+const POOL = {
+  D:[['Gavin Newsom','CA'],['Josh Shapiro','PA'],['Pete Buttigieg','MI'],['Gretchen Whitmer','MI'],['JB Pritzker','IL'],['Wes Moore','MD'],['Andy Beshear','KY'],['Alexandria Ocasio-Cortez','NY'],['Kamala Harris','CA'],['Cory Booker','NJ'],['Ro Khanna','CA'],['Mark Kelly','AZ'],['Raphael Warnock','GA'],['Chris Murphy','CT'],['Tim Walz','MN']],
+  R:[['JD Vance','OH'],['Marco Rubio','FL'],['Ron DeSantis','FL'],['Glenn Youngkin','VA'],['Vivek Ramaswamy','OH'],['Nikki Haley','SC'],['Tim Scott','SC'],['Sarah Huckabee Sanders','AR'],['Kristi Noem','SD'],['Donald Trump Jr.','FL'],['Josh Hawley','MO'],['Byron Donalds','FL'],['Brian Kemp','GA']]
+};
+const PN = { D:'Democratic', R:'Republican' }, PC = { D:'#2563eb', R:'#dc2626' }, PL = { D:'#93c5fd', R:'#fca5a5' };
+const BG = { gov:['🏛️ Governor','+1 in your home state, better at running things: rallies cost less energy'], sen:['🏦 Senator','Big donor network: fundraisers raise 25% more'], biz:['💼 Business leader','Start with $3M more of your own money'], out:['📢 Outsider','National TV interviews move polls 50% more, but gaffes are likelier'] };
+const PRIMARY_WEEKS = 5, TOTAL_WEEKS = 15, DAYS = 5;
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = s => { let u = 0, v = 0; while(!u) u = Math.random(); while(!v) v = Math.random(); return s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const M = n => '$' + (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.round(n / 1e3) + 'K');
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const opp = p => p === 'D' ? 'R' : 'D';
+const show = id => { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); scrollTo(0, 0); };
+const modal = h => { $('mbox').innerHTML = h; $('modal').classList.add('on'); };
+const closeModal = () => $('modal').classList.remove('on');
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const ev = (t, v) => { try{ if(window.GXY) GXY.event('election-night', t, v); }catch(e){} };
+
+let G = null, SEL = null;
+
+/* ---------------- create ---------------- */
+let C = { party:'D', bg:'gov' };
+function toCreate(){
+  $('cHome').innerHTML = ST.filter(s => s.a !== 'DC').map(s => `<option value="${s.a}">${s.n}</option>`).join('');
+  $('cHome').value = 'MO';
+  document.querySelectorAll('#cParty button').forEach(b => b.onclick = () => { C.party = b.dataset.p; drawCreate(); });
+  $('cBg').innerHTML = Object.keys(BG).map(k => `<button data-b="${k}">${BG[k][0]}</button>`).join('');
+  document.querySelectorAll('#cBg button').forEach(b => b.onclick = () => { C.bg = b.dataset.b; drawCreate(); });
+  drawCreate(); show('s-create');
+}
+function drawCreate(){
+  document.querySelectorAll('#cParty button').forEach(b => b.classList.toggle('on', b.dataset.p === C.party));
+  document.querySelectorAll('#cBg button').forEach(b => b.classList.toggle('on', b.dataset.b === C.bg));
+  $('bgNote').textContent = BG[C.bg][1];
+}
+function beginCampaign(){
+  const name = ($('cName').value || 'Jordan Avery').trim().slice(0, 28), p = C.party, home = $('cHome').value;
+  const rivals = shuffle(POOL[p]).slice(0, 5).map(([n, h]) => ({ n, h, sh:rnd(10, 18), out:false }));
+  const others = shuffle(POOL[opp(p)]).slice(0, 5).map(([n, h]) => ({ n, h, sh:rnd(10, 22), out:false }));
+  G = { me:{ n:name, p, h:home, bg:C.bg, vp:null }, op:null, week:1, days:DAYS, en:100, money:5e6 + (C.bg === 'biz' ? 3e6 : 0), opMoney:5e6,
+    eff:{}, nat:0, myPrim:14, rivals, others, polls:{}, feed:[], phase:'primary', done:false };
+  news(`🎤 ${name} announces a run for president as a ${PN[p]}.`);
+  rollPolls(); saveGame(); show('s-camp'); draw();
+}
+
+/* ---------------- model ---------------- */
+const sign = () => G.me.p === 'R' ? 1 : -1;
+function homeBonus(s){
+  let b = 0;
+  if(G.me.h === s.a) b += G.me.bg === 'gov' ? 4 : 3; if(G.me.vp && G.me.vp.h === s.a) b += 2;
+  if(G.op){ if(G.op.h === s.a) b -= 3; if(G.op.vp && G.op.vp.h === s.a) b -= 2; }
+  return b;
+}
+const margin = s => sign() * s.lean + (G.eff[s.a] || 0) + G.nat + homeBonus(s);   // + = you lead
+function rollPolls(){ ST.forEach(s => G.polls[s.a] = margin(s) + gauss(2.5)); }
+function evCount(src){ let me = 0, op = 0; ST.forEach(s => { const m = src(s); if(m > 0) me += s.ev; else op += s.ev; }); return [me, op]; }
+function natPoll(){ let t = 0, w = 0; ST.forEach(s => { t += G.polls[s.a] * s.mv; w += s.mv; }); return t / w; }
+const push = (a, amt) => { const cur = Math.abs(G.eff[a] || 0); G.eff[a] = (G.eff[a] || 0) + amt / (1 + cur / 6); };
+function news(t){ G.feed.unshift(`W${G.week}: ${t}`); G.feed = G.feed.slice(0, 30); }
+const adCost = s => Math.round(250000 * Math.sqrt(s.ev));
+
+/* ---------------- actions ---------------- */
+function act(k){
+  if(G.days <= 0) return toast('No days left this week. End the week.');
+  const s = SEL && SI[SEL];
+  if((k === 'rally' || k === 'ad') && !s) return toast('Pick a state on the map first.');
+  const prim = G.phase === 'primary';
+  if(k === 'rally'){
+    if(G.money < 2e5) return toast('Not enough money.'); if(G.en < 12) return toast('Too tired. Rest first.');
+    G.money -= 2e5; G.en -= G.me.bg === 'gov' ? 9 : 14;
+    if(prim){ const g = EARLY.includes(s.a) ? 2.2 : .8; G.myPrim += g; news(`📣 Rally in ${s.n}${EARLY.includes(s.a) ? ' (early primary state!)' : ''}.`); }
+    else { push(s.a, 1.6); G.nat += .05; news(`📣 Big crowd at your rally in ${s.n}.`); }
+  }
+  if(k === 'ad'){
+    const c = adCost(s); if(G.money < c) return toast(`Ads in ${s.n} cost ${M(c)}.`);
+    G.money -= c; G.en -= 3;
+    if(prim) G.myPrim += EARLY.includes(s.a) ? 1.8 : .9; else push(s.a, 1.3);
+    news(`📺 Your ads hit the airwaves in ${s.n}.`);
+  }
+  if(k === 'fund'){
+    const base = rnd(9e5, 1.6e6) * (G.me.bg === 'sen' ? 1.25 : 1) * (1 + Math.max(0, natPoll()) / 20);
+    G.money += base; G.en -= 10; news(`💰 Fundraiser brought in ${M(base)}.`);
+  }
+  if(k === 'tv'){
+    G.en -= 8;
+    const gaffe = Math.random() < (G.me.bg === 'out' ? .2 : .12) + (G.en < 25 ? .15 : 0), mult = G.me.bg === 'out' ? 1.5 : 1;
+    if(gaffe){ if(prim) G.myPrim -= 1.5; else G.nat -= .6; news('😬 A rough moment in your TV interview is going around online.'); }
+    else { if(prim) G.myPrim += 1.2 * mult; else G.nat += .35 * mult; news('🎙️ Strong national TV interview.'); }
+  }
+  if(k === 'rest'){ G.en = Math.min(100, G.en + 35); news('😴 A day off the trail.'); }
+  G.en = Math.max(0, G.en); G.days--; draw();
+}
+
+/* ---------------- weekly ---------------- */
+const EVENTS = [
+  ['📈 Strong jobs report. Voters feel a little better about the economy.', g => { g.nat += rnd(-.5, .5); }],
+  ['📰 A major newspaper endorses your campaign.', g => { g.nat += .5; }],
+  ['📰 A major newspaper endorses your opponent.', g => { g.nat -= .5; }],
+  ['💸 Your campaign had a record online fundraising day.', g => { g.money += 1.2e6; }],
+  ['💸 Your opponent posted a record fundraising month.', g => { g.opMoney += 1.5e6; }],
+  ['🗣️ A viral clip of you at a diner wins over undecided voters.', g => { g.nat += .4; }],
+  ['🤒 You catch a cold on the trail. Less energy this week.', g => { g.en = Math.max(0, g.en - 25); }],
+  ['🧾 Your staff mixed up a rally schedule. Two events canceled.', g => { g.days = Math.max(1, g.days - 1); }],
+  ['📊 A new national poll shows the race tightening.', g => { g.nat *= .7; }],
+  ['🎤 A popular musician headlines one of your rallies.', g => { g.nat += .3; }],
+];
+function aiGeneral(){
+  // the opponent spends its week on the closest states that matter most
+  const targets = ST.map(s => ({ s, w:s.ev / (2 + Math.abs(margin(s))) })).sort((a, b) => b.w - a.w).slice(0, 6);
+  let days = DAYS;
+  targets.forEach(({ s }) => {
+    if(days <= 0) return;
+    if(G.opMoney > adCost(s) * 1.5 && Math.random() < .5){ G.opMoney -= adCost(s); push(s.a, -1.3); }
+    else if(G.opMoney > 2e5){ G.opMoney -= 2e5; push(s.a, -1.6); G.nat -= .05; }
+    days--;
+  });
+  if(Math.random() < .5) G.opMoney += rnd(1.2e6, 2.6e6); else G.nat -= rnd(0, .3);
+}
+function primaryWeek(){
+  // rivals move, the weakest drop out and back someone
+  G.rivals.filter(r => !r.out).forEach(r => r.sh = Math.max(1, r.sh + gauss(1.6)));
+  G.others.filter(r => !r.out).forEach(r => r.sh = Math.max(1, r.sh + gauss(2)));
+  if(G.week >= 2){
+    const alive = G.rivals.filter(r => !r.out).sort((a, b) => a.sh - b.sh);
+    if(alive.length > 1 || (alive.length === 1 && alive[0].sh < G.myPrim - 8)){
+      const d = alive[0]; d.out = true;
+      const field = [{ n:G.me.n, sh:G.myPrim, me:true }, ...G.rivals.filter(r => !r.out)];
+      const to = field.sort((a, b) => b.sh - a.sh)[Math.random() < .7 ? 0 : Math.min(1, field.length - 1)];
+      if(to.me) G.myPrim += d.sh * .8; else to.sh += d.sh * .8;
+      news(`🚪 ${d.n} drops out of the ${PN[G.me.p]} primary and endorses ${to.me ? 'YOU' : to.n}!`);
+    }
+    const oa = G.others.filter(r => !r.out).sort((a, b) => a.sh - b.sh);
+    if(oa.length > 1){ const d = oa[0]; d.out = true; const to = oa[oa.length - 1]; to.sh += d.sh * .8; news(`🚪 On the ${PN[opp(G.me.p)]} side, ${d.n} drops out and endorses ${to.n}.`); }
+  }
+}
+function endWeek(){
+  if(G.phase === 'primary') primaryWeek(); else aiGeneral();
+  if(Math.random() < .55){ const [t, f] = EVENTS[(Math.random() * EVENTS.length) | 0]; f(G); news(t); }
+  G.nat *= .96;
+  G.week++; G.days = DAYS; G.en = Math.min(100, G.en + 30);
+  if(G.phase === 'primary' && G.week > PRIMARY_WEEKS) return convention();
+  rollPolls(); saveGame(); draw();
+  if(G.week > TOTAL_WEEKS){ G.phase = 'night'; saveGame(); modal(`<h2>🗳️ It’s Election Day</h2><p>The campaign is over. Polls open across the country. Tonight, GNN’s Decision Desk will call the race state by state.</p><p class="note">Final GNN poll: ${natPoll() >= 0 ? 'you lead' : 'you trail'} by ${Math.abs(natPoll()).toFixed(1)} nationally.</p><button class="go" onclick="closeModal();startNight()">📺 Watch the results come in</button>`); }
+}
+function convention(){
+  const field = [{ n:G.me.n, sh:G.myPrim, me:true }, ...G.rivals.filter(r => !r.out)].sort((a, b) => b.sh - a.sh);
+  const oWin = G.others.filter(r => !r.out).sort((a, b) => b.sh - a.sh)[0];
+  if(!field[0].me){
+    G.done = true; saveGame();
+    return modal(`<h2>😞 You lost the nomination</h2><p><b>${esc(field[0].n)}</b> won the ${PN[G.me.p]} primary. Your campaign is over this time.</p><div class="pick"><button class="go" onclick="closeModal();toCreate()">Run again</button><button onclick="closeModal();startSim()">📺 Watch a simulated election night</button></div>`);
+  }
+  ev('nominee');
+  G.phase = 'general';
+  const ovp = shuffle(POOL[opp(G.me.p)].filter(([n]) => n !== oWin.n))[0];
+  G.op = { n:oWin.n, h:oWin.h, p:opp(G.me.p), vp:{ n:ovp[0], h:ovp[1] } };
+  const vps = POOL[G.me.p].filter(([n]) => !G.rivals.find(r => r.n === n && !r.out));
+  modal(`<h2>🎉 You are the ${PN[G.me.p]} nominee!</h2><p>Your opponent: <b>${esc(G.op.n)}</b> (${PN[G.op.p]}, ${SI[G.op.h].n}) with running mate ${esc(G.op.vp.n)}.</p>
+    <h3>Pick your running mate</h3><p class="note">Possible 2028 figures as of 2026. A running mate helps in their home state.</p>
+    <div class="vps">${vps.map(([n, h]) => `<button class="${G.me.p}" onclick="pickVP('${n.replace(/'/g, "\\'")}','${h}')">${esc(n)}<br><span class="note" style="color:#e5e7eb">${SI[h].n} · ${SI[h].ev} EV</span></button>`).join('')}</div>`);
+}
+function pickVP(n, h){
+  G.me.vp = { n, h }; closeModal();
+  news(`🤝 You picked ${n} as your running mate. ${G.op.n} picked ${G.op.vp.n}.`);
+  rollPolls(); saveGame(); draw();
+}
+
+/* ---------------- campaign draw ---------------- */
+function tileColor(m){ const a = Math.min(1, Math.abs(m) / 15); const me = PC[G.me.p], op = PC[opp(G.me.p)]; return m >= 0 ? mix(me, a) : mix(op, a); }
+function mix(hex, a){ const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, t = .25 + .75 * a; return `rgb(${Math.round(55 + (r - 55) * t)},${Math.round(65 + (g - 65) * t)},${Math.round(81 + (b - 81) * t)})`; }
+function draw(){
+  const prim = G.phase === 'primary';
+  $('hWeek').textContent = `${Math.min(G.week, TOTAL_WEEKS)} / ${TOTAL_WEEKS}`; $('hPhase').textContent = prim ? 'Primary' : 'General election';
+  $('hMoney').textContent = M(G.money); $('hDays').textContent = G.days; $('hEn').textContent = Math.round(G.en) + '%';
+  const [me, op] = evCount(s => G.polls[s.a]);
+  $('hPoll').innerHTML = prim ? `Primary week ${G.week} of ${PRIMARY_WEEKS}. Win the most support to become the nominee.` :
+    `Poll map: <b style="color:${PC[G.me.p]}">You ${me}</b> · <b style="color:${PC[opp(G.me.p)]}">${esc(G.op.n)} ${op}</b> · national ${natPoll() >= 0 ? '+' : ''}${natPoll().toFixed(1)}`;
+  $('map').innerHTML = ST.map(s => { const m = prim ? 0 : G.polls[s.a]; return `<div class="tile ${SEL === s.a ? 'sel' : ''}" style="grid-column:${s.c + 1};grid-row:${s.r + 1};background:${prim ? (EARLY.includes(s.a) ? '#a16207' : '#334155') : tileColor(m)}" onclick="selState('${s.a}')">${s.a}<small>${prim ? s.ev : (m >= 0 ? '+' : '') + m.toFixed(0)}</small></div>`; }).join('');
+  $('mapNote').textContent = prim ? 'Gold states vote first in the primaries. Rallies and ads there count extra.' : 'Numbers are your poll margin in each state (+ means you lead). Polls have a 3-point error.';
+  const field = [{ n:G.me.n + ' (you)', sh:G.myPrim, me:true }, ...G.rivals.filter(r => !r.out)], tot = field.reduce((a, r) => a + r.sh, 0);
+  $('primaryBox').innerHTML = prim ? `<b>🗳️ ${PN[G.me.p]} primary polling</b>${field.sort((a, b) => b.sh - a.sh).map(r => `<div style="font-size:13px;margin-top:4px">${esc(r.n)}<div class="bar"><div style="width:${r.sh / tot * 100}%;background:${r.me ? '#facc15' : PC[G.me.p]}"></div></div></div>`).join('')}<div class="note">Dropped out: ${G.rivals.filter(r => r.out).map(r => esc(r.n)).join(', ') || 'nobody yet'}</div>`
+    : `<b>🎟️ The ticket</b><div style="font-size:14px;margin-top:6px"><span style="color:${PC[G.me.p]}">●</span> ${esc(G.me.n)} / ${esc(G.me.vp ? G.me.vp.n : '?')}<br><span style="color:${PC[G.op.p]}">●</span> ${esc(G.op.n)} / ${esc(G.op.vp.n)}</div><div class="note" style="margin-top:4px">Opponent money: about ${M(G.opMoney)}</div>`;
+  const s = SEL && SI[SEL];
+  $('selName').textContent = s ? `${s.n} · ${s.ev} electoral votes` : 'Pick a state on the map';
+  $('selInfo').textContent = s ? (prim ? (EARLY.includes(s.a) ? 'Early primary state: campaigning here counts extra.' : 'Primary voters here vote later.') : `Poll: ${G.polls[s.a] >= 0 ? 'you +' : 'opponent +'}${Math.abs(G.polls[s.a]).toFixed(1)}`) : '';
+  $('adCost').textContent = s ? `${M(adCost(s))}` : '';
+  $('feed').innerHTML = G.feed.slice(0, 12).map(t => `<div>${esc(t)}</div>`).join('');
+}
+function selState(a){ SEL = a; draw(); }
+function toast(t){ const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;border:1px solid #facc15;padding:10px 16px;border-radius:10px;z-index:99;font-weight:700'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+
+/* ---------------- save ---------------- */
+function saveGame(){ if(G) localStorage.en27_save = JSON.stringify(G); }
+function loadGame(){ try{ G = JSON.parse(localStorage.en27_save); }catch(e){ return; } if(!G) return; if(G.phase === 'night') return startNight(); show('s-camp'); draw(); }
+if(localStorage.en27_save){ try{ const g = JSON.parse(localStorage.en27_save); if(g && !g.done) $('contBtn').style.display = ''; }catch(e){} }
+
+/* ---------------- election night ---------------- */
+let N = null, timer = null, SPEED = 3;
+function startSim(){
+  const pD = shuffle(POOL.D)[0], pR = shuffle(POOL.R)[0], vD = shuffle(POOL.D.filter(x => x !== pD))[0], vR = shuffle(POOL.R.filter(x => x !== pR))[0];
+  const me = Math.random() < .5 ? 'D' : 'R', a = me === 'D' ? [pD, vD] : [pR, vR], b = me === 'D' ? [pR, vR] : [pD, vD];
+  G = { sim:true, me:{ n:a[0][0], p:me, h:a[0][1], vp:{ n:a[1][0], h:a[1][1] } }, op:{ n:b[0][0], p:opp(me), h:b[0][1], vp:{ n:b[1][0], h:b[1][1] } }, eff:{}, nat:gauss(3), polls:{}, feed:[] };
+  rollPolls(); startNight();
+}
+function startNight(){
+  ev('nights');
+  const natErr = gauss(2);
+  N = { t:18 * 60, st:{}, calls:[], done:false, winner:null };
+  ST.forEach(s => {
+    const fin = margin(s) + natErr + gauss(2.5), dur = 60 + s.mv * 9 + (['AZ','NV','CA','AK','UT'].includes(s.a) ? 160 : 0) + rnd(0, 60);
+    N.st[s.a] = { fin, rep:0, dur, bias:gauss(7), called:null, poll:G.polls[s.a] };
+  });
+  $('speed').innerHTML = [[1, '1×'], [3, '3×'], [10, '10×'], [40, '40×']].map(([v, l]) => `<button data-v="${v}" class="${SPEED === v ? 'on' : ''}">${l}</button>`).join('');
+  document.querySelectorAll('#speed button').forEach(b => b.onclick = () => { SPEED = +b.dataset.v; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('alertBox').innerHTML = ''; $('bfeed').innerHTML = '';
+  show('s-bc'); clearInterval(timer); timer = setInterval(tick, 250); drawNight();
+  ticker(`Polls are about to close. ${G.me.n} (${G.me.p}) vs. ${G.op.n} (${G.op.p}).`);
+}
+const shown = (s, x) => x.fin + x.bias * (1 - x.rep) * (x.rep < .02 ? 0 : 1);
+function tick(){
+  if(N.done) return;
+  N.t += .5 * SPEED;
+  ST.forEach(s => {
+    const x = N.st[s.a], cl = s.close * 60; if(N.t < cl) return;
+    x.rep = Math.min(.995, 1 - Math.exp(-(N.t - cl) / (x.dur / 2.2)));
+    if(!x.called){
+      const m = shown(s, x), safe = Math.abs(x.fin) > 9 && Math.sign(x.poll) === Math.sign(x.fin);
+      if(safe || (x.rep > .35 && Math.abs(m) > 4.5 / Math.sqrt(x.rep) && Math.sign(m) === Math.sign(x.fin)) || x.rep > .97){
+        x.called = x.fin > 0 ? 'me' : 'op'; call(s, x, safe);
+      }
+    }
+  });
+  const [me, op] = calledEV();
+  if(!N.winner && (me >= 270 || op >= 270)){ N.winner = me >= 270 ? 'me' : 'op'; setTimeout(winner, 1200); }
+  if(N.t > 32 * 60 || ST.every(s => N.st[s.a].called)){ if(!N.winner){ N.winner = me > op ? 'me' : 'op'; setTimeout(winner, 800); } }
+  drawNight();
+}
+function calledEV(){ let me = 0, op = 0; ST.forEach(s => { const c = N.st[s.a].called; if(c === 'me') me += s.ev; if(c === 'op') op += s.ev; }); return [me, op]; }
+const cand = w => w === 'me' ? G.me : G.op;
+function call(s, x, atClose){
+  const c = cand(x.called), line = `GNN PROJECTS: ${c.n.toUpperCase()} WINS ${s.n.toUpperCase()} (${s.ev})`;
+  const d = document.createElement('div'); d.innerHTML = `<b style="color:${PC[c.p]}">●</b> ${clock()} · ${esc(c.n)} wins ${s.n}${atClose ? ' as polls close' : ''}`;
+  $('bfeed').prepend(d); ticker(line);
+  if(s.ev >= 10 && !atClose){ $('alertBox').innerHTML = `<div class="alert" style="background:${PC[c.p]}">🔴 KEY RACE ALERT · ${esc(line)}</div>`; }
+}
+function ticker(t){ $('ticker').textContent = '🔴 ' + t; }
+function clock(){ const m = Math.floor(N.t) % (24 * 60), h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return `${(h + 11) % 12 + 1}:${mm} ${h < 12 || h >= 24 ? 'AM' : 'PM'} ET`; }
+function nightColor(s){
+  const x = N.st[s.a]; if(N.t < s.close * 60) return ['#374151', ''];
+  if(x.called) return [PC[cand(x.called).p], ''];
+  const m = shown(s, x); if(x.rep < .02) return ['#4b5563', 'hatch'];
+  return [Math.abs(m) < 2 ? '#6b7280' : PL[cand(m > 0 ? 'me' : 'op').p], 'hatch'];
+}
+let BSEL = null;
+function drawNight(){
+  $('clock').textContent = clock();
+  const [me, op] = calledEV();
+  let pvMe = 0, pvOp = 0; ST.forEach(s => { const x = N.st[s.a]; if(N.t < s.close * 60) return; const tot = s.mv * 1e6 * x.rep, sh = .5 + shown(s, x) / 200; pvMe += tot * sh; pvOp += tot * (1 - sh); });
+  const side = (c, n, pv, r) => `<div style="width:8px;align-self:stretch;background:${PC[c.p]};border-radius:4px"></div><div><div class="nm">${esc(c.n)} <span class="note">(${c.p})</span></div><div class="pv">${Math.round(pv).toLocaleString()} votes</div></div><div class="num" style="color:${PC[c.p]}">${n}</div>`;
+  $('evL').innerHTML = side(G.me, me, pvMe); $('evR').innerHTML = `<div class="num" style="color:${PC[G.op.p]}">${op}</div><div><div class="nm">${esc(G.op.n)} <span class="note">(${G.op.p})</span></div><div class="pv">${Math.round(pvOp).toLocaleString()} votes</div></div><div style="width:8px;align-self:stretch;background:${PC[G.op.p]};border-radius:4px"></div>`;
+  $('barL').style.cssText = `left:0;width:${me / 538 * 100}%;background:${PC[G.me.p]}`; $('barR').style.cssText = `right:0;width:${op / 538 * 100}%;background:${PC[G.op.p]}`;
+  $('bmap').innerHTML = ST.map(s => { const [c, cls] = nightColor(s); return `<div class="tile ${cls} ${BSEL === s.a ? 'sel' : ''}" style="grid-column:${s.c + 1};grid-row:${s.r + 1};background:${c}" onclick="BSEL='${s.a}';drawNight()">${s.a}<small>${s.ev}</small></div>`; }).join('');
+  if(BSEL){ const s = SI[BSEL], x = N.st[BSEL], open = N.t < s.close * 60, m = shown(s, x), tot = s.mv * 1e6 * x.rep, a = Math.round(tot * (.5 + m / 200)), b = Math.round(tot - a);
+    $('bsName').textContent = `${s.n} · ${s.ev} electoral votes`;
+    $('bsInfo').innerHTML = open ? `Polls close at ${((Math.floor(s.close) + 11) % 12) + 1}:${s.close % 1 ? '30' : '00'} ${s.close >= 24 ? 'AM' : 'PM'} ET. Final GNN poll: ${x.poll >= 0 ? esc(G.me.n) : esc(G.op.n)} +${Math.abs(x.poll).toFixed(1)}`
+      : `${Math.round(x.rep * 100)}% of the expected vote in<br><span style="color:${PC[G.me.p]}">${esc(G.me.n)}: ${a.toLocaleString()} (${(50 + m / 2).toFixed(1)}%)</span><br><span style="color:${PC[G.op.p]}">${esc(G.op.n)}: ${b.toLocaleString()} (${(50 - m / 2).toFixed(1)}%)</span><br><b>${x.called ? '✔ GNN PROJECTS: ' + esc(cand(x.called).n) : x.rep < .02 ? 'TOO EARLY TO CALL' : 'TOO CLOSE TO CALL'}</b>`; }
+}
+function winner(){
+  N.done = true; clearInterval(timer);
+  const w = cand(N.winner), mine = N.winner === 'me', [me, op] = calledEV();
+  $('alertBox').innerHTML = `<div class="alert" style="background:${PC[w.p]};font-size:26px">🇺🇸 GNN PROJECTS: ${esc(w.n.toUpperCase())} WILL BE THE NEXT PRESIDENT OF THE UNITED STATES</div>`;
+  ticker(`${w.n} wins the presidency. ${me}–${op} in called states.`);
+  if(G.sim){ ev('simwatched'); return setTimeout(() => modal(`<h2>📺 ${esc(w.n)} wins</h2><p>${esc(G.me.n)} ${me} · ${esc(G.op.n)} ${op} electoral votes (called states).</p><p class="note">Simulated result. Not a prediction.</p><div class="pick"><button class="go" onclick="closeModal();startSim()">Run another night</button><button onclick="closeModal();show('s-title')">Menu</button></div>`), 1500); }
+  if(mine) ev('wins');
+  G.done = true; saveGame(); $('contBtn').style.display = 'none';
+  setTimeout(() => modal(mine ? `<h2>🎉 You won the presidency!</h2><p>${me} electoral votes.</p><h3>Victory speech</h3>
+    <div class="pick" style="flex-direction:column">${['“Tonight, America chose to move forward together. To those who voted for me and those who didn’t: I will be your president too.”', '“They said we couldn’t do it. They were wrong. Tomorrow, we get to work.”', '“This victory belongs to the volunteers who knocked on every door. Thank you.”'].map(t => `<button onclick="speech(this)">${t}</button>`).join('')}</div>`
+    : `<h2>Concession</h2><p>${esc(G.op.n)} won with ${op} electoral votes.</p><h3>Your concession speech</h3>
+    <div class="pick" style="flex-direction:column">${['“I just called to congratulate my opponent. The voters have spoken, and our democracy is stronger for it.”', '“We fell short tonight, but the ideas we fought for are not going anywhere.”', '“To everyone who believed in this campaign: hold your heads high. Thank you.”'].map(t => `<button onclick="speech(this)">${t}</button>`).join('')}</div>`), 1800);
+}
+function speech(b){ modal(`<h2>${b.textContent.length ? '🎤' : ''} ${esc(b.textContent)}</h2><p class="note">GNN coverage continues. Thank you for watching Election Night '27.</p><div class="pick"><button class="go" onclick="closeModal();toCreate()">New campaign</button><button onclick="closeModal();startSim()">📺 Simulator</button><button onclick="closeModal();show('s-title')">Menu</button></div>`); }
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('election-night'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>
