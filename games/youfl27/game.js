@@ -169,7 +169,7 @@ function start(home, away, us, qmin, diff, tut, opts = {}){
   } });
   S = { teams, us, pl, diff:{ rookie:.86, pro:1, allpro:1.12 }[diff], qlen:qmin * 60, q:1, clock:qmin * 60, score:[0, 0], poss:0, yard:25, down:1, togo:10, ballZ:0,
     phase:'intro', t:0, frames:[], tick:[], firstPoss:0, ot:false, timeouts:[3, 3], stats:{ yds:[0, 0], fd:[0, 0], to:[0, 0] }, drive:{ plays:0, yds:0 },
-    runoff:0, challenges:2, hl:[], styles:teams.map(t => styleOf(TEAMS, t)), st, cond, opts, pro:opts.pro || null, wxSpd:{ snow:.93, rain:.97 }[cond.weather] || 1, easy:localStorage.y27_easy !== '0', auto:us !== 0 && us !== 1, tut:tut ? { i:0, ok:false, f:{} } : null };
+    runoff:0, dd:[.95, 1.05, 1.1, 1.2, 1.35][Math.floor(Math.random() * 5)], challenges:2, hl:[], styles:teams.map(t => styleOf(TEAMS, t)), st, cond, opts, pro:opts.pro || null, wxSpd:{ snow:.93, rain:.97 }[cond.weather] || 1, easy:localStorage.y27_easy !== '0', auto:us !== 0 && us !== 1, tut:tut ? { i:0, ok:false, f:{} } : null };
   S.firstPoss = Math.random() < .5 ? 0 : 1; S.poss = S.firstPoss;
   initNet({ S:() => S, team, LOGO, TEAMS, panel });
   intro();
@@ -231,7 +231,7 @@ function setupReturn(recv, y, z, cover){
   const d = DIRS[recv], x0 = yardToX(y, recv), off = S.pl.filter(p => p.on && p.team === recv), cov = S.pl.filter(p => p.on && p.team !== recv);
   const ret = P(recv, 'RB');
   off.forEach((p, i) => { if(p === ret){ p.x = x0; p.z = z; } else { p.x = x0 + d * rnd(7, 16); p.z = clamp(z + (i - 5) * 3.2, -SIDE + 2, SIDE - 2); } p.face = d > 0 ? 0 : Math.PI; p.route = null; p.blocker = true; });
-  cov.forEach((p, i) => { p.x = x0 + d * (cover + rnd(-4, 6)); p.z = clamp((i - 5) * 4.4, -SIDE + 2, SIDE - 2); p.face = d > 0 ? Math.PI : 0; p.asg = { t:'rush' }; });
+  cov.forEach((p, i) => { p.x = x0 + d * (cover - 6 + rnd(-3, 4)); p.z = clamp((i - 5) * 4.4, -SIDE + 2, SIDE - 2); p.face = d > 0 ? Math.PI : 0; p.asg = { t:'rush' }; });
   S.pl.forEach(p => { if(p.on){ p.mesh.position.set(p.x, 0, p.z); p.mesh.rotation.set(0, p.face, 0); } });
   W3.los.position.x = x0;
 }
@@ -413,7 +413,7 @@ function audible(){
 }
 function snap(){
   if(S.aud) return; tutEvent('snap');
-  S.runoff = 0; S.pc = null; if(S.clock <= 0) tickClock(0); if(S.over) return; if(S.halfFlip || S.otFlip) return toCall();
+  if(S.runoff > 0 && S.poss !== S.us) tickClock(S.runoff); S.runoff = 0; S.pc = null; if(S.clock <= 0) tickClock(0); if(S.over) return; if(S.halfFlip || S.otFlip) return toCall();
   if(S.two == null && !S.tut && Math.random() < .045){ const off = Math.random() < .55, t = off ? S.poss : 1 - S.poss, who = pick(S.pl.filter(p => p.on && p.team === t && (off ? OL : DL).includes(p.role)));
     return enforce({ t, yds:5, name:off ? 'False start' : 'Offside', who, pre:true }); }
   S.phase = 'live'; S.t = 0; S.hot = false; showIcons(S.us === S.poss && !S.play.run); $('help').textContent = ''; S.playStartYard = S.yard; S.carrier = P(S.poss, 'QB'); S.ballState = { s:'held' }; }
@@ -512,10 +512,10 @@ function live(dt){
   // tackles
   if(S.carrier && bs.s === 'held'){ const c = S.carrier;
     for(const p of onField){ if(p.team === c.team || p.down || p.stun > 0 || p.eng) continue;
-      const assist = p === S.user, r = p.dive > 0 ? (assist ? 2.3 : 1.9) : (assist ? 1.55 : 1.15), m = dist(p, c);
-      if(m < r){ const chance = (p.dive > 0 ? 9 : 3.6) * (assist ? 1.7 : 1) * (p.rat / c.rat) * (c.juke > 0 ? .3 : 1) * (p.team === S.us ? 1 : S.diff);
+      const assist = p === S.user, r = p.dive > 0 ? (assist ? 2.3 : 1.9) : (assist ? 1.55 : 1.3), m = dist(p, c);
+      if(m < r){ const chance = (p.dive > 0 ? 9 : 4.6 * S.dd) * (assist ? 1.7 : 1) * (p.rat / c.rat) * (c.juke > 0 ? .3 : 1) * (p.team === S.us ? 1 : S.diff);
         if(Math.random() < chance * dt){
-          const csp = Math.hypot(c.vx, c.vz), brk = p.dive > 0 ? .06 : clamp(.22 * (c.rat / p.rat) * (csp / 8) * (OL.includes(c.role) || DL.includes(c.role) ? .4 : 1) * (c.team === S.us ? 1 / S.diff : S.diff) / ((c.broke || 0) + 1), 0, .38);
+          const csp = Math.hypot(c.vx, c.vz), brk = p.dive > 0 ? .05 : clamp(.12 / S.dd * (c.rat / p.rat) * (csp / 8) * (OL.includes(c.role) || DL.includes(c.role) ? .4 : 1) * (c.team === S.us ? 1 / S.diff : S.diff) / ((c.broke || 0) + 1), 0, .25);
           if(Math.random() < brk){ c.broke = (c.broke || 0) + 1; p.down = true; p.fall = 1.3; p.getUp = 1.1; c.vx *= .55; c.vz *= .55; say(pick([`${last(c.name)} breaks the tackle!`, `${last(c.name)} shrugs off ${last(p.name)}!`, `Stiff arm! ${last(c.name)} stays up!`])); continue; }
           return tackle(p, c, Math.hypot(p.vx - c.vx, p.vz - c.vz)); }
         if(c.juke > 0 && m < .9){ p.stun = .7; } } }
@@ -578,11 +578,11 @@ function ai(p, dt, spd, d, lx){
     const t = Math.min(dist(p, c) / spd, .7); move(p, c.x + c.vx * t, c.z + c.vz * t, spd, dt); return; }
   if(bs.s === 'air'){ const m = Math.hypot(bs.tx - p.x, bs.tz - p.z); if(m < 14 && p.asg.t !== 'rush'){ move(p, bs.tx, bs.tz, spd, dt); return; } }
   const a = p.asg || { t:'zone', x:p.x, z:p.z };
-  if(a.t === 'rush' || a.t === 'box' && S.t > .6 && S.play.run == null){ if(c) move(p, c.x, c.z, spd * (a.t === 'rush' ? 1 : .8), dt); return; }
+  if(a.t === 'rush' || a.t === 'box' && S.t > .6 && S.play.run == null){ if(c) move(p, c.x, c.z, spd * (a.t === 'rush' ? .97 + .08 * S.dd : .8), dt); return; }
   if(a.t === 'box'){ move(p, lx + d * 2.5, S.ballZ + (p.z - S.ballZ) * .5, spd * .6, dt); return; }
   if(a.t === 'spy'){ move(p, (qb.x + lx) / 2 + d * 5, qb.z, spd * .75, dt); return; }
-  if(a.t === 'man' && a.tgt){ const r = a.tgt, lag = .28 * (r.rat / p.rat) / S.diff * (p.team === S.us ? 1 : 1);
-    move(p, r.x + r.vx * lag + d * 1.2, r.z + r.vz * lag, spd, dt); return; }
+  if(a.t === 'man' && a.tgt){ const r = a.tgt, lag = .17 * (r.rat / p.rat) / S.diff / S.dd;
+    move(p, r.x + r.vx * lag + d * .6, r.z + r.vz * lag, spd, dt); return; }
   if(a.t === 'zone'){ const rs = S.pl.filter(q => q.on && q.team === S.poss && q.route && Math.hypot(q.x - a.x, q.z - a.z) < 9).sort((u, v) => Math.hypot(u.x - a.x, u.z - a.z) - Math.hypot(v.x - a.x, v.z - a.z));
     if(rs[0]) move(p, rs[0].x + d * 1.5, rs[0].z, spd * .92, dt); else move(p, a.x, a.z, spd * .8, dt); }
 }
