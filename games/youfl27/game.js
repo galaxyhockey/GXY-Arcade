@@ -27,7 +27,7 @@ const SPEED = { QB:7.4, RB:8.9, WR1:9.3, WR2:9.2, WR3:9.1, TE:8.2, LT:6.3, LG:6.
 const OL = ['LT', 'LG', 'C', 'RG', 'RT'], DL = ['LE', 'DT1', 'DT2', 'RE'], ELIG = ['WR1', 'WR2', 'WR3', 'TE', 'RB'];
 
 /* ---------------- state ---------------- */
-let R, scene, cam, W3, ball, S = null, clock = new THREE.Clock(), keys = {}, camMode = 'broadcast', camPos = new THREE.Vector3(0, 30, -60), camLook = new THREE.Vector3();
+let R, scene, cam, W3, ball, S = null, clock = new THREE.Clock(), keys = {}, camMode = localStorage.y27_cam || 'broadcast', camPos = new THREE.Vector3(0, 30, -60), camLook = new THREE.Vector3();
 const ring = new THREE.Mesh(new THREE.RingGeometry(.7, .95, 32), new THREE.MeshBasicMaterial({ color:'#facc15', transparent:true, opacity:.9, depthWrite:false }));
 ring.rotation.x = -Math.PI / 2;
 const iconTex = {};
@@ -75,13 +75,27 @@ function menu(screen = 'home'){
       <button class="tile" data-go="book" style="--c:#f59e0b"><span>📋</span><b>Playbook</b><small>${PLAYS.length} plays, ${DEFS.length} defenses, 6 team styles</small></button>
       <button class="tile" data-go="fr" style="--c:#ef4444"><span>🏆</span><b>Franchise</b><small>Run a team for 10+ seasons: trades, cap, free agency, draft</small></button>
       <button class="tile" data-go="pro" style="--c:#06b6d4"><span>⭐</span><b>Be a Pro</b><small>Create a player and build a Hall of Fame career</small></button>
-      <button class="tile" data-go="ctl" style="--c:#a855f7"><span>🎮</span><b>Controls</b><small>Every button, one screen</small></button></div></div>`;
+      <button class="tile" data-go="ctl" style="--c:#a855f7"><span>🎮</span><b>Controls</b><small>Every button, one screen</small></button>
+      <button class="tile" data-go="set" style="--c:#64748b"><span>⚙️</span><b>Settings</b><small>Graphics, controls, sound, difficulty</small></button></div></div>`;
     return wire();
   }
   if(screen === 'tut'){ const me = T[+(localStorage.y27_me || 0)], op = T[(+(localStorage.y27_me || 0) + 7) % 32]; el.style.display = 'none'; return start(me, op, 0, 5, 'rookie', true); }
   const ctx = { el, start, back:() => menu('home'), LOGO, esc, TEAMS, head, playArt };
   if(screen === 'fr') return franchiseHub(ctx);
   if(screen === 'pro') return proHub(ctx);
+  if(screen === 'set'){
+    const opt = (key, label, list, def, note) => `<div class="card"><h3>${label}</h3><div class="pills">${list.map(([v, n]) => `<button class="${(localStorage[key] || def) === v ? 'on' : ''}" data-set="${key}" data-v="${v}">${n}</button>`).join('')}</div>${note ? `<p class="hint" style="text-align:left">${note}</p>` : ''}</div>`;
+    el.innerHTML = `<div class="mbox fr">${head('Settings', 1)}
+      ${opt('y27_gfx', 'Graphics', [['auto', 'Auto'], ['low', 'Fast (Chromebook)'], ['high', 'High']], 'auto', `Auto picks Fast on Chromebooks and slower computers. Right now: <b>${GFX.low ? 'Fast' : 'High'}</b>. The game also lowers resolution by itself if it starts to lag.`)}
+      ${opt('y27_easy', 'Controls', [['1', 'Easy'], ['0', 'Full']], '1', 'Easy: Coach’s pick on Space, Space throws to the open receiver, softer kick meter. Full: pick every play and receiver yourself.')}
+      ${opt('y27_mute', 'Sound', [['0', 'On'], ['1', 'Off']], '0', 'You can also press M during a game.')}
+      ${opt('y27_diff', 'Difficulty (Play Now)', [['rookie', 'Rookie'], ['pro', 'Pro'], ['allpro', 'All-Pro']], 'pro')}
+      ${opt('y27_q', 'Quarter length (Play Now)', [['3', '3 min'], ['5', '5 min'], ['8', '8 min'], ['15', '15 min']], '5')}
+      ${opt('y27_cam', 'Starting camera', [['broadcast', 'Broadcast'], ['behind', 'Behind the play']], 'broadcast', 'Press C in a game to switch.')}</div>`;
+    el.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, v = b.dataset.v; localStorage[k] = v;
+      if(k === 'y27_mute') setMute(v === '1'); if(k === 'y27_gfx') return location.reload(); menu('set'); });
+    return wire();
+  }
   if(screen === 'ctl'){ el.innerHTML = `<div class="mbox">${head('Controls', 1)}${ctlHTML()}<button class="go" data-go="tut">🎓 Practice them in Learn to Play</button></div>`; return wire(); }
   if(screen === 'book'){
     let sty = 0;
