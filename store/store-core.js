@@ -44,7 +44,7 @@
     I('galaxy-profile-pack', 'GXY Arcade: Galaxy Profile Pack', 'cosmetic_bundle', null, 'daily', 'B', 600, 'Profile backgrounds, frames and avatar cosmetics. Cosmetic only.', { icon:'🌌', playUrl:'index.html', releaseState:'released', publishedVersion:'1.0', note:'Equip it from your profile (top right of the arcade).' }),
     // group C
     I('vice-city-transit', 'Transit Tycoon: Vice City', 'dlc', 'transit-tycoon', 'daily', 'C', 3000, 'A new coastal city for Transit Tycoon with its own map, routes and objectives.', { icon:'🌆' }),
-    I('technologies', 'Technology Empire: Technologies', 'dlc', 'gxy-tech-empire', 'daily', 'C', 3500, 'New research tree additions, components and strategic decisions.', { icon:'🔬' }),
+    I('technologies', 'Technology Empire: Technologies', 'dlc', 'gxy-tech-empire', 'daily', 'C', 3500, 'New research tree additions, components and strategic decisions.', { icon:'🔬', playUrl:'games/gxy-tech-empire.html', releaseState:'released', publishedVersion:'1.0' }),
     I('disaster-pack', 'Supermarket Wars: Disaster Pack', 'dlc', 'supermarket-wars', 'daily', 'C', 2500, 'Supply disruptions, emergencies and extra scenarios.', { icon:'🌪️', playUrl:'games/supermarket-wars.html', releaseState:'released', publishedVersion:'1.0' }),
     I('classic-theme', 'GXY Arcade: Classic Theme', 'cosmetic', null, 'daily', 'C', 500, 'A nostalgic early-2000s browser-game-portal skin for the launcher. Cosmetic only.', { icon:'🕹️', playUrl:'index.html', releaseState:'released', publishedVersion:'1.0', note:'Equip it from your profile (top right of the arcade).' }),
   ];
