@@ -257,7 +257,7 @@ function simTick(dt){
   const [h, a] = S.teams; el.innerHTML = `<div class="sj"><h4>📺 YOUFL NETWORK · ${S.side === 'off' ? 'DEFENSE' : 'OFFENSE'} SIMMING</h4><div class="sjs">${h.abbr} <b>${S.score[0]}</b> · <b>${S.score[1]}</b> ${a.abbr} <small>Q${Math.min(S.q, 4)} ${Math.floor(S.clock / 60)}:${String(Math.floor(S.clock % 60)).padStart(2, '0')}</small></div>${S.simLog.map((x, i) => `<p style="opacity:${1 - i * .14}">${x}</p>`).join('')}${S.simHold != null ? '<p class="sjb">▶ Back to the field: your turn!</p>' : ''}</div>`;
 }
 function toCall(){
-  sideSwap();
+  sideSwap(); S.pc = S.runoff > 0 ? 40 : 25;
   if(S.over) return;
   S.phase = 'call'; S.t = 0; S.form = null; S.hot = false; S.coach = null; bug(); setupFormation(); ring.visible = false;
   // AI timeouts to save the clock late in a half
@@ -413,7 +413,7 @@ function audible(){
 }
 function snap(){
   if(S.aud) return; tutEvent('snap');
-  if(S.runoff > 0){ const r = S.runoff; S.runoff = 0; tickClock(r); if(S.over) return; if(S.halfFlip || S.otFlip) return toCall(); }
+  S.runoff = 0; S.pc = null; if(S.clock <= 0) tickClock(0); if(S.over) return; if(S.halfFlip || S.otFlip) return toCall();
   if(S.two == null && !S.tut && Math.random() < .045){ const off = Math.random() < .55, t = off ? S.poss : 1 - S.poss, who = pick(S.pl.filter(p => p.on && p.team === t && (off ? OL : DL).includes(p.role)));
     return enforce({ t, yds:5, name:off ? 'False start' : 'Offside', who, pre:true }); }
   S.phase = 'live'; S.t = 0; S.hot = false; showIcons(S.us === S.poss && !S.play.run); $('help').textContent = ''; S.playStartYard = S.yard; S.carrier = P(S.poss, 'QB'); S.ballState = { s:'held' }; }
@@ -694,7 +694,7 @@ function resolve(){
   S.drive.plays++;
   if(r.kind === 'td'){ S.turnover = false; tickClock(6); S.phase = 'pat-wait'; return afterTD(r.team); }
   if(S.turnover){ S.turnover = false; const ny = clamp(xToYard(r.x, r.team), 1, 99); const y = ny < 1 ? 20 : ny;
-    tickClock(used); S.poss = r.team; S.yard = xToYard(r.x, r.team) <= 0 ? 20 : y; S.down = 1; S.togo = 10; S.ballZ = clamp(ball.position.z, -HASH, HASH);
+    S.poss = r.team; S.yard = xToYard(r.x, r.team) <= 0 ? 20 : y; S.down = 1; S.togo = 10; S.ballZ = clamp(ball.position.z, -HASH, HASH);
     lower('TURNOVER', `${team(S.poss).city} ball`, S.toKind || 'Turnover', team(S.poss).color); S.toKind = null; return endPlay(); }
   if(r.x == null) r.kind = 'inc';
   let ny = r.kind === 'inc' ? start : clamp(xToYard(r.x, O), 1, 99);
@@ -708,7 +708,7 @@ function resolve(){
   if(S.togo <= 0){ S.down = 1; S.togo = Math.min(10, 100 - S.yard); S.stats.fd[O]++; if(gain < 20) lower('FIRST DOWN', team(O).city, `${gain} yards on the play`, team(O).color); }
   else nextDown();
   if(S.thrown && S.close && r.kind !== 'inc' && O !== S.us && !S.auto) S.chal = { ...S.snapState, poss:O };
-  tickClock(used); endPlay();
+  endPlay();
 }
 /* yellow flag on the field + penalty graphics; enforce from the previous spot */
 let flagMesh = null;
@@ -893,8 +893,10 @@ function step(dt, draw){
   if(!S){ if(draw) R.render(scene, cam); return; }
   if(!S.paused){
     if(S.phase === 'presnap' && (S.poss !== S.us || (S.pro && S.pro.role !== 'QB')) && !S.aud){ S.autoSnap -= dt; if(S.autoSnap <= 0) snap(); }
-    if((S.phase === 'call' || S.phase === 'presnap') && S.runoff > 0){ const k = Math.min(S.runoff, dt * 5); S.runoff -= k; tickClock(k); }
-    if(S.phase === 'live') live(dt);
+    if((S.phase === 'call' || S.phase === 'presnap') && S.runoff > 0){ const k = Math.min(S.runoff, dt); S.runoff -= k; tickClock(k); }
+    if((S.phase === 'call' || S.phase === 'presnap') && !S.tut && S.pc != null && !S.aud){ S.pc -= dt; if(S.pc <= 0){ S.pc = null; if(S.us === S.poss && !S.pro){ panel(''); say('Delay of game!'); return enforce({ t:S.poss, yds:5, name:'Delay of game', who:P(S.poss, 'QB'), pre:true }); } } }
+    if(S.phase === 'live'){ live(dt); if(!S.tut && !S.over){ if(S.clock > dt) tickClock(dt); else S.clock = 0; } }
+    if(S.clockShown !== Math.ceil(S.clock) + '|' + Math.ceil(S.pc || 0)){ S.clockShown = Math.ceil(S.clock) + '|' + Math.ceil(S.pc || 0); bug(); }
     else if(S.phase === 'dead'){ S.t += dt; for(const p of S.pl) if(p.on){ p.vx *= .9; p.vz *= .9; p.x += p.vx * dt; p.z += p.vz * dt; }
       if(S.t > 1.4){ if(S.big) startReplay(); else resolve(); } }
     else if(S.phase === 'replay' && S.rep){ S.rep.i += dt * 30 * .55; const f = S.rep.fr[Math.floor(S.rep.i)];

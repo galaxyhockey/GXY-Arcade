@@ -19,7 +19,7 @@ export function bug(){
   const spot = s.yard === 50 ? '50' : s.yard < 50 ? `${C.team(s.poss).abbr} ${Math.round(s.yard)}` : `${C.team(1 - s.poss).abbr} ${Math.round(100 - s.yard)}`;
   const tm = (t, i) => `<div class="nb-tm${s.poss === i ? ' poss' : ''}" style="--c:${t.color}"><img src="${C.LOGO(t)}" alt=""><span>${esc(t.abbr)}</span><b>${s.score[i]}</b><i>${[0, 1, 2].map(k => `<u class="${k < s.timeouts[i] ? 'on' : ''}"></u>`).join('')}</i></div>`;
   $('bug').innerHTML = `<div class="nb"><div class="nb-net"><img src="${MARK}" alt="YOUFL Network"></div>${tm(a, 1)}${tm(h, 0)}
-    <div class="nb-clk"><small>${q}</small>${clk(Math.max(0, s.clock))}</div><div class="nb-dd${s.down === 3 || s.down === 4 ? ' hot' : ''}">${dd}<small>${s.ret ? '' : spot}</small></div>${s.flagUp ? '<div class="nb-flag">FLAG</div>' : ''}</div>`;
+    <div class="nb-clk"><small>${q}</small>${clk(Math.max(0, s.clock))}</div>${s.pc != null && ['call', 'presnap'].includes(s.phase) ? `<div class="nb-pc${s.pc < 6 ? ' hot' : ''}">${Math.ceil(s.pc)}</div>` : ''}<div class="nb-dd${s.down === 3 || s.down === 4 ? ' hot' : ''}">${dd}<small>${s.ret ? '' : spot}</small></div>${s.flagUp ? '<div class="nb-flag">FLAG</div>' : ''}</div>`;
 }
 
 /* ---------- booth: play-by-play + analyst ---------- */
