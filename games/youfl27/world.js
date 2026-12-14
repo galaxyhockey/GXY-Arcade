@@ -5,10 +5,14 @@ import { TEAMS } from './teams.js';
 
 export const FIELD = { half:50, ez:10, w:53.33 };
 
+/* graphics quality: 'low' for Chromebooks / weak machines, auto-detected unless the player picks one */
+const weak = /CrOS/.test(navigator.userAgent) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+export const GFX = { pick:localStorage.y27_gfx || 'auto' }; GFX.low = GFX.pick === 'low' || (GFX.pick === 'auto' && weak);
+GFX.ratio = GFX.low ? Math.min(devicePixelRatio, 1) * .8 : Math.min(devicePixelRatio, 2);
 export function makeRenderer(mount){
-  const r = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(innerWidth, innerHeight);
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  const r = new THREE.WebGLRenderer({ antialias:!GFX.low, powerPreference:'high-performance' });
+  r.setPixelRatio(GFX.ratio); r.setSize(innerWidth, innerHeight);
+  r.shadowMap.enabled = !GFX.low; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
   mount.appendChild(r.domElement); return r;
 }
@@ -59,16 +63,16 @@ export function buildWorld(scene, renderer, home, away, env = {}){
   const gray = c.weather === 'rain' || c.weather === 'snow' || c.weather === 'fog';
   const top = new THREE.Color(SK[0]), hor = new THREE.Color(SK[1]); if(gray && tm !== 'night'){ top.lerp(new THREE.Color('#5d6470'), .7); hor.lerp(new THREE.Color('#9aa1ab'), .7); }
   scene.background = hor.clone(); scene.fog = new THREE.Fog(hor.clone(), c.weather === 'fog' ? 40 : 160, c.weather === 'fog' ? 190 : c.weather === 'snow' || c.weather === 'rain' ? 320 : 460);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false,
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, GFX.low ? 16 : 32, GFX.low ? 8 : 16), new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false,
     uniforms:{ a:{ value:hor }, b:{ value:top } },
     vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'uniform vec3 a;uniform vec3 b;varying vec3 v;void main(){float h=max(v.y,0.);gl_FragColor=vec4(mix(a,b,pow(h,.45)),1.);}' }));
   scene.add(sky);
   // lights by time of day
   const L = { day:[1.0, 3.2, '#fff6e6', [-40, 110, 50]], dusk:[.55, 1.9, '#ffb07a', [-120, 30, 40]], night:[.4, .9, '#cfd8ff', [-40, 90, 50]], indoor:[.6, 1.2, '#ffffff', [0, 90, 20]] }[tm];
-  scene.add(new THREE.HemisphereLight('#dfe8ff', '#1b2a16', L[0] * (gray ? .8 : 1)));
+  scene.add(new THREE.HemisphereLight('#dfe8ff', '#1b2a16', L[0] * (gray ? .8 : 1) * (GFX.low && tm !== 'day' ? 1.8 : 1)));
   const sun = new THREE.DirectionalLight(L[2], L[1] * (gray ? .55 : 1)); sun.position.set(...L[3]); sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left:-75, right:75, top:45, bottom:-45, near:10, far:260 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005;
+  Object.assign(sun.shadow.camera, { left:-75, right:75, top:45, bottom:-45, near:10, far:260 }); sun.shadow.mapSize.set(GFX.low ? 512 : 2048, GFX.low ? 512 : 2048); sun.shadow.bias = -.0005;
   scene.add(sun);
   // field + surrounding turf
   const turf = st.roof === 'dome' ? '#2f7a37' : '#2a6b2e';
@@ -88,7 +92,7 @@ export function buildWorld(scene, renderer, home, away, env = {}){
     if(t0 === 0) prof.unshift(new THREE.Vector2(1.0, 0), new THREE.Vector2(1.02, 1.2));
     const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 96, ph0, phL), bowlMat); bowl.scale.set(80, 1, 46); bowl.receiveShadow = true; scene.add(bowl); }
   // crowd in home colors
-  const tMax = decks[decks.length - 1][1], N = Math.round(9000 * (tMax < 1 ? .75 : 1)), fan = new THREE.BoxGeometry(.5, .9, .4), fm = new THREE.MeshLambertMaterial();
+  const tMax = decks[decks.length - 1][1], N = Math.round(9000 * (tMax < 1 ? .75 : 1) * (GFX.low ? .3 : 1)), fan = new THREE.BoxGeometry(.5, .9, .4), fm = new THREE.MeshLambertMaterial();
   const crowd = new THREE.InstancedMesh(fan, fm, N), m4 = new THREE.Matrix4(), col = new THREE.Color();
   const pal = [home.color, home.color, home.color, home.color2 || '#fff', home.accent || '#fff', away.color, '#222', '#ddd'];
   for(let i = 0; i < N; i++){
@@ -109,21 +113,21 @@ export function buildWorld(scene, renderer, home, away, env = {}){
   // roof for domes / closed retractables; light towers for open-air
   if(c.indoor){ const roof = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:'#cfd4dc', roughness:.8, side:THREE.BackSide }));
     roof.scale.set(80 * 1.75, 26, 46 * 1.75); roof.position.y = 34; scene.add(roof);
-    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, gl = new THREE.PointLight('#fffaf0', 260, 200, 1.6); gl.position.set(Math.cos(a) * 55, 52, Math.sin(a) * 32); scene.add(gl); }
+    if(!GFX.low) for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, gl = new THREE.PointLight('#fffaf0', 260, 200, 1.6); gl.position.set(Math.cos(a) * 55, 52, Math.sin(a) * 32); scene.add(gl); }
   } else {
     const towerMat = new THREE.MeshStandardMaterial({ color:'#666', metalness:.6, roughness:.4 }), panel = new THREE.MeshBasicMaterial({ color:tm === 'day' ? '#c9ccd2' : '#fffbe8' });
     for(const [x, z] of [[-70, -48], [70, -48], [-70, 48], [70, 48]]){
       if(open && x > 0) continue;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(.6, .9, 55, 8), towerMat); pole.position.set(x * 1.15, 27, z * 1.15); scene.add(pole);
       const p = new THREE.Mesh(new THREE.BoxGeometry(12, 6, .6), panel); p.position.set(x * 1.15, 56, z * 1.15); p.lookAt(0, 0, 0); scene.add(p);
-      if(tm !== 'day'){ const glow = new THREE.PointLight('#fff4d6', tm === 'night' ? 340 : 160, 220, 1.6); glow.position.copy(p.position); scene.add(glow); }
+      if(tm !== 'day' && !GFX.low){ const glow = new THREE.PointLight('#fff4d6', tm === 'night' ? 340 : 160, 220, 1.6); glow.position.copy(p.position); scene.add(glow); }
     }
     if(open){ const hill = new THREE.Mesh(new THREE.CylinderGeometry(60, 80, 10, 24, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color:'#3d5a33', roughness:1 })); hill.position.set(150, -2, 0); hill.rotation.y = -Math.PI / 2; scene.add(hill); }
   }
   // precipitation
   let wx = null;
   if(!c.indoor && (c.weather === 'rain' || c.weather === 'snow')){
-    const n = c.weather === 'rain' ? 9000 : 6000, pos = new Float32Array(n * 3);
+    const n = Math.round((c.weather === 'rain' ? 9000 : 6000) * (GFX.low ? .3 : 1)), pos = new Float32Array(n * 3);
     for(let i = 0; i < n; i++){ pos[i * 3] = (Math.random() - .5) * 160; pos[i * 3 + 1] = Math.random() * 60; pos[i * 3 + 2] = (Math.random() - .5) * 100; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const pts = new THREE.Points(g, new THREE.PointsMaterial({ color:c.weather === 'rain' ? '#aab8cc' : '#ffffff', size:c.weather === 'rain' ? .12 : .28, transparent:true, opacity:c.weather === 'rain' ? .55 : .9, depthWrite:false }));

@@ -2,7 +2,7 @@
    Home (team 0) always attacks +X, away (team 1) attacks -X. Yard lines are measured from the offense's own goal (0..100). */
 import * as THREE from 'three';
 import { TEAMS } from './teams.js';
-import { FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE, kitPreview } from './world.js';
+import { GFX, FIELD, makeRenderer, buildWorld, makePlayer, animatePlayer, makeBall, drawJumbo, LOGO, LEAGUE, kitPreview } from './world.js';
 import { FORMS, ROUTES, PLAYS, DEFS, ZONES, MAN, ROUTE_CYCLE, styleOf, playArt, aiOffCall as pbOff, aiDefCall as pbDef } from './playbook.js';
 import { stadiumOf, conditions, wxText } from './stadium.js';
 import { audioInit, crowd, roar, groan, whistle, music, setMute, isMuted } from './audio.js';
@@ -104,10 +104,11 @@ function menu(screen = 'home'){
       <div class="grid">${T.map(t => `<button class="tm ${sel[sel.pick] === t.i ? 'on' : ''}" style="--c:${t.color}" data-i="${t.i}"><img class="lg" src="${LOGO(t)}" alt=""><b>${t.abbr}</b><small>${esc(t.city)}</small><i>${t.rating}</i></button>`).join('')}</div>
       <div class="row"><div><h3>You are</h3>${pills('home', [[true, 'Home'], [false, 'Away']])}</div><div><h3>Quarter length</h3>${pills('q', [[3, '3 min'], [5, '5 min'], [8, '8 min'], [15, '15 min']])}</div>
       <div><h3>Difficulty</h3>${pills('diff', [['rookie', 'Rookie'], ['pro', 'Pro'], ['allpro', 'All-Pro']])}</div></div>
-      <div class="row"><div><h3>Kickoff time</h3>${pills('time', [['auto', 'Random'], ['day', '1 PM'], ['dusk', '4 PM'], ['night', '8 PM']])}</div><div><h3>Controls</h3><div class="pills"><button class="${localStorage.y27_easy !== '0' ? 'on' : ''}" data-ez="1">Easy</button><button class="${localStorage.y27_easy === '0' ? 'on' : ''}" data-ez="0">Full</button></div></div><div><h3>Weather</h3>${pills('wx', [['auto', 'Forecast'], ['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow'], ['wind', 'Wind'], ['fog', 'Fog']])}</div></div>
+      <div class="row"><div><h3>Kickoff time</h3>${pills('time', [['auto', 'Random'], ['day', '1 PM'], ['dusk', '4 PM'], ['night', '8 PM']])}</div><div><h3>Graphics</h3><div class="pills">${[['auto', 'Auto'], ['low', 'Fast (Chromebook)'], ['high', 'High']].map(([v, n]) => `<button class="${GFX.pick === v ? 'on' : ''}" data-gfx="${v}">${n}</button>`).join('')}</div></div><div><h3>Controls</h3><div class="pills"><button class="${localStorage.y27_easy !== '0' ? 'on' : ''}" data-ez="1">Easy</button><button class="${localStorage.y27_easy === '0' ? 'on' : ''}" data-ez="0">Full</button></div></div><div><h3>Weather</h3>${pills('wx', [['auto', 'Forecast'], ['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow'], ['wind', 'Wind'], ['fog', 'Fog']])}</div></div>
       <p class="hint">Venue: <b>${esc(stadiumOf(TEAMS, sel.home ? T[sel.me] : T[sel.opp]).name)}</b> · ${{ dome:'Dome, always 72° inside', retract:'Retractable roof, closes for bad weather', open:'Open air' }[stadiumOf(TEAMS, sel.home ? T[sel.me] : T[sel.opp]).roof]}</p>
       <h3>Uniforms</h3><div class="unis">${(() => { const me = T[sel.me], op = T[sel.opp], h = sel.home ? me : op, a = sel.home ? op : me; return jerseySVG(h, true, 'home') + jerseySVG(a, false, 'away'); })()}</div>
       <button class="go" id="kick">🏈 Kick off</button></div>`;
+    el.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { localStorage.y27_gfx = b.dataset.gfx; location.reload(); });
     el.querySelectorAll('[data-ez]').forEach(b => b.onclick = () => { localStorage.y27_easy = b.dataset.ez; draw(); });
     el.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { sel.pick = b.dataset.pk; draw(); });
     el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { sel[sel.pick] = +b.dataset.i; if(sel.pick === 'me') sel.pick = 'opp'; draw(); });
@@ -830,7 +831,15 @@ function updateCam(dt){
 }
 
 /* ---------------- main loop ---------------- */
-function frame(){ const dt = Math.min(.05, clock.getDelta()), n = S && S.fast && ['live', 'dead', 'kick', 'presnap', 'call'].includes(S.phase) ? 6 : 1; for(let i = 0; i < n; i++) step(dt, i === n - 1); }
+const perf = { t:0, n:0 };
+function autoRes(raw){
+  perf.t += raw; perf.n++; if(perf.t < 2) return;
+  const fps = perf.n / perf.t; perf.t = 0; perf.n = 0;
+  const cur = R.getPixelRatio();
+  if(fps < 42 && cur > .5){ R.setPixelRatio(Math.max(.5, cur * .8)); R.setSize(innerWidth, innerHeight); }
+  else if(fps > 57 && cur < GFX.ratio){ R.setPixelRatio(Math.min(GFX.ratio, cur * 1.1)); R.setSize(innerWidth, innerHeight); }
+}
+function frame(){ const raw = clock.getDelta(); if(S && !document.hidden && raw < .5) autoRes(raw); const dt = Math.min(.05, raw), n = S && S.fast && ['live', 'dead', 'kick', 'presnap', 'call'].includes(S.phase) ? (GFX.low ? 3 : 6) : 1; for(let i = 0; i < n; i++) step(dt, i === n - 1); }
 function step(dt, draw){
   if(!S){ if(draw) R.render(scene, cam); return; }
   if(!S.paused){
