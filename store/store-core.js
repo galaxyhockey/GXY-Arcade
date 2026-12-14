@@ -26,7 +26,7 @@
        entitlement:'permanent', minimumPlatformVersion:'1.3', description, hidden:false, icon:'🎁', ...extra });
   const CATALOG = [
     // Weekly Spotlight pool (one per week)
-    I('retro-retail', 'Supermarket Wars: Retro Retail', 'dlc', 'supermarket-wars', 'weekly', null, 6000, 'Build a grocery chain from the 1950s neighborhood grocer to modern retail: eras, store formats, a historical tech tree and era events.', { icon:'🏪' }),
+    I('retro-retail', 'Supermarket Wars: Retro Retail', 'dlc', 'supermarket-wars', 'weekly', null, 6000, 'Build a grocery chain from the 1950s neighborhood grocer to modern retail: eras, store formats, a historical tech tree and era events.', { icon:'🏪', playUrl:'games/supermarket-wars.html', releaseState:'released', publishedVersion:'1.0', note:'Start a new Campaign or Sandbox and tick Retro Retail.' }),
     I('cable-boom', 'TV Battles: Cable Boom', 'dlc', 'tv-battles', 'weekly', null, 7500, 'Launch national cable networks from 1980 to 2010: carriage deals, channel genres, a classic cable guide and multi-network portfolios.', { icon:'📡' }),
     I('after-dark', 'Neon Siege: After Dark', 'dlc', 'neon-siege', 'weekly', null, 4000, 'Night-time tower defense: EMP drones, splitters, stealth crawlers, four new towers, blackout maps and a Nightfall campaign.', { icon:'🌙' }),
     // Limited-Time Featured (fixed until the cutoff)
