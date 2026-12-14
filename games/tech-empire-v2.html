@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Technology Empire V2 · GXY Arcade</title>
+<style>
+:root{--bg:#070a12;--pan:#0e1422;--pan2:#131b2d;--line:#1f2a40;--tx:#e6ebf5;--mut:#8b98b3;--acc:#38bdf8;--acc2:#a78bfa;--good:#22c55e;--bad:#ef4444;--gold:#facc15}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1e1b4b55,transparent),var(--bg);color:var(--tx);font-family:"Segoe UI",Inter,Arial,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--pan2);color:var(--tx);font-weight:650}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.pri{background:linear-gradient(135deg,#0ea5e9,#7c3aed);border:0}.pri:hover{filter:brightness(1.12)}
+input,select{font:inherit;background:#0a0f1b;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px 9px}
+.mut{color:var(--mut)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}
+.scr{display:none}.scr.on{display:block}
+/* title */
+#s-title{text-align:center;padding:60px 16px}
+.logo{font:900 54px/1 "Segoe UI",Arial;letter-spacing:-.03em;background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.v2{display:inline-block;background:var(--gold);color:#111;font:900 18px Arial;padding:2px 10px;border-radius:8px;vertical-align:middle;margin-left:8px}
+/* app shell */
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:#0a0f1bcc;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.side .co{font-weight:900;font-size:17px;padding:4px 8px 12px}
+.nav button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;margin:2px 0;color:var(--mut)}
+.nav button.on{background:var(--pan2);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.main{padding:14px 18px 40px;min-width:0}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:110px}.kpi b{display:block;font-size:17px}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.speed{margin-left:auto;display:flex;gap:4px}.speed button{padding:7px 10px}.speed button.on{background:var(--acc);color:#04111d;border-color:var(--acc)}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto}.nav{display:flex;flex-wrap:wrap}.nav button{width:auto}}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h3{margin:0 0 10px;font-size:15px;letter-spacing:.02em}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}td{padding:6px;border-bottom:1px solid #151d2e}
+.bar{height:8px;background:#1a2336;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:#1a2336;color:var(--mut);margin:1px}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.types button{padding:12px 8px;text-align:center}.types button.on{border-color:var(--acc);background:#0c2033}
+.types button .ic{font-size:26px;display:block}
+.parts{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center}
+.feed div{font-size:13px;padding:5px 0;border-bottom:1px solid #151d2e}
+.tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.node{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--pan2);font-size:13px}.node.own{border-color:#14532d;background:#0b1f14}.node.lock{opacity:.45}.node.cur{border-color:var(--acc)}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:14px}.modal.on{display:flex}
+.modal .box{background:var(--pan);border:1px solid #2b3a5a;border-radius:18px;max-width:640px;width:100%;padding:22px;max-height:90vh;overflow:auto;box-shadow:0 30px 80px #000}
+.stars{color:var(--gold);font-size:22px;letter-spacing:2px}
+canvas{width:100%;display:block}
+#toast{position:fixed;left:16px;bottom:16px;display:grid;gap:6px;z-index:60}#toast div{background:#111a2c;border:1px solid var(--acc);padding:9px 14px;border-radius:10px;font-weight:650;font-size:14px;animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+</style>
+</head>
+<body>
+
+<div class="scr on" id="s-title">
+  <a href="../index.html" style="color:var(--mut);text-decoration:none;font-weight:700">← Arcade</a>
+  <div style="margin-top:30px"><span class="logo">Technology Empire</span><span class="v2">V2</span></div>
+  <p class="mut">From a garage in 2000 to the biggest tech company on Earth.</p>
+  <div style="display:grid;gap:10px;max-width:360px;margin:26px auto">
+    <input id="coName" placeholder="Company name" maxlength="24" style="text-align:center">
+    <button class="pri" style="font-size:17px;padding:13px" onclick="newGame()">🚀 Start in the garage</button>
+    <button id="contBtn" style="display:none" onclick="loadGame()">▶ Continue</button>
+  </div>
+</div>
+
+<div class="scr" id="s-game"><div class="app">
+  <div class="side">
+    <div class="co" id="coLabel"></div>
+    <div class="nav" id="nav"></div>
+    <div class="small mut" style="padding:12px 8px"><a href="../index.html" style="color:var(--mut)">← Arcade</a> · autosaves monthly</div>
+  </div>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <div id="pane"></div>
+  </div>
+</div></div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =================== data =================== */
+const CATS = {
+  screen:['🖥️ Screen',[[2000,'Mono LCD'],[2002,'Color LCD'],[2005,'Touch LCD'],[2008,'OLED'],[2010,'HD IPS'],[2013,'1080p AMOLED'],[2017,'120Hz OLED'],[2020,'Foldable OLED'],[2024,'MicroLED'],[2028,'Holo Display']]],
+  chip:['🧠 Chip',[[2000,'200 MHz single-core'],[2003,'600 MHz single-core'],[2006,'Dual-core'],[2009,'Quad-core'],[2012,'64-bit chip'],[2015,'Octa-core'],[2018,'Neural chip'],[2022,'3nm chip'],[2026,'AI core'],[2030,'Quantum co-processor']]],
+  battery:['🔋 Battery',[[2000,'NiMH'],[2003,'Lithium-ion'],[2007,'Lithium-polymer'],[2012,'Fast charging'],[2016,'Wireless charging'],[2021,'Graphene'],[2027,'Solid-state']]],
+  camera:['📷 Camera',[[2002,'VGA camera'],[2005,'2 MP'],[2008,'5 MP'],[2011,'12 MP'],[2015,'Dual lens'],[2018,'Triple lens'],[2022,'Periscope zoom'],[2027,'AI camera']]],
+  storage:['💾 Storage',[[2000,'32 MB'],[2003,'1 GB'],[2007,'16 GB'],[2011,'64 GB'],[2015,'256 GB'],[2020,'1 TB'],[2026,'4 TB']]],
+  body:['🧱 Body',[[2000,'Plastic'],[2006,'Aluminum'],[2010,'Glass'],[2017,'Ceramic'],[2021,'Titanium'],[2027,'Self-healing polymer']]],
+  connect:['📶 Connectivity',[[2000,'Infrared'],[2002,'Bluetooth'],[2004,'Wi-Fi'],[2008,'3G'],[2011,'4G'],[2019,'5G'],[2029,'6G + satellite']]],
+  sensors:['🛰️ Sensors',[[2005,'Accelerometer'],[2008,'GPS'],[2013,'Fingerprint'],[2017,'Face unlock'],[2020,'Health sensors'],[2025,'AR depth']]],
+};
+const PARTS = [];   // {id, cat, i, year, name, q, cost, rp}
+Object.entries(CATS).forEach(([c, [, list]]) => list.forEach(([y, n], i) => PARTS.push({ id:c + i, cat:c, i, year:y, name:n, q:10 + (y - 2000) * 4, base:8 + i * 7, rp:Math.round(25 + (y - 2000) * 14 + i * 8) })));
+const PI = Object.fromEntries(PARTS.map(p => [p.id, p]));
+// [icon, name, first year, categories, base price, cost scale, market: [peak year, peak M units/yr, decline per year after peak]]
+const TYPES = {
+  phone:['📱','Phone',2000,['screen','chip','battery','camera','storage','body','connect','sensors'],150,1,[2015,1400,0]],
+  laptop:['💻','Laptop',2000,['screen','chip','battery','storage','body','connect'],450,1.7,[2011,220,.02]],
+  tv:['📺','TV',2000,['screen','chip','body','connect'],350,2,[2012,230,0]],
+  console:['🎮','Game console',2000,['chip','storage','body','connect'],250,1.4,[2010,45,0]],
+  mp3:['🎧','Music player',2001,['storage','battery','body','screen'],120,.5,[2007,200,.3]],
+  tablet:['📲','Tablet',2010,['screen','chip','battery','camera','storage','body','connect'],300,1.2,[2014,230,.04]],
+  watch:['⌚','Smartwatch',2014,['screen','chip','battery','body','sensors','connect'],200,.6,[2021,110,0]],
+  speaker:['🔊','Smart speaker',2014,['chip','connect','body','sensors'],80,.35,[2020,150,.02]],
+  earbuds:['🎵','Wireless earbuds',2016,['battery','chip','body','connect','sensors'],90,.3,[2023,320,0]],
+  vr:['🥽','VR headset',2016,['screen','chip','battery','sensors','body'],350,1.3,[2032,60,0]],
+  drone:['🚁','Camera drone',2013,['camera','battery','chip','sensors','body','connect'],450,1.5,[2022,8,0],'dlc'],
+  glasses:['👓','Smart glasses',2025,['screen','camera','chip','battery','sensors','body'],550,1.4,[2035,120,0],'dlc'],
+};
+const REGIONS = { na:['🇺🇸 North America',.25,0], eu:['🇪🇺 Europe',.25,2e6], asia:['🌏 Asia',.3,4e6], latam:['🌎 Latin America',.08,1e6], mea:['🌍 Middle East & Africa',.07,1.2e6], oce:['🇦🇺 Oceania',.05,8e5] };
+const OFFICES = [['🏚️ Garage',4,0,0],['🏢 Small office',12,2.5e5,4e3],['🏙️ Tower floor',40,1.5e6,15e3],['🏛️ Headquarters',120,8e6,50e3],['🌳 Tech campus',400,4e7,160e3],['🌆 Mega campus',1500,2e8,500e3]];
+const ROLES = { eng:['🔬 Engineers','More research points'], des:['🎨 Designers','Better review scores'], mkt:['📣 Marketers','More hype at launch'], mfg:['🏭 Manufacturing','Cheaper parts per unit'], sup:['🎧 Support','Keep fans happy, build reputation'] };
+const SALARY = 2000;   // per person per week (rises 3% a year)
+const RIVALS = [['Nimbus','#60a5fa'],['Kestrel Labs','#f472b6'],['Orbitron','#fb923c'],['Zenware','#34d399'],['Hexacore','#c084fc'],['Lumen Mobile','#facc15']];
+const OUTLETS = ['TechByte','Gadget Weekly','The Circuit','PixelPress','Wired Up'];
+const MKT = [['None',0,0],['Small campaign',1e5,.15],['Big campaign',1e6,.35],['Global blitz',1e7,.7]];
+
+/* =================== helpers =================== */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = s => { let u = 0, v = 0; while(!u) u = Math.random(); while(!v) v = Math.random(); return s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const money = n => { const s = n < 0 ? '-' : '', a = Math.abs(n); return s + '$' + (a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? (a / 1e3).toFixed(0) + 'K' : Math.round(a)); };
+const num = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : Math.round(n) + '';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const modal = h => { $('mbox').innerHTML = h; $('modal').classList.add('on'); };
+const closeModal = () => $('modal').classList.remove('on');
+const toast = t => { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 3200); };
+const gev = (t, v) => { try{ if(window.GXY) GXY.event('gxy-tech-empire', t, v); }catch(e){} };
+const dlcOwned = () => { try{ return !!(window.GXY && GXY.wallet().owned['technologies']) || !!sessionStorage.dlc_test; }catch(e){ return false; } };
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let G = null, TAB = 'dash', timer = null, SPEED = 0;
+
+/* =================== model =================== */
+const yr = () => G.year + G.week / 52;
+const sal = () => Math.round(SALARY * Math.pow(1.03, G.year - 2000));
+const expQ = () => 10 + Math.max(0, yr() - 2002) * 4;   // buyers expect parts about 2 years old
+function partCost(p, scale){ const age = Math.max(0, yr() - p.year); return 22 * scale * (1 + p.i * .18) * Math.pow(.9, age) * (1 - mfgCut()) * (G.shortage > 0 ? 1.35 : 1); }
+function marketSize(t){   // million units / year, worldwide
+  const [ic, n, y0, , , , [py, peak, dec]] = TYPES[t], y = yr();
+  if(y < y0) return 0;
+  const grow = clamp((y - y0 + .5) / Math.max(1, py - y0), 0, 1), g = grow * grow * (3 - 2 * grow);
+  return peak * Math.max(.05, g) * (y > py ? Math.pow(1 - dec, y - py) : 1) * (G.fad === t ? 1.5 : 1) * (G.recession > 0 ? .8 : 1);
+}
+const reach = () => Object.keys(G.regions).reduce((a, k) => a + REGIONS[k][1], 0);
+const staffN = () => Object.values(G.staff).reduce((a, b) => a + b, 0);
+const desBonus = () => Math.min(1.6, Math.log2(1 + G.staff.des) * .32);
+const mktBonus = () => Math.min(.6, Math.log(1 + G.staff.mkt) * .12);
+const mfgCut = () => Math.min(.4, Math.log(1 + G.staff.mfg) * .07);
+const rpWeek = () => 1.5 + G.staff.eng * .8 + (G.os ? .5 : 0);
+const brand = fans => .04 + .96 * fans / (fans + 4e6);   // how many shoppers know you
+function designStats(d){
+  const t = TYPES[d.type], cats = t[3], E = expQ();
+  let q = 0, cost = 0, newest = 0;
+  cats.forEach(c => { const p = d.parts[c] ? PI[d.parts[c]] : null; q += p ? p.q : E * .35; cost += p ? partCost(p, t[5]) : 0; if(p) newest = Math.max(newest, p.year); });
+  q /= cats.length;
+  if(!G.os) cost += 6 * (['phone','tablet','watch'].includes(d.type) ? 1 : 0);   // licensed OS fee
+  const osB = G.os && ['phone','tablet','watch','tv','speaker','vr','glasses'].includes(d.type) ? Math.max(0, .5 - (yr() - G.os.verYear) * .2) : 0;
+  const innov = newest >= Math.floor(yr()) - 1 ? .6 : 0;
+  const fair = cost * 1.25 + t[4] * .35 * clamp(q / E, .5, 1.6);
+  const base = 5 + (q / E - 1) * 10 + desBonus() + innov + osB;
+  return { q, E, cost, fair, base, innov:innov > 0 };
+}
+function review(d, st){ const val = clamp((st.fair / d.price - 1) * 2.5, -2.5, 1); return clamp(st.base + val + gauss(.35), 1, 10); }
+const appeal = (rev, price, fair) => Math.pow(rev / 10, 3.2) * clamp(Math.pow(fair / price, 1.4), .15, 2.2);
+
+/* =================== new / save =================== */
+function newGame(){
+  const name = ($('coName').value || 'Garage Labs').trim().slice(0, 24);
+  const owned = {}; PARTS.filter(p => p.year === 2000).forEach(p => owned[p.id] = 1);
+  G = { name, year:2000, week:0, cash:150000, fans:0, rp:0, owned, research:null, staff:{ eng:1, des:1, mkt:0, mfg:0, sup:0 }, office:0, regions:{ na:1 },
+    products:[], dev:[], rivals:RIVALS.map(([n, col], i) => ({ n, col, cash:rnd(2e7, 8e7), skill:rnd(.92, 1.08), fans:rnd(2e5, 1e6), types:shuffle(Object.keys(TYPES).filter(t => !TYPES[t][7])).slice(0, 3 + (i % 3)), next:{}, out:false, prods:[] })),
+    os:null, osLicense:false, feed:[], hist:[], awards:[], shortage:0, fad:null, fadW:0, recession:0, unitsYear:0, totalUnits:0, launches:0, bought:0, year0:2000 };
+  G.rivals.forEach(r => r.types.forEach(t => r.next[t] = Math.floor(rnd(4, 40))));
+  news(`🏚️ ${name} is founded in a garage. Two people, one dream.`);
+  saveGame(); enterGame();
+  modal(`<h2>Welcome to Technology Empire V2</h2><p>You run <b>${esc(name)}</b> from a garage in 2000.</p><ol style="line-height:1.7"><li><b>Design</b> a device from the parts you own.</li><li><b>Research</b> new parts as the years go by.</li><li><b>Launch</b> it, read the reviews, watch it sell.</li><li>Hire staff, move offices, go global, and buy out rivals.</li></ol><p class="mut small">Use the ▶ buttons at the top right to make time pass.</p><button class="pri" onclick="closeModal();TAB='design';render()">Design my first device</button>`);
+}
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+function saveGame(){ if(G) localStorage.tev2_save = JSON.stringify(G); }
+function loadGame(){ try{ G = JSON.parse(localStorage.tev2_save); }catch(e){} if(G) enterGame(); }
+if(localStorage.tev2_save) $('contBtn').style.display = '';
+function enterGame(){ document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 's-game')); setSpeed(0); render(); }
+function news(t){ G.feed.unshift(`${MONTHS[Math.min(11, Math.floor(G.week / 4.34))]} ${G.year}: ${t}`); G.feed = G.feed.slice(0, 60); }
+
+/* =================== time =================== */
+function setSpeed(s){ SPEED = s; clearInterval(timer); if(s) timer = setInterval(tick, [0, 1100, 500, 200][s]); renderTop(); }
+function tick(){
+  if($('modal').classList.contains('on')) return;
+  G.week++;
+  if(G.week >= 52){ G.week = 0; newYear(); }
+  // research
+  if(G.research){ G.rp += rpWeek(); const p = PI[G.research]; if(G.rp >= p.rp){ G.rp -= p.rp; G.owned[p.id] = 1; news(`🔬 Research done: ${p.name} (${CATS[p.cat][0].split(' ')[1]}).`); toast('🔬 ' + p.name + ' researched'); G.research = null; } }
+  else G.rp += rpWeek() * .5;
+  // development
+  G.dev.forEach(d => d.left--);
+  G.dev.filter(d => d.left <= 0).forEach(launch); G.dev = G.dev.filter(d => d.left > 0);
+  // timers
+  if(G.shortage > 0 && --G.shortage === 0) news('✅ The chip shortage is over.');
+  if(G.recession > 0 && --G.recession === 0) news('📈 The economy has recovered.');
+  if(G.fadW > 0 && --G.fadW === 0){ news(`📉 The ${TYPES[G.fad][1].toLowerCase()} craze cooled off.`); G.fad = null; }
+  sell(); rivalsAct();
+  // costs
+  const pay = staffN() * sal() + OFFICES[G.office][3]; G.cash -= pay; G.wkCost = pay;
+  if(G.os && G.osLicense){ const lic = 2e5 * (1 + (G.year - 2007) * .2); G.cash += lic; G.wkLic = lic; }
+  if(G.week % 13 === 0) gev('quarters');
+  if(G.week % 4 === 0){
+    G.hist.push(Math.round(G.cash)); G.hist = G.hist.slice(-120);
+    if(Math.random() < .22) randomEvent();
+    saveGame();
+  }
+  if(G.week === 50) awardsShow();
+  if(G.cash < -5e5 && !G.warned){ G.warned = true; modal(`<h2>⚠️ You are deep in debt</h2><p>Cut staff, launch something that sells, or move to a cheaper plan. The bank is getting nervous.</p><button onclick="closeModal()">OK</button>`); }
+  if(G.cash > 0) G.warned = false;
+  checkAch(); render();
+}
+function newYear(){
+  G.year++; G.unitsYear = 0;
+  Object.entries(TYPES).forEach(([k, t]) => { if(t[2] === G.year && (!t[7] || dlcOwned())) { news(`🆕 A new device category is here: ${t[0]} ${t[1]}s!`); toast(`🆕 New category: ${t[1]}`); } });
+  if(G.year === 2007 && !G.os) news('💡 Smart devices need software now. Build your own operating system in the Software tab.');
+}
+
+/* =================== launch & sales =================== */
+function launch(d){
+  const st = designStats(d), rv = review(d, st), m = MKT[d.mkt];
+  const hype = m[2] + mktBonus() + (d.keynote ? .25 : 0) + (rv > 8.5 ? .2 : 0);
+  const p = { id:Date.now() + Math.random(), name:d.name, type:d.type, parts:d.parts, price:d.price, cost:st.cost, fair:st.fair, review:+rv.toFixed(1), hype, age:0, units:0, rev:0, profit:0, wk:[], on:true, year:G.year, os:!!G.os, innov:st.innov };
+  G.products.push(p); G.launches++; G.totalUnits += 0;
+  gev('launches'); gev('review', Math.round(rv * 10)); gev('tev2launch');
+  news(`🚀 ${p.name} launches at ${money(p.price)}. Reviews average ${p.review}/10.`);
+  const quotes = rv >= 9 ? ['A masterpiece.', 'The best device of the year.', 'Instant classic.'] : rv >= 7.5 ? ['Really impressive.', 'Easy to recommend.', 'Polished and smart.'] : rv >= 6 ? ['Solid, but plays it safe.', 'Good, not great.', 'Fine for the price.'] : rv >= 4 ? ['Behind the competition.', 'Hard to recommend.', 'Wait for the next one.'] : ['A mess.', 'Avoid.', 'What happened here?'];
+  modal(`${d.keynote ? `<div class="mut small">🎤 LIVE KEYNOTE · ${esc(G.name).toUpperCase()}</div><h2 style="margin-top:4px">“One more thing… meet ${esc(p.name)}.”</h2>` : `<h2>🚀 ${esc(p.name)} is out</h2>`}
+    <div class="stars">${'★'.repeat(Math.round(rv / 2))}${'☆'.repeat(5 - Math.round(rv / 2))}</div><div style="font-size:42px;font-weight:900">${p.review}<span class="mut" style="font-size:18px">/10</span></div>
+    <div class="grid" style="margin:12px 0">${shuffle(OUTLETS).slice(0, 3).map((o, i) => `<div class="card" style="padding:10px"><b>${o}</b> · ${clamp(rv + gauss(.5), 1, 10).toFixed(1)}<div class="mut">“${quotes[i]}”</div></div>`).join('')}</div>
+    <button class="pri" onclick="closeModal()">Watch it sell</button>`);
+}
+function sell(){
+  const R = reach(), types = {};
+  const add = (t, a) => { (types[t] = types[t] || []).push(a); };
+  G.products.filter(p => p.on).forEach(p => add(p.type, p));
+  G.rivals.forEach((r, ri) => r.prods.forEach(p => { p.ri = ri; add(p.type, p); }));
+  Object.entries(types).forEach(([t, list]) => {
+    const size = marketSize(t) * 1e6 / 52;
+    const w = list.map(p => { const life = p.age < 3 ? .5 + p.age * .25 : Math.exp(-(p.age - 3) / 70); const fans = p.ri != null ? G.rivals[p.ri].fans : G.fans; return appeal(p.review, p.price, p.fair) * brand(fans) * (1 + p.hype * Math.exp(-p.age / 10)) * life; });
+    const tot = w.reduce((a, b) => a + b, 0) + 1.2;   // 1.2 = every other brand on the shelf
+    list.forEach((p, i) => {
+      const units = Math.round(size * (p.ri != null ? 1 : R) * w[i] / tot * rnd(.92, 1.08));
+      p.age++;
+      if(p.ri != null){ const rr = G.rivals[p.ri]; rr.cash += units * (p.price - p.cost); rr.fans += units * .01; p.units += units; return; }
+      const rev = units * p.price, pr = units * (p.price - p.cost);
+      p.units += units; p.rev += rev; p.profit += pr; p.wk.push(units); p.wk = p.wk.slice(-26);
+      G.cash += pr; G.unitsYear += units; G.totalUnits += units;
+      G.fans = Math.max(0, G.fans + units * .05 * clamp((p.review - 3) / 5, .05, 1.4) * (1 + Math.min(.5, G.staff.sup * .02)));
+      if(p.age > 30 && units < 50){ p.on = false; news(`📦 ${p.name} was discontinued after selling ${num(p.units)}.`); }
+    });
+  });
+  // app store
+  if(G.os){ const base = G.products.filter(p => p.os && G.year - p.year < 4).reduce((a, p) => a + p.units, 0); const app = base * (.02 + Math.min(.03, G.os.apps / 3e7)); G.cash += app; G.wkApp = app; G.os.apps = Math.min(5e6, G.os.apps + Math.round(base / 2e4 + 20)); /* about $1–2.60 per user per year */ }
+  G.fans *= G.staff.sup > 0 ? .9995 : .998;
+}
+function rivalsAct(){
+  G.rivals.filter(r => !r.out).forEach(r => {
+    r.prods = r.prods.filter(p => p.age < 110);
+    r.types.forEach(t => {
+      if(TYPES[t][2] > G.year) return;
+      if(--r.next[t] > 0) return;
+      r.next[t] = Math.floor(rnd(40, 70));
+      // they learn from you: if you are winning a category, they push harder
+      const mine = G.products.filter(p => p.on && p.type === t).reduce((a, p) => a + (p.wk[p.wk.length - 1] || 0), 0);
+      if(mine > 0) r.skill = Math.min(1.25, r.skill + .015);
+      const cost = TYPES[t][5] * 22 * TYPES[t][3].length * 1.4, fair = cost * 1.25 + TYPES[t][4] * .35 * r.skill;
+      const rv = clamp(5 + (r.skill - 1) * 12 + gauss(1), 2, 9.8), price = Math.round(fair * rnd(.9, 1.15));
+      const names = { phone:'Phone', laptop:'Book', tv:'Vision', console:'Play', mp3:'Tunes', tablet:'Slate', watch:'Watch', speaker:'Home', earbuds:'Buds', vr:'Reality' };
+      const n = `${r.n.split(' ')[0]} ${names[t] || TYPES[t][1]} ${(r.gen = (r.gen || 0) + 1)}`;
+      r.prods.push({ name:n, type:t, price, cost, fair, review:+rv.toFixed(1), hype:.2, age:0, units:0, year:G.year });
+      if(rv >= 8 || Math.random() < .25) news(`🏁 ${r.n} launched the ${n} (${rv.toFixed(1)}/10, ${money(price)}).`);
+    });
+  });
+}
+
+/* =================== events =================== */
+function randomEvent(){
+  const avail = Object.keys(TYPES).filter(t => TYPES[t][2] <= G.year && (!TYPES[t][7] || dlcOwned()));
+  const E = [
+    () => { G.shortage = 16; news('⚠️ A global chip shortage hits. Parts cost 35% more for a few months.'); toast('⚠️ Chip shortage!'); },
+    () => { G.fad = avail[Math.floor(Math.random() * avail.length)]; G.fadW = 20; news(`🔥 ${TYPES[G.fad][1]}s are the hot gift this year. Demand is up 50%.`); toast(`🔥 ${TYPES[G.fad][1]} craze!`); },
+    () => { G.recession = 26; news('📉 A recession slows spending. Sales down 20% for six months.'); },
+    () => { const p = G.products.filter(p => p.on).sort((a, b) => b.review - a.review)[0]; if(!p) return; p.hype += .5; news(`🌟 A viral video makes ${p.name} the talk of the internet!`); toast('🌟 Viral moment!'); },
+    () => { if(G.cash < 1e6) return; const c = Math.round(G.cash * .04); G.cash -= c; news(`⚖️ You settled a patent lawsuit for ${money(c)}.`); },
+    () => { const r = G.rivals.filter(r => !r.out)[Math.floor(Math.random() * 6)]; if(!r || G.staff.eng < 3) return; G.staff.eng--; news(`🕵️ ${r.n} poached one of your engineers.`); },
+    () => { G.rp += 40 + G.staff.eng * 5; news('🎓 A university partnership gave your lab a research boost.'); },
+    () => { const r = G.rivals.filter(r => !r.out)[Math.floor(Math.random() * 6)]; if(!r) return; r.fans *= .85; news(`💥 ${r.n} had a battery recall. Their fans are shopping around.`); },
+  ];
+  E[Math.floor(Math.random() * E.length)]();
+}
+
+/* =================== awards =================== */
+function awardsShow(){
+  const all = [...G.products.filter(p => p.year === G.year).map(p => ({ ...p, who:G.name, me:true })), ...G.rivals.flatMap(r => r.prods.filter(p => p.year === G.year).map(p => ({ ...p, who:r.n })))];
+  if(all.length < 3) return;
+  const best = (list, f) => list.sort((a, b) => f(b) - f(a))[0];
+  const cats = [['🏆 Device of the Year', best([...all], p => p.review)], ['📱 Best Phone', best(all.filter(p => p.type === 'phone'), p => p.review)], ['💡 Most Innovative', best([...all], p => p.review * (p.innov ? 1.15 : 1) + Math.random())]];
+  const coUnits = [{ who:G.name, me:true, v:G.unitsYear }, ...G.rivals.filter(r => !r.out).map(r => ({ who:r.n, v:r.prods.filter(p => p.year === G.year).reduce((a, p) => a + p.units, 0) }))].sort((a, b) => b.v - a.v)[0];
+  let won = 0;
+  const rows = cats.filter(c => c[1]).map(([n, p]) => { if(p.me){ won++; } return `<div class="card" style="padding:10px;margin:6px 0"><div class="mut small">${n}</div><b style="color:${p.me ? 'var(--gold)' : 'var(--tx)'}">${esc(p.name)}</b> <span class="mut">by ${esc(p.who)} · ${p.review}/10</span></div>`; }).join('')
+    + `<div class="card" style="padding:10px;margin:6px 0"><div class="mut small">🏢 Company of the Year</div><b style="color:${coUnits.me ? 'var(--gold)' : 'var(--tx)'}">${esc(coUnits.who)}</b></div>`;
+  if(coUnits.me) won++;
+  if(won){ G.fans += 5e4 * won; G.awards.push({ y:G.year, n:won }); gev('tev2award', won); }
+  modal(`<div class="mut small">LIVE FROM THE GXY TECH AWARDS</div><h2 style="margin-top:4px">🏆 The ${G.year} Tech Awards</h2>${rows}<p>${won ? `🎉 You took home <b>${won}</b> award${won > 1 ? 's' : ''}! Fans love a winner.` : 'No trophies for you this year. Next year?'}</p><button class="pri" onclick="closeModal()">Continue</button>`);
+}
+
+/* =================== achievements (V2 stats) =================== */
+function checkAch(){
+  G.ach = G.ach || {};
+  const once = (k, ok) => { if(ok && !G.ach[k]){ G.ach[k] = 1; gev(k, 1); } };
+  once('tev2million', G.totalUnits >= 1e6); once('tev2hundredm', G.totalUnits >= 1e8); once('tev2billion', G.cash >= 1e9);
+  once('tev2global', Object.keys(G.regions).length >= 6); once('tev2campus', G.office >= 4);
+}
+
+/* =================== actions =================== */
+let D = null;   // design in progress
+function startDesign(type){
+  const cats = TYPES[type][3], parts = {};
+  cats.forEach(c => { const own = PARTS.filter(p => p.cat === c && G.owned[p.id]).sort((a, b) => b.i - a.i)[0]; parts[c] = own ? own.id : ''; });
+  D = { type, name:`${G.name.split(' ')[0]} ${TYPES[type][1]} ${G.products.filter(p => p.type === type).length + 1}`, parts, price:0, mkt:1, keynote:false };
+  D.price = Math.round(designStats(D).fair * 1.05); render();
+}
+function devLaunch(){
+  const st = designStats(D), m = MKT[D.mkt], ky = D.keynote ? keynoteCost() : 0, tool = toolCost();
+  if(G.cash < m[1] + ky + tool) return toast('Not enough money.');
+  G.cash -= m[1] + ky + tool;
+  G.dev.push({ ...D, parts:{ ...D.parts }, left:devWeeks() });
+  news(`🛠️ Development started on ${D.name}.`); toast(`🛠️ ${D.name} in development`); D = null; TAB = 'products'; render();
+  if(!SPEED) setSpeed(1);
+}
+const devWeeks = () => Math.max(3, 8 - Math.floor(G.staff.des / 4));
+const toolCost = () => Math.round(20000 * Math.pow(1.12, G.year - 2000));
+const keynoteCost = () => Math.round(50000 * Math.pow(1.15, G.year - 2000));
+function hire(r, n){ const cap = OFFICES[G.office][1]; if(n > 0 && staffN() + n > cap) return toast(`Your ${OFFICES[G.office][0].slice(3)} only fits ${cap} people. Move offices.`); G.staff[r] = Math.max(0, G.staff[r] + n); if(r === 'eng' && G.staff.eng === 0 && n < 0) G.staff.eng = 0; render(); }
+function moveOffice(){ const o = OFFICES[G.office + 1]; if(!o) return; if(G.cash < o[2]) return toast('Not enough money.'); G.cash -= o[2]; G.office++; news(`🏢 You moved into a ${o[0].slice(3).toLowerCase()}!`); toast('🏢 New office!'); render(); }
+function openRegion(k){ const r = REGIONS[k]; if(G.cash < r[2]) return toast('Not enough money.'); G.cash -= r[2]; G.regions[k] = 1; news(`🌍 You now sell in ${r[0].slice(3)}.`); render(); }
+function buyout(i){ const r = G.rivals[i], v = rivalValue(r); if(G.cash < v) return toast('Not enough money.'); G.cash -= v; r.out = true; G.fans += r.fans * .6; r.prods = []; G.bought++; gev('tev2buyout'); news(`🤝 You bought ${r.n} for ${money(v)}! Their fans are yours now.`); toast(`🤝 ${r.n} acquired!`); render(); }
+const rivalValue = r => Math.round(r.cash * .35 + r.fans * 40 + 1e7 * r.skill);
+function makeOS(){ const n = ($('osName') || {}).value || `${G.name.split(' ')[0]}OS`; if(G.cash < 5e6) return toast('An OS costs $5M to build.'); G.cash -= 5e6; G.os = { name:n.slice(0, 20), ver:1, verYear:G.year, apps:0 }; gev('tev2os'); news(`💿 ${G.os.name} 1.0 is here. Your own operating system, with its own app store.`); render(); }
+function osUpdate(){ const c = osCost(); if(G.rp < c) return toast(`You need ${c} research points.`); G.rp -= c; G.os.ver++; G.os.verYear = G.year; news(`💿 ${G.os.name} ${G.os.ver}.0 released.`); render(); }
+const osCost = () => 60 + G.os.ver * 30;
+
+/* =================== render =================== */
+const NAV = [['dash','📊 Dashboard'],['design','✏️ Design'],['research','🔬 Research'],['products','📦 Products'],['market','📈 Market'],['company','🏢 Company'],['rivals','🏁 Rivals'],['software','💿 Software'],['awards','🏆 Awards']];
+function render(){
+  if(!G) return;
+  $('coLabel').textContent = G.name;
+  $('nav').innerHTML = NAV.map(([k, l]) => `<button class="${TAB === k ? 'on' : ''}" onclick="TAB='${k}';render()">${l}</button>`).join('');
+  renderTop();
+  const scrollY = window.scrollY;
+  $('pane').innerHTML = ({ dash, design, research, products, market, company, rivals, software, awards })[TAB]();
+  if(TAB === 'dash') drawChart();
+  if(Math.abs(window.scrollY - scrollY) > 2) window.scrollTo(0, scrollY);
+}
+function renderTop(){
+  if(!G) return;
+  const wkP = G.products.filter(p => p.on).reduce((a, p) => a + (p.wk[p.wk.length - 1] || 0) * (p.price - p.cost), 0) + (G.wkApp || 0) + (G.osLicense ? G.wkLic || 0 : 0) - (G.wkCost || 0);
+  $('top').innerHTML = `<div class="kpi"><span>Date</span><b>${MONTHS[Math.min(11, Math.floor(G.week / 4.34))]} ${G.year}</b></div><div class="kpi"><span>Cash</span><b class="${G.cash < 0 ? 'bad' : ''}">${money(G.cash)}</b></div>
+    <div class="kpi"><span>Weekly profit</span><b class="${wkP >= 0 ? 'good' : 'bad'}">${money(wkP)}</b></div><div class="kpi"><span>Fans</span><b>${num(G.fans)}</b></div><div class="kpi"><span>Research pts</span><b>${Math.floor(G.rp)}</b></div>
+    <div class="speed">${['⏸','▶','▶▶','▶▶▶'].map((l, i) => `<button class="${SPEED === i ? 'on' : ''}" onclick="setSpeed(${i})">${l}</button>`).join('')}</div>`;
+}
+function dash(){
+  const act = G.products.filter(p => p.on);
+  return `<div class="grid g2"><div class="card"><h3>💰 Cash over time</h3><canvas id="chart" height="150"></canvas></div>
+    <div class="card"><h3>📦 On sale now</h3>${act.length ? `<table><tr><th>Device</th><th>Review</th><th>Last week</th><th>Total</th></tr>${act.map(p => `<tr><td>${TYPES[p.type][0]} ${esc(p.name)}</td><td>${p.review}</td><td>${num(p.wk[p.wk.length - 1] || 0)}</td><td>${num(p.units)}</td></tr>`).join('')}</table>` : '<p class="mut">Nothing on sale. <a href="#" onclick="TAB=\'design\';render();return false" style="color:var(--acc)">Design a device →</a></p>'}
+    ${G.dev.length ? `<h3 style="margin-top:12px">🛠️ In development</h3>${G.dev.map(d => `<div class="small">${TYPES[d.type][0]} ${esc(d.name)} · launches in ${d.left} weeks</div>`).join('')}` : ''}</div></div>
+    <div class="grid g2" style="margin-top:12px"><div class="card feed"><h3>📰 News</h3>${G.feed.slice(0, 14).map(t => `<div>${esc(t)}</div>`).join('')}</div>
+    <div class="card"><h3>🏢 Company</h3><div>${OFFICES[G.office][0]} · ${staffN()}/${OFFICES[G.office][1]} staff</div><div class="small mut" style="margin:4px 0 10px">Selling in ${Object.keys(G.regions).length} of 6 regions (${Math.round(reach() * 100)}% of the world)</div>
+    <div>Units sold, all time: <b>${num(G.totalUnits)}</b></div><div>Launches: <b>${G.launches}</b> · Awards: <b>${G.awards.reduce((a, w) => a + w.n, 0)}</b></div>
+    ${G.research ? `<div style="margin-top:10px" class="small">Researching <b>${PI[G.research].name}</b></div><div class="bar"><i style="width:${Math.min(100, G.rp / PI[G.research].rp * 100)}%"></i></div>` : `<p class="small mut" style="margin-top:10px">🔬 No research running. Points still build up slowly.</p>`}</div></div>`;
+}
+function drawChart(){
+  const c = $('chart'); if(!c) return; const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = 150 * devicePixelRatio, x = c.getContext('2d'), d = G.hist.length ? G.hist : [G.cash];
+  const mx = Math.max(...d, 1), mn = Math.min(...d, 0); x.clearRect(0, 0, w, h);
+  const Y = v => h - 8 - (v - mn) / (mx - mn || 1) * (h - 16);
+  x.strokeStyle = '#1f2a40'; x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(w, Y(0)); x.stroke();
+  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#38bdf8'); g.addColorStop(1, '#a78bfa');
+  x.strokeStyle = g; x.lineWidth = 3 * devicePixelRatio; x.beginPath(); d.forEach((v, i) => { const X = i / Math.max(1, d.length - 1) * w; i ? x.lineTo(X, Y(v)) : x.moveTo(X, Y(v)); }); x.stroke();
+}
+function design(){
+  const avail = Object.keys(TYPES).filter(t => !TYPES[t][7] || dlcOwned());
+  let h = `<div class="card"><h3>1 · Pick a device type</h3><div class="types">${avail.map(t => { const T = TYPES[t], lock = T[2] > G.year; return `<button ${lock ? 'disabled' : ''} class="${D && D.type === t ? 'on' : ''}" onclick="startDesign('${t}')"><span class="ic">${T[0]}</span>${T[1]}<div class="small mut">${lock ? 'From ' + T[2] : num(marketSize(t)) + 'M/yr'}</div></button>`; }).join('')}</div>
+    ${!dlcOwned() ? '<p class="small mut">🔒 Camera drones and smart glasses come with the Technologies DLC.</p>' : ''}</div>`;
+  if(!D) return h;
+  const st = designStats(D), T = TYPES[D.type];
+  const lo = clamp(st.base + clamp((st.fair / D.price - 1) * 2.5, -2.5, 1) - .7, 1, 10), hi = clamp(lo + 1.4, 1, 10);
+  h += `<div class="grid g2" style="margin-top:12px"><div class="card"><h3>2 · Choose parts</h3>
+    <div class="parts"><span>Name</span><input value="${esc(D.name)}" maxlength="28" oninput="D.name=this.value">
+    ${T[3].map(c => `<span>${CATS[c][0]}</span><select onchange="D.parts['${c}']=this.value;render()"><option value="">None</option>${PARTS.filter(p => p.cat === c && G.owned[p.id]).map(p => `<option value="${p.id}" ${D.parts[c] === p.id ? 'selected' : ''}>${p.name} · q${p.q} · ${money(partCost(p, T[5]))}</option>`).join('')}</select>`).join('')}</div></div>
+    <div class="card"><h3>3 · Price, marketing and launch</h3>
+    <div class="small mut">Quality vs. what buyers expect in ${G.year}</div><div class="bar" style="height:12px;margin:4px 0 10px"><i style="width:${clamp(st.q / st.E * 60, 2, 100)}%;${st.q < st.E ? 'background:#f59e0b' : ''}"></i></div>
+    <div>Cost to make: <b>${money(st.cost)}</b> each · fair price about <b>${money(st.fair)}</b></div>
+    <div style="margin:10px 0">Price: <b>${money(D.price)}</b><input type="range" style="width:100%" min="${Math.round(st.cost)}" max="${Math.round(st.fair * 2.5)}" value="${D.price}" oninput="D.price=+this.value;render()"></div>
+    <div>Marketing: <select onchange="D.mkt=+this.value;render()">${MKT.map((m, i) => `<option value="${i}" ${D.mkt === i ? 'selected' : ''}>${m[0]}${m[1] ? ' (' + money(m[1]) + ')' : ''}</option>`).join('')}</select></div>
+    <label style="display:block;margin:10px 0"><input type="checkbox" ${D.keynote ? 'checked' : ''} onchange="D.keynote=this.checked;render()"> 🎤 Launch keynote (${money(keynoteCost())}, more hype)</label>
+    <div class="card" style="background:#0a0f1b;padding:10px">Predicted reviews: <b>${lo.toFixed(1)}–${hi.toFixed(1)}</b>${st.innov ? ' <span class="tag">💡 innovative</span>' : ''}${G.os ? ` <span class="tag">💿 ${esc(G.os.name)}</span>` : ''}<div class="small mut">Development: ${devWeeks()} weeks · tooling ${money(toolCost())}</div></div>
+    <button class="pri" style="margin-top:12px;width:100%;padding:12px" onclick="devLaunch()">🛠️ Start development (${money(toolCost() + MKT[D.mkt][1] + (D.keynote ? keynoteCost() : 0))})</button></div></div>`;
+  return h;
+}
+function research(){
+  return `<div class="card"><h3>🔬 Research lab · ${rpWeek().toFixed(1)} points/week</h3><p class="small mut">Parts unlock for research in their year. Hire engineers to research faster.</p>
+    ${G.research ? `<div>Researching <b>${PI[G.research].name}</b>: ${Math.floor(G.rp)} / ${PI[G.research].rp}</div><div class="bar" style="margin:6px 0 4px"><i style="width:${Math.min(100, G.rp / PI[G.research].rp * 100)}%"></i></div>` : ''}</div>
+    ${Object.entries(CATS).map(([c, [n]]) => `<div class="card" style="margin-top:10px"><h3>${n}</h3><div class="tree">${PARTS.filter(p => p.cat === c).map(p => { const own = G.owned[p.id], lock = p.year > G.year, prev = p.i === 0 || G.owned[c + (p.i - 1)], cur = G.research === p.id;
+      return `<div class="node ${own ? 'own' : lock ? 'lock' : ''} ${cur ? 'cur' : ''}"><b>${p.name}</b><div class="small mut">${p.year} · quality ${p.q}</div>${own ? '<div class="small good">✔ Owned</div>' : lock ? `<div class="small">🔒 ${p.year}</div>` : cur ? '<div class="small" style="color:var(--acc)">In progress</div>' : `<button style="margin-top:6px;padding:5px 10px" ${prev ? '' : 'disabled title="Research the one before first"'} onclick="G.research='${p.id}';render()">Research · ${p.rp} pts</button>`}</div>`; }).join('')}</div></div>`).join('')}`;
+}
+function products(){
+  const list = [...G.products].reverse();
+  return `${G.dev.length ? `<div class="card"><h3>🛠️ In development</h3>${G.dev.map(d => `<div>${TYPES[d.type][0]} ${esc(d.name)} · ${d.left} weeks left</div>`).join('')}</div>` : ''}
+    <div class="card" style="margin-top:12px"><h3>📦 All products</h3>${list.length ? `<table><tr><th>Device</th><th>Year</th><th>Price</th><th>Review</th><th>Units</th><th>Profit</th><th></th></tr>${list.map(p => `<tr><td>${TYPES[p.type][0]} ${esc(p.name)}</td><td>${p.year}</td><td>${money(p.price)}</td><td>${p.review}</td><td>${num(p.units)}</td><td class="${p.profit >= 0 ? 'good' : 'bad'}">${money(p.profit)}</td>
+      <td>${p.on ? `<button style="padding:4px 8px" onclick="priceCut(${p.id})">−10% price</button> <button style="padding:4px 8px" onclick="stopP(${p.id})">Stop</button>` : '<span class="mut small">Retired</span>'}</td></tr>`).join('')}</table>` : '<p class="mut">No products yet.</p>'}</div>`;
+}
+function priceCut(id){ const p = G.products.find(p => p.id === id); p.price = Math.max(Math.round(p.cost * 1.02), Math.round(p.price * .9)); toast(`${p.name} now ${money(p.price)}`); render(); }
+function stopP(id){ const p = G.products.find(p => p.id === id); p.on = false; render(); }
+function market(){
+  const avail = Object.keys(TYPES).filter(t => TYPES[t][2] <= G.year && (!TYPES[t][7] || dlcOwned()));
+  return `<div class="card"><h3>📈 Market by category (${G.year})</h3><table><tr><th>Category</th><th>Size</th><th>Your share</th><th>Leader</th><th>Trend</th></tr>${avail.map(t => {
+    const mine = G.products.filter(p => p.on && p.type === t).reduce((a, p) => a + (p.wk[p.wk.length - 1] || 0), 0) * 52 / (marketSize(t) * 1e6 || 1);
+    const lead = G.rivals.filter(r => !r.out).map(r => [r, r.prods.filter(p => p.type === t).reduce((a, p) => Math.max(a, p.review), 0)]).sort((a, b) => b[1] - a[1])[0];
+    const nx = (() => { const y = G.year; G.year++; const s = marketSize(t); G.year = y; return s; })();
+    return `<tr><td>${TYPES[t][0]} ${TYPES[t][1]}${G.fad === t ? ' 🔥' : ''}</td><td>${num(marketSize(t))}M/yr</td><td>${(mine * 100).toFixed(1)}%</td><td>${lead && lead[1] ? `<span style="color:${lead[0].col}">${lead[0].n}</span> (${lead[1]})` : '—'}</td><td>${nx > marketSize(t) * 1.03 ? '<span class="good">▲ growing</span>' : nx < marketSize(t) * .97 ? '<span class="bad">▼ shrinking</span>' : '— steady'}</td></tr>`; }).join('')}</table>
+    <p class="small mut">${G.shortage ? '⚠️ Chip shortage: parts cost more. ' : ''}${G.recession ? '📉 Recession: sales are down. ' : ''}${G.fad ? `🔥 ${TYPES[G.fad][1]} craze: demand +50%.` : ''}</p></div>
+    <div class="card" style="margin-top:12px"><h3>🌍 Regions</h3><div class="grid g3">${Object.entries(REGIONS).map(([k, r]) => `<div class="card" style="padding:10px"><b>${r[0]}</b><div class="small mut">${Math.round(r[1] * 100)}% of world demand</div>${G.regions[k] ? '<div class="good small">✔ Selling here</div>' : `<button style="margin-top:6px" onclick="openRegion('${k}')">Expand · ${money(r[2])}</button>`}</div>`).join('')}</div></div>`;
+}
+function company(){
+  const o = OFFICES[G.office], n = OFFICES[G.office + 1];
+  return `<div class="grid g2"><div class="card"><h3>🏢 Office</h3><div style="font-size:20px">${o[0]}</div><div class="mut small">${staffN()} / ${o[1]} desks · rent ${money(o[3])}/week</div>
+    ${n ? `<button class="pri" style="margin-top:10px" onclick="moveOffice()">Move to ${n[0]} · ${money(n[2])}</button><div class="small mut">${n[1]} desks, rent ${money(n[3])}/week</div>` : '<p class="good">You have the biggest campus there is.</p>'}</div>
+    <div class="card"><h3>💸 Weekly costs</h3><div>Salaries: ${money(staffN() * sal())}</div><div>Rent: ${money(o[3])}</div>${G.os ? `<div>App store income: <span class="good">${money(G.wkApp || 0)}</span></div>` : ''}</div></div>
+    <div class="card" style="margin-top:12px"><h3>👥 Departments · ${money(sal())} per person per week</h3><table>${Object.entries(ROLES).map(([k, [n, d]]) => `<tr><td><b>${n}</b><div class="small mut">${d}</div></td><td style="font-size:18px;font-weight:800">${G.staff[k]}</td><td style="white-space:nowrap">${[-5, -1, 1, 5, 25].map(v => `<button style="padding:4px 8px" onclick="hire('${k}',${v})">${v > 0 ? '+' : ''}${v}</button>`).join(' ')}</td></tr>`).join('')}</table>
+    <p class="small mut">Right now: research ${rpWeek().toFixed(1)}/wk · design +${desBonus().toFixed(2)} review · marketing +${Math.round(mktBonus() * 100)}% hype · parts ${Math.round(mfgCut() * 100)}% cheaper</p></div>`;
+}
+function rivals(){
+  return `<div class="grid g2">${G.rivals.map((r, i) => `<div class="card" style="border-left:4px solid ${r.col}"><h3>${r.n}${r.out ? ' <span class="tag">Acquired</span>' : ''}</h3>${r.out ? '<p class="mut">Part of your company now.</p>' : `
+    <div class="small mut">Makes: ${r.types.map(t => TYPES[t][0]).join(' ')} · fans ${num(r.fans)} · cash ${money(r.cash)}</div>
+    <div class="small" style="margin:6px 0">${r.prods.slice(-3).reverse().map(p => `${TYPES[p.type][0]} ${esc(p.name)} · ${p.review}/10`).join('<br>') || 'Nothing on sale.'}</div>
+    <button onclick="buyout(${i})" ${G.cash < rivalValue(r) ? 'disabled' : ''}>🤝 Buy out · ${money(rivalValue(r))}</button>`}</div>`).join('')}</div>`;
+}
+function software(){
+  if(G.year < 2007 && !G.os) return `<div class="card"><h3>💿 Software</h3><p class="mut">Smart devices arrive in 2007. Then you can build your own operating system and app store.</p><p class="small mut">Until then, your phones use a licensed OS for $6 each.</p></div>`;
+  if(!G.os) return `<div class="card"><h3>💿 Build your own operating system</h3><p>Your own OS ends the $6 license fee, gives your phones, tablets and watches a review boost while it is fresh, and opens an app store that earns money from everyone using your devices.</p>
+    <input id="osName" value="${esc(G.name.split(' ')[0])}OS" maxlength="20"> <button class="pri" onclick="makeOS()">Build it · $5M</button></div>`;
+  const fresh = Math.max(0, .5 - (yr() - G.os.verYear) * .2);
+  return `<div class="grid g2"><div class="card"><h3>💿 ${esc(G.os.name)} ${G.os.ver}.0</h3><div>Review boost on your devices: <b>+${fresh.toFixed(2)}</b>${fresh < .2 ? ' <span class="bad small">getting old, update it!</span>' : ''}</div>
+    <button class="pri" style="margin-top:10px" onclick="osUpdate()">Release ${G.os.ver + 1}.0 · ${osCost()} research pts</button></div>
+    <div class="card"><h3>🛍️ App store</h3><div>Apps: <b>${num(G.os.apps)}</b></div><div>Income: <b class="good">${money(G.wkApp || 0)}</b>/week</div>
+    <label style="display:block;margin-top:10px"><input type="checkbox" ${G.osLicense ? 'checked' : ''} onchange="G.osLicense=this.checked;render()"> License ${esc(G.os.name)} to other companies (steady income, but rivals get better software)</label></div></div>`;
+}
+function awards(){
+  return `<div class="card"><h3>🏆 Trophy case</h3><p class="small mut">The GXY Tech Awards happen every December: Device of the Year, Best Phone, Most Innovative and Company of the Year.</p>${G.awards.length ? G.awards.map(a => `<div>🏆 ${a.y}: ${a.n} award${a.n > 1 ? 's' : ''}</div>`).join('') : '<p class="mut">No awards yet.</p>'}</div>`;
+}
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('gxy-tech-empire'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>
