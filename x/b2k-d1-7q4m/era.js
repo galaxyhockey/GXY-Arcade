@@ -111,7 +111,7 @@ R.render = (scene, cam) => {
 /* ---------- slow-motion crash cam: a hard stop at speed drops time to 25% for a moment ---------- */
 G.ticks.push(dt => {
   const sp = G.driving ? Math.abs(G.driving.speed) : 0;
-  if(G.look !== 'MODERN' && G.driving && !G.mission && prevSpeed > 20 && sp < prevSpeed * .35 && !G.paused){ slow = 1; E.sfx && E.sfx('fail'); shake = .6; }
+  if(G.look !== 'MODERN' && G.driving && !G.mission && prevSpeed > 20 && sp < prevSpeed * .35 && !G.paused){ slow = 1; E.sfx && E.sfx('fail'); shake = .6; G.onCrash && G.onCrash(); }
   prevSpeed = sp; if(slow > 0){ slow = Math.max(0, slow - dt * 1.6 / (G.timeScale || 1)); G.timeScale = slow > .05 ? .25 : 1; }
   if(shake > 0){ shake -= dt; G.cam.position.x += (Math.random() - .5) * shake * .3; G.cam.position.y += (Math.random() - .5) * shake * .3; }
 });

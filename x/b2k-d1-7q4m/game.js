@@ -141,7 +141,7 @@ function startGame(){ $('title').style.display = 'none'; E.sfx('ok'); E.cut(fals
 $('bNew').onclick = () => { if((SV.done.M01 || SV.cp) && !confirm('Start a new game? Your current save will be replaced.')) return;
   Object.assign(SV, { done:{}, cp:null, flags:{}, pos:null, s01best:null }); G.flags = SV.flags; save(); startGame(); play('M01', 0); };
 $('bCont').onclick = async () => { startGame(); const last = ORDER.filter(id => SV.done[id] && MIS[id]).pop(); if(last){ E.cut(true); await E.card('PREVIOUSLY', `${last[0] === 'M' ? 'CHAPTER ' + +last.slice(1) : 'SIDE STORY'} · ${MIS[last].title.toUpperCase()}`, 2400); E.cut(false); } if(SV.cp) play(SV.cp.id, SV.cp.i); else { const p = SV.pos || [0, 9, 0]; E.place(p[0], p[1], p[2]); freeRoam(true); } };
-E.place(0, 9, Math.PI); E.cut(true); G.noLock = false; G.saveNow = save; initUI(); import('./era.js').catch(e => console.warn('2004 look off:', e)); initPlanner();
+E.place(0, 9, Math.PI); E.cut(true); G.noLock = false; G.saveNow = save; initUI(); import('./era.js').catch(e => console.warn('2004 look off:', e)); import('./world2k.js').catch(e => console.warn('2000s extras off:', e)); initPlanner();
 setInterval(() => { if(!G.paused && !G.mission && $('title').style.display === 'none') save(); }, 5000);
 $('bNew').disabled = $('bCont').disabled = true;
 import('./missions.js').then(() => { $('bNew').disabled = false; if(SV.done.M01 || SV.cp) $('bCont').disabled = false; }, e => alert('Game failed to load: ' + e.message));

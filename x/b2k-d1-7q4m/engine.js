@@ -45,7 +45,7 @@ export function setTime(k){ const t = TIMES[k]; G.time = k; skyU.top.value.set(t
 setTime('day');
 
 // ---------- canvas textures ----------
-const texCache = {};
+const texCache = {}; G.texCache = texCache;
 export function tex(key, draw, w = 128, h = 128, rep = [1, 1]){
   if(!texCache[key]){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; texCache[key] = t; }
