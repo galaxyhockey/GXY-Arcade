@@ -8,6 +8,7 @@ import { FORMS, ROUTES, PLAYS, DEFS, ZONES, MAN, ROUTE_CYCLE, styleOf, playArt, 
 import { stadiumOf, conditions, wxText } from './stadium.js';
 import { audioInit, crowd, roar, groan, whistle, music, setMute, isMuted } from './audio.js';
 import { franchiseHub } from './franchise.js';
+import { XF, assignXF, xf, xfList, xfEvent, planDay, quarterWeather, snowTick, wxSpeed } from './gameday.js';
 import { proHub } from './pro.js';
 import { initNet, bug as netBug, say, lower, banner, analyst, crawlInit, crawlTick, pregame, halftime, postgame } from './net.js';
 
@@ -28,6 +29,7 @@ const SPEED = { QB:7.4, RB:8.9, WR1:9.3, WR2:9.2, WR3:9.1, TE:8.2, LT:6.3, LG:6.
 const OL = ['LT', 'LG', 'C', 'RG', 'RT'], DL = ['LE', 'DT1', 'DT2', 'RE'], ELIG = ['WR1', 'WR2', 'WR3', 'TE', 'RB'];
 
 /* ---------------- state ---------------- */
+let xfRings = [];
 let R, scene, cam, W3, ball, S = null, clock = new THREE.Clock(), keys = {}, camMode = localStorage.y27_cam || 'broadcast', camPos = new THREE.Vector3(0, 30, -60), camLook = new THREE.Vector3();
 const ring = new THREE.Mesh(new THREE.RingGeometry(.7, .95, 32), new THREE.MeshBasicMaterial({ color:'#facc15', transparent:true, opacity:.9, depthWrite:false }));
 ring.rotation.x = -Math.PI / 2;
@@ -186,10 +188,13 @@ function start(home, away, us, qmin, diff, tut, opts = {}){
   } });
   S = { teams, us, pl, diff:{ rookie:.86, pro:1, allpro:1.12 }[diff], qlen:qmin * 60, q:1, clock:qmin * 60, score:[0, 0], poss:0, yard:25, down:1, togo:10, ballZ:0,
     phase:'intro', t:0, frames:[], tick:[], firstPoss:0, ot:false, timeouts:[3, 3], stats:{ yds:[0, 0], fd:[0, 0], to:[0, 0] }, drive:{ plays:0, yds:0 },
-    runoff:0, dd:[.95, 1.05, 1.1, 1.2, 1.35][Math.floor(Math.random() * 5)], challenges:2, hl:[], styles:teams.map(t => styleOf(TEAMS, t)), st, cond, opts, pro:opts.pro || null, wxSpd:{ snow:.93, rain:.97 }[cond.weather] || 1, easy:localStorage.y27_easy !== '0', auto:us !== 0 && us !== 1, tut:tut ? { i:0, ok:false, f:{} } : null };
+    runoff:0, dd:[.95, 1.05, 1.1, 1.2, 1.35][Math.floor(Math.random() * 5)], challenges:[2, 2], hl:[], styles:teams.map(t => styleOf(TEAMS, t)), st, cond, opts, pro:opts.pro || null, wxSpd:{ snow:.93, rain:.97 }[cond.weather] || 1, easy:localStorage.y27_easy !== '0', auto:us !== 0 && us !== 1, tut:tut ? { i:0, ok:false, f:{} } : null };
   S.firstPoss = Math.random() < .5 ? 0 : 1; S.poss = S.firstPoss;
+  assignXF(pl); planDay(cond); S.wxSpd = wxSpeed(cond); S.chalWon = 0;
+  xfRings = [0, 1, 2, 3, 4, 5].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.95, 1.2, 32), new THREE.MeshBasicMaterial({ color:'#f97316', transparent:true, opacity:.85, depthWrite:false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });
   initNet({ S:() => S, team, LOGO, TEAMS, panel });
   intro();
+  setTimeout(() => { if(S && !S.tut) say('X Factors: ' + [0, 1].map(t => `${team(t).abbr} ${xfList(S.pl, t).map(p => XF[p.xf].ic + ' ' + last(p.name)).join(', ')}`).join(' · ')); }, 4000);
   clock.getDelta(); R.setAnimationLoop(frame);
 }
 
@@ -304,7 +309,7 @@ function specials(){
   return out;
 }
 function extras(){
-  return `${S.timeouts[S.us] > 0 ? `<button class="go ghost" data-x="to">⏱ Timeout (${S.timeouts[S.us]})</button>` : ''}${S.chal && S.challenges > 0 && S.timeouts[S.us] > 0 ? `<button class="go ghost" data-x="chal">🚩 Challenge the catch (${S.challenges})</button>` : ''}`;
+  return `${S.timeouts[S.us] > 0 ? `<button class="go ghost" data-x="to">⏱ Timeout (${S.timeouts[S.us]})</button>` : ''}${S.chal && !S.chal.auto && S.challenges[S.us] > 0 && S.timeouts[S.us] > 0 ? `<button class="go ghost" data-x="chal">🚩 ${{ catch:'Challenge the catch', spot:'Challenge the spot', fumble:'Challenge: he was down' }[S.chal.kind || 'catch']} (${S.challenges[S.us]})</button>` : ''}`;
 }
 function wireExtras(again){
   $('panel').querySelectorAll('[data-x]').forEach(b => b.onclick = () => { if(b.dataset.x === 'to'){ callTimeout(S.us); again(); } else challenge(); });
@@ -485,7 +490,7 @@ function move(p, tx, tz, spd, dt){
   const want = m < .3 ? 0 : Math.min(spd, m * 4), ax = m ? dx / m * want : 0, az = m ? dz / m * want : 0;
   const k = Math.min(1, dt * 6); p.vx += (ax - p.vx) * k; p.vz += (az - p.vz) * k;
 }
-const spdOf = p => SPEED[p.role] * (.9 + p.rat / 1000) * S.wxSpd * (p.team === S.us ? (S.easy && p === S.carrier && !S.ret ? 1.06 : 1) : S.diff) * (S.ret && p.team !== S.poss ? 1.1 : 1) * (p.stun > 0 ? .2 : 1);
+const spdOf = p => SPEED[p.role] * (.9 + p.rat / 1000) * S.wxSpd * (p.team === S.us ? (S.easy && p === S.carrier && !S.ret ? 1.06 : 1) : S.diff) * (S.ret && p.team !== S.poss ? 1.1 : 1) * (xf(p, 'deep') || xf(p, 'edge') ? 1.07 : 1) * (p.stun > 0 ? .2 : 1);
 
 /* ---------------- live play ---------------- */
 function live(dt){
@@ -539,9 +544,9 @@ function live(dt){
   if(S.carrier && bs.s === 'held'){ const c = S.carrier;
     for(const p of onField){ if(p.team === c.team || p.down || p.stun > 0 || p.eng) continue;
       const assist = p === S.user || p === S.user2, r = p.dive > 0 ? (assist ? 2.3 : 1.9) : (assist ? 1.55 : 1.3), m = dist(p, c);
-      if(m < r){ const chance = (p.dive > 0 ? 9 : 4.6 * S.dd) * (assist ? 1.7 : 1) * (p.rat / c.rat) * (c.juke > 0 ? .3 : 1) * (p.team === S.us ? 1 : S.diff);
+      if(m < r){ const chance = (p.dive > 0 ? 9 : 4.6 * S.dd) * (assist ? 1.7 : 1) * (p.rat / c.rat) * (c.juke > 0 ? .3 : 1) * (p.team === S.us ? 1 : S.diff) * (xf(p, 'enforcer') ? 1.6 : 1) * (xf(c, 'ankle') ? .5 : 1);
         if(Math.random() < chance * dt){
-          const csp = Math.hypot(c.vx, c.vz), brk = p.dive > 0 ? .05 : clamp(.12 / S.dd * (c.rat / p.rat) * (csp / 8) * (OL.includes(c.role) || DL.includes(c.role) ? .4 : 1) * (c.team === S.us ? (S.easy && !S.ret ? 1.5 : 1) / S.diff : S.diff) / ((c.broke || 0) + 1), 0, .3);
+          const csp = Math.hypot(c.vx, c.vz), brk = p.dive > 0 ? .05 : clamp(.12 / S.dd * (c.rat / p.rat) * (csp / 8) * (OL.includes(c.role) || DL.includes(c.role) ? .4 : 1) * (c.team === S.us ? (S.easy && !S.ret ? 1.5 : 1) / S.diff : S.diff) / ((c.broke || 0) + 1) * (xf(c, 'bulldozer') ? 2.5 : 1), 0, xf(c, 'bulldozer') ? .5 : .3);
           if(Math.random() < brk){ c.broke = (c.broke || 0) + 1; p.down = true; p.fall = 1.3; p.getUp = 1.1; c.vx *= .55; c.vz *= .55; say(pick([`${last(c.name)} breaks the tackle!`, `${last(c.name)} shrugs off ${last(p.name)}!`, `Stiff arm! ${last(c.name)} stays up!`])); continue; }
           return tackle(p, c, Math.hypot(p.vx - c.vx, p.vz - c.vz)); }
         if(c.juke > 0 && m < .9){ p.stun = .7; } } }
@@ -557,7 +562,7 @@ function blocking(dt){
   const O = S.poss, D = 1 - O;
   const blockers = S.pl.filter(p => p.on && p.team === O && S.carrier !== p && (S.ret || OL.includes(p.role) || (p.blocker && ['TE', 'RB'].includes(p.role))));
   const rushers = S.pl.filter(p => p.on && p.team === D && p.asg && (p.asg.t === 'rush' || (S.carrier && S.carrier.role !== 'QB')));
-  for(const r of rushers){ if(r.eng && (Math.random() < dt * .45 * (S.ret ? 2.6 : 1) * (r.rat / r.eng.rat) || dist(r, r.eng) > 1.8)) { r.eng.engT = 0; r.eng = null; } }
+  for(const r of rushers){ if(r.eng && (Math.random() < dt * .45 * (S.ret ? 2.6 : 1) * (r.rat / r.eng.rat) * (xf(r, 'edge') ? 3 : 1) || dist(r, r.eng) > 1.8)) { r.eng.engT = 0; r.eng = null; } }
   for(const b of blockers){
     let best = null, bd = 7; for(const r of rushers){ const m = dist(b, r); if(m < bd && (!r.eng || r.eng === b)){ bd = m; best = r; } }
     if(best && bd < 1.2 && !best.eng && S.t > .1){ best.eng = b; }
@@ -607,7 +612,7 @@ function ai(p, dt, spd, d, lx){
   if(a.t === 'rush' || a.t === 'box' && S.t > .6 && S.play.run == null){ if(c) move(p, c.x, c.z, spd * (a.t === 'rush' ? .97 + .08 * S.dd : .8), dt); return; }
   if(a.t === 'box'){ move(p, lx + d * 2.5, S.ballZ + (p.z - S.ballZ) * .5, spd * .6, dt); return; }
   if(a.t === 'spy'){ move(p, (qb.x + lx) / 2 + d * 5, qb.z, spd * .75, dt); return; }
-  if(a.t === 'man' && a.tgt){ const r = a.tgt, lag = .17 * (r.rat / p.rat) / S.diff / S.dd;
+  if(a.t === 'man' && a.tgt){ const r = a.tgt, lag = .17 * (r.rat / p.rat) / S.diff / S.dd * (xf(p, 'lockdown') ? .4 : 1);
     move(p, r.x + r.vx * lag + d * .6, r.z + r.vz * lag, spd, dt); return; }
   if(a.t === 'zone'){ const rs = S.pl.filter(q => q.on && q.team === S.poss && q.route && Math.hypot(q.x - a.x, q.z - a.z) < 9).sort((u, v) => Math.hypot(u.x - a.x, u.z - a.z) - Math.hypot(v.x - a.x, v.z - a.z));
     if(rs[0]) move(p, rs[0].x + d * 1.5, rs[0].z, spd * .92, dt); else move(p, a.x, a.z, spd * .8, dt); }
@@ -629,10 +634,10 @@ function aiQB(qb){
   if(best && (bs > 5.5 || S.t > 3.4 || pressure)) throwTo(qb, best);
 }
 function throwTo(qb, r, lob, lead){
-  const m0 = Math.hypot(r.x - qb.x, r.z - qb.z), T = (m0 / 24 + .2) * (lob ? 1.3 : .9);
+  const m0 = Math.hypot(r.x - qb.x, r.z - qb.z), T = (m0 / 24 + .2) * (lob ? 1.3 : .9) * (xf(qb, 'gunslinger') ? .8 : 1);
   const pressure = S.pl.some(p => p.on && p.team !== S.poss && !p.eng && dist(p, qb) < 2.5);
-  const err = ((1.15 - qb.rat / 100) * 2.2 * (pressure ? 1.8 : 1) + m0 / 60) * (qb.team === S.us ? 1 : 1 / S.diff) + (S.cond.wind >= 10 ? m0 * S.cond.wind / 900 : 0);
-  const lx = lead ? lead.x * 3 : 0, lz = lead ? lead.z * 3 : 0, e2 = err * (lob ? 1.15 : 1), tx = r.x + r.vx * T + lx + rnd(-e2, e2), tz = r.z + r.vz * T + lz + rnd(-e2, e2);
+  const err = ((1.15 - qb.rat / 100) * 2.2 * (pressure ? 1.8 : 1) + m0 / 60) * (qb.team === S.us ? 1 : 1 / S.diff) + (S.cond.wind >= 10 ? m0 * S.cond.wind / 900 : 0); const xe = xf(qb, 'dime') ? .3 : xf(qb, 'gunslinger') ? .7 : 1;
+  const lx = lead ? lead.x * 3 : 0, lz = lead ? lead.z * 3 : 0, e2 = err * xe * (lob ? 1.15 : 1), tx = r.x + r.vx * T + lx + rnd(-e2, e2), tz = r.z + r.vz * T + lz + rnd(-e2, e2);
   S.ballState = { s:'air', t:0, T, fx:qb.x, fz:qb.z, tx, tz, ty:1.3, h:Math.min(lob ? 12 : 7, (lob ? 2.5 : .6) + m0 * (lob ? .14 : .07)), tgt:r, from:qb };
   S.thrown = true; S.carrier = null; qb.st.att++; showIcons(false); qb.pose = 'throw'; qb.poseT = .5;
   if(S.pro || S.cm){} else if(S.us === S.poss) S.user = r; else if(S.us === 1 - S.poss){ const ds = S.pl.filter(p => p.on && p.team === S.us && !p.down).sort((a, b) => (a.x - tx) ** 2 + (a.z - tz) ** 2 - (b.x - tx) ** 2 - (b.z - tz) ** 2); if(ds[0]) S.user = ds[0]; }
@@ -643,11 +648,11 @@ function arrive(){
   const dr = dist(r, spot), defs = S.pl.filter(p => p.on && p.team !== S.poss && !p.down).sort((a, c) => d2(a, spot) - d2(c, spot)), dd = defs[0] ? dist(defs[0], spot) : 99;
   if(Math.abs(spot.z) > SIDE || xToYard(spot.x) > 110){ return incomplete('Overthrown, out of play.'); }
   if(dr > 2.3){ if(dd < 1.3 && Math.random() < .35) return intercept(defs[0]); return incomplete(`Incomplete, ${r.name.split(' ')[1]} couldn't get there.`); }
-  if(dd < 1.6){ const roll = Math.random(); if(roll < .16 * (defs[0].rat / r.rat) * (defs[0].team === S.us ? 1 : S.diff)) return intercept(defs[0]);
+  if(dd < 1.6){ const roll = Math.random(); if(roll < .16 * (defs[0].rat / r.rat) * (defs[0].team === S.us ? 1 : S.diff) * (xf(defs[0], 'hawk') ? 2 : 1) * (xf(r, 'velcro') ? .5 : 1)) return intercept(defs[0]);
     if(roll < .5){ if(Math.random() < .22 && xToYard(spot.x) - S.playStartYard > 6) S.pi = { t:1 - S.poss, spot:clamp(Math.round(xToYard(spot.x)), 1, 99), name:'Pass interference', auto:true, who:defs[0] };
       return incomplete(`Broken up by ${defs[0].name.split(' ')[1]}!`); } }
-  else if(Math.random() > .93 + (r.rat - 80) / 400 - ({ rain:.05, snow:.035 }[S.cond.weather] || 0)) return incomplete(`Dropped by ${r.name.split(' ')[1]}!`);
-  S.close = dr > 1.5 || dd < 2 || Math.abs(r.z) > SIDE - 2.5;
+  else if(!xf(r, 'velcro') && Math.random() > .93 + (r.rat - 80) / 400 - ({ rain:.05, snow:.035 }[S.cond.weather] || 0)){ S.dropBy = r; return incomplete(`Dropped by ${r.name.split(' ')[1]}!`); }
+  S.close = dr > 1.5 || dd < 2 || Math.abs(r.z) > SIDE - 2.5; S.closeV = clamp(Math.max((dr - 1.5) / .8, (2 - dd) / 2, (Math.abs(r.z) - SIDE + 2.5) / 2.5), 0, 1);
   S.carrier = r; S.ballState = { s:'held' }; r.st.catches++; b.from.st.comp++;
   if(S.us === S.poss && !S.pro) S.user = r;
   say(`Caught by ${r.name}!`);
@@ -661,13 +666,13 @@ function intercept(p){
 }
 function tackle(by, c, rel = 6){
   if(by.team === S.us) tutEvent('tackle');
-  by.st.tkl++; c.down = true; by.down = true; c.fall = 1.35; by.fall = 1.2;
+  S.tackler = by; by.st.tkl++; c.down = true; by.down = true; c.fall = 1.35; by.fall = 1.2;
   for(const q of S.pl) if(q.on && q !== c && q !== by && !q.down && dist(q, c) < 2.2 && Math.random() < .4){ q.down = true; q.fall = rnd(.9, 1.4); }
   if(rel > 13){ lower('BIG HIT', by.name, `${Math.round(rel * 2)} mph collision`, team(by.team).color); }
   const sack = c.role === 'QB' && !S.thrown && c.team === S.poss && xToYard(c.x) < S.playStartYard;
   if(sack){ by.st.sack++; S.sack = true; banner('SACK!', team(by.team).color); say(`<b>SACK!</b> ${by.name} brings him down.`); }
   else say(`${last(c.name)} brought down by ${last(by.name)}.`);
-  const fum = S.two == null && !S.ret && Math.random() < (.012 + (rel > 13 ? .05 : 0) + (sack ? .05 : 0)) * (90 / c.rat) * ({ rain:1.6, snow:1.4 }[S.cond.weather] || 1);
+  const fum = S.two == null && !S.ret && Math.random() < (.012 + (rel > 13 ? .05 : 0) + (sack ? .05 : 0)) * (90 / c.rat) * ({ rain:1.6, snow:1.4 }[S.cond.weather] || 1) * (xf(by, 'enforcer') ? 2 : 1);
   let rec = c;
   if(fum){ const near = S.pl.filter(q => q.on && q !== c).sort((a, b) => d2(a, c) - d2(b, c)).slice(0, 4); rec = near.find(() => Math.random() < .5) || near[0];
     banner('FUMBLE!', team(rec.team).color); S.big = true;
@@ -693,6 +698,7 @@ function dead(kind, c){
   }
   S.pi = null;
   whistle(); S.playT = S.t; S.phase = 'dead'; S.t = 0; S.result = { kind, x:c ? c.x : null, team:c ? c.team : S.poss, carrier:c };
+  if(!S.tut && !S.dr && !S.ret && S.two == null) xfPlay(kind, c); S.tackler = null; S.dropBy = null;
 }
 function resolve(){
   const r = S.result, O = S.poss, start = S.playStartYard;
@@ -722,9 +728,10 @@ function resolve(){
   S.drive.plays++;
   if(r.kind === 'td' && r.team === O && !S.turnover){ const g = Math.round(100 - start); S.stats.yds[O] += g; S.drive.yds += g; if(r.carrier){ if(S.thrown){ r.carrier.st.rec += g; P(O, 'QB').st.pass += g; } else r.carrier.st.rush += g; } }
   if(r.kind === 'td'){ S.turnover = false; tickClock(6); S.phase = 'pat-wait'; return afterTD(r.team); }
+  if(S.turnover && S.toKind === 'Fumble recovered' && !S.auto && !S.tut && r.carrier && r.carrier.team === O) S.chal = { ...S.snapState, poss:O, kind:'fumble', odds:.4, spot:clamp(xToYard(r.carrier.x, O), 1, 99) };
   if(S.turnover){ S.turnover = false; const ny = clamp(xToYard(r.x, r.team), 1, 99); const y = ny < 1 ? 20 : ny;
     S.poss = r.team; S.yard = xToYard(r.x, r.team) <= 0 ? 20 : y; S.down = 1; S.togo = 10; S.ballZ = clamp(ball.position.z, -HASH, HASH);
-    lower('TURNOVER', `${team(S.poss).city} ball`, S.toKind || 'Turnover', team(S.poss).color); S.toKind = null; return endPlay(); }
+    lower('TURNOVER', `${team(S.poss).city} ball`, S.toKind || 'Turnover', team(S.poss).color); S.toKind = null; if(S.chal) return review(); return endPlay(); }
   if(r.x == null) r.kind = 'inc';
   let ny = r.kind === 'inc' ? start : clamp(xToYard(r.x, O), 1, 99);
   const gain = Math.round(ny - start);
@@ -736,7 +743,11 @@ function resolve(){
   if(gain >= 25) { lower('BIG PLAY', `${gain}-yard gain`, r.carrier ? r.carrier.name : '', team(O).color); S.big = true; }
   if(S.togo <= 0){ S.down = 1; S.togo = Math.min(10, 100 - S.yard); S.stats.fd[O]++; if(gain < 20) lower('FIRST DOWN', team(O).city, `${gain} yards on the play`, team(O).color); }
   else nextDown();
-  if(S.thrown && S.close && r.kind !== 'inc' && O !== S.us && !S.auto) S.chal = { ...S.snapState, poss:O };
+  if(!S.auto && !S.tut && r.carrier && r.kind !== 'inc'){
+    if(S.thrown && S.close) S.chal = { ...S.snapState, poss:O, kind:'catch', odds:.2 + .5 * (S.closeV || 0) };
+    else if(S.down === 1 && gain >= S.snapState.togo && gain < 20 && (r.carrier.x - yardToX(S.snapState.yard + S.snapState.togo)) * offDir() < .8) S.chal = { ...S.snapState, poss:O, kind:'spot', odds:.5 };
+    if(S.chal) return review();
+  }
   endPlay();
 }
 /* yellow flag on the field + penalty graphics; enforce from the previous spot */
@@ -786,17 +797,63 @@ function tickClock(sec){
     if(S.q === 2){ S.q = 3; S.clock = S.qlen; S.halfFlip = true; S.timeouts = [3, 3]; }
     else if(S.q === 4){ if(S.score[0] === S.score[1]){ S.ot = true; S.clock = Math.min(600, S.qlen); S.timeouts = [2, 2]; lower('OVERTIME', 'Sudden death', 'Next score wins', '#ef4444'); S.otFlip = true; } else return endGame(); }
     else { lower(`END OF THE ${ORD[S.q - 1].toUpperCase()}`, `${team(1).abbr} ${S.score[1]} · ${team(0).abbr} ${S.score[0]}`, '', '#1f5eff'); S.q++; S.clock = S.qlen; }
+    if(!S.ot && S.q > 1){ const w = quarterWeather(S, W3); if(w) setTimeout(() => { if(S && !S.over){ lower(w[0], w[1], wxTextNow(), '#0ea5e9'); say(`🌦️ ${w[1]}.`); } }, 3200); }
   }
 }
-function challenge(){
-  const c = S.chal; if(!c) return; S.chal = null; S.challenges--; panel(''); banner('REPLAY REVIEW', '#1f5eff'); say('The red flag comes out. This catch is under review.');
-  const over = Math.random() < .45;
-  const fin = () => { S.aiPlay = null;
-    if(over){ S.poss = c.poss; S.yard = c.yard; S.down = c.down; S.togo = c.togo; S.ballZ = c.ballZ; lower('CALL OVERTURNED', 'Incomplete pass', 'He did not complete the catch', '#22c55e'); nextDown(); }
-    else { S.timeouts[S.us] = Math.max(0, S.timeouts[S.us] - 1); lower('CALL STANDS', 'The catch is good', `${team(S.us).abbr} lose a timeout`, '#ef4444'); }
-    toCall(); };
-  if(S.frames.length > 20){ S.phase = 'replay'; S.rep = { i:0, fr:S.frames, after:fin }; $('rep').style.display = 'flex'; } else fin();
+/* ---------------- Coach's challenges + replay review ----------------
+   S.chal = { kind:'catch'|'spot'|'fumble', poss, down, togo, yard, ballZ, odds }
+   The team that the call went against may throw the red flag (you, or the AI coach). Inside two minutes of a half, the booth reviews instead. */
+const boothTime = () => S.ot || ((S.q === 2 || S.q === 4) && S.clock <= 120);
+function review(){
+  const c = S.chal, against = c.kind === 'fumble' ? c.poss : 1 - c.poss;
+  if(boothTime()){ c.auto = 'booth'; return challenge(); }
+  if(against !== S.us){ if(S.challenges[against] > 0 && S.timeouts[against] > 0 && c.odds > .38 && Math.random() < .6){ c.auto = 'coach'; c.by = against; return challenge(); } S.chal = null; }
+  endPlay();
 }
+function challenge(){
+  const c = S.chal; if(!c) return; S.chal = null; panel('');
+  const by = c.auto === 'booth' ? null : c.by != null ? c.by : S.us;
+  if(by != null) S.challenges[by]--;
+  const what = { catch:'the catch', spot:'the spot of the ball', fumble:'whether the runner was down' }[c.kind || 'catch'];
+  banner(c.auto === 'booth' ? 'BOOTH REVIEW' : '🚩 REPLAY REVIEW', '#1f5eff');
+  say(c.auto === 'booth' ? `Inside two minutes, so the replay booth is taking a look at ${what}.` : `${by === S.us ? 'You throw' : team(by).city + ' throw'} the red flag. Under review: ${what}.`);
+  const over = Math.random() < (c.odds ?? .45);
+  const fin = () => { S.aiPlay = null; S.revCam = null;
+    const ref = over ? 'After review, the ruling on the field is reversed.' : 'After review, the ruling on the field stands.';
+    say(`🦓 ${ref}`);
+    if(over){
+      if(c.kind === 'spot'){ S.poss = c.poss; S.ballZ = c.ballZ;
+        if(c.down === 4){ S.poss = 1 - c.poss; S.yard = clamp(100 - (c.yard + c.togo - 1), 1, 99); S.down = 1; S.togo = 10; lower('CALL REVERSED', 'Short of the line', 'Turnover on downs', '#22c55e'); }
+        else { S.yard = c.yard + c.togo - 1; S.down = c.down + 1; S.togo = 1; lower('CALL REVERSED', 'Short of the line', `${ORD[S.down - 1]} and 1`, '#22c55e'); } }
+      else if(c.kind === 'fumble'){ S.poss = c.poss; S.yard = c.spot; const gain = c.spot - c.yard; S.ballZ = c.ballZ;
+        if(gain >= c.togo){ S.down = 1; S.togo = Math.min(10, 100 - S.yard); } else if(c.down === 4){ S.poss = 1 - c.poss; S.yard = 100 - c.spot; S.down = 1; S.togo = 10; } else { S.down = c.down + 1; S.togo = c.togo - gain; }
+        S.stats.to[c.poss] = Math.max(0, S.stats.to[c.poss] - 1); lower('CALL REVERSED', 'Runner was down', 'No fumble · the offense keeps it', '#22c55e'); }
+      else { S.poss = c.poss; S.yard = c.yard; S.down = c.down; S.togo = c.togo; S.ballZ = c.ballZ; lower('CALL REVERSED', 'Incomplete pass', 'He did not complete the catch', '#22c55e'); nextDown(); }
+      if(by === S.us){ S.chalWon++; if(S.chalWon === 2 && !S.chal3){ S.chal3 = true; S.challenges[S.us]++; say('Two wins: a third challenge is earned.'); } }
+    } else {
+      if(by != null) S.timeouts[by] = Math.max(0, S.timeouts[by] - 1);
+      lower('CALL STANDS', { catch:'The catch is good', spot:'The spot is good', fumble:'It is a fumble' }[c.kind || 'catch'], by != null ? `${team(by).abbr} lose a timeout` : 'Confirmed by the booth', '#ef4444');
+    }
+    bug(); endPlay(); };
+  if(S.frames.length > 20){ S.phase = 'replay'; S.revCam = 0; S.rep = { i:0, fr:S.frames, after:() => { lower('REFEREE', 'Ruling coming…', what, '#facc15'); setTimeout(fin, 1600); } }; $('rep').style.display = 'flex'; } else fin();
+}
+/* ---------------- X Factor zone tracking ---------------- */
+function xfShow(r){ if(!r) return; const x = XF[r.p.xf];
+  if(r.on){ lower('X-FACTOR ACTIVATED', `${x.ic} ${x.n}`, `${r.p.name} is in the zone · ${x.d}`, '#f97316'); say(`🔥 ${r.p.name} is IN THE ZONE!`); }
+  else say(`❄️ ${r.p.name} loses ${x.n}.`); }
+function xfPlay(kind, c){
+  const O = S.poss, D = 1 - O, qb = P(O, 'QB'), ev = (p, n) => xfShow(xfEvent(p, n)), tk = S.tackler;
+  const gain = c && c.team === O ? xToYard(c.x, O) - S.playStartYard : 0;
+  if(S.turnover){ if(S.toKind === 'Interception'){ ev(qb, -3); ev(c, 3); } else { ev(c, -3); ev(tk, 2); } return; }
+  if(S.sack){ ev(qb, -3); ev(tk, 2); return; }
+  if(kind === 'inc'){ if(S.dropBy) ev(S.dropBy, -3); return; }
+  if(kind === 'td'){ ev(c, 3); if(S.thrown) ev(qb, 2); S.pl.filter(p => p.team === D && p.zone).forEach(p => ev(p, -3)); return; }
+  if(!c) return;
+  if(S.thrown){ const n = gain >= 15 ? 2 : gain >= 8 ? 1 : 0; if(n){ ev(c, n); ev(qb, n); } }
+  else { if(gain >= 10) ev(c, 2); else if(gain >= 5) ev(c, 1); else if(gain <= 0) ev(c, -1); }
+  if(tk && tk.team === D && gain <= 2) ev(tk, gain < 0 ? 2 : 1);
+}
+const wxTextNow = () => { const c = S.cond; return `${{ clear:'Clear', rain:'Rain', snow:'Snow', wind:'Windy', fog:'Fog' }[c.weather] || 'Clear'}, ${c.temp}°${c.wind >= 10 ? ` · wind ${c.wind} mph` : ''}`; };
 
 /* ---------------- Learn to Play: a guided practice game ---------------- */
 const LESSONS = [
@@ -903,7 +960,10 @@ function updateCam(dt){
   if(S.phase === 'kick' && S.fly){ fx = ball.position.x; fz = ball.position.z * .5; }
   let want, look;
   if(['intro', 'final', 'half', 'tut'].includes(S.phase)){ const a = performance.now() / 9000; want = new THREE.Vector3(Math.cos(a) * 95, 38, Math.sin(a) * 62); look = new THREE.Vector3(0, 0, 0); }
-  else if(S.phase === 'replay' && S.rep){ const F = S.rep.fr, f = F[Math.min(S.rep.i | 0, F.length - 1)]; want = new THREE.Vector3(f.b.x - 6, 3.2, f.b.z + 16); look = f.b.clone(); }
+  else if(S.phase === 'replay' && S.rep){ const F = S.rep.fr, f = F[Math.min(S.rep.i | 0, F.length - 1)];
+    if(S.revCam != null){ const a = Math.min(2, Math.floor(S.rep.i / F.length * 3)); want = [new THREE.Vector3(f.b.x - 6, 3.2, f.b.z + 16), new THREE.Vector3(f.b.x + 14 * Math.sign(f.b.x || 1), 4, f.b.z), new THREE.Vector3(f.b.x, 22, f.b.z + .1)][a]; if(a !== S.revCam){ S.revCam = a; lower('REPLAY REVIEW', ['Sideline angle', 'End zone angle', 'Overhead angle'][a], '', '#1f5eff'); } }
+    else want = new THREE.Vector3(f.b.x - 6, 3.2, f.b.z + 16);
+    look = f.b.clone(); }
   else if(camMode === 'broadcast'){ want = new THREE.Vector3(fx, 15, 31 + fz * .25); look = new THREE.Vector3(fx, 0, fz * .5 - 2); }
   else { const d = offDir(); want = new THREE.Vector3(fx - d * 16, 9.5, fz * .8); look = new THREE.Vector3(fx + d * 12, 0, fz * .8); }
   const k = S.phase === 'replay' ? 1 : Math.min(1, dt * 3);
@@ -952,6 +1012,8 @@ function step(dt, draw){
   }
   if(S.phase === 'live' || S.phase === 'presnap') bug();
   if(W3 && W3.update) W3.update(dt);
+  if(!S.paused && ['live', 'presnap', 'call'].includes(S.phase)) snowTick(S, W3, dt);
+  { const z = ['presnap', 'live', 'dead'].includes(S.phase) ? S.pl.filter(p => p.on && p.zone) : []; xfRings.forEach((m, i) => { const p = z[i]; m.visible = !!p; if(p){ m.position.set(p.x, .04, p.z); m.material.opacity = .55 + .35 * Math.sin(performance.now() / 160); } }); }
   updateCam(dt); if(draw) R.render(scene, cam);
 }
 
