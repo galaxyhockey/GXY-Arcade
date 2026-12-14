@@ -93,7 +93,7 @@ function menu(screen = 'home'){
     return wire();
   }
   if(screen === 'tut'){ const me = T[+(localStorage.y27_me || 0)], op = T[(+(localStorage.y27_me || 0) + 7) % 32]; el.style.display = 'none'; return start(me, op, 0, 5, 'rookie', true); }
-  const ctx = { el, start, back:() => menu('home'), LOGO, esc, TEAMS, head, playArt, roster };
+  const ctx = { el, start, back:() => menu('home'), theater:() => menu('theater'), LOGO, esc, TEAMS, head, playArt, roster };
   if(screen === 'stats') return statsHub(ctx);
   if(screen === 'chal') return challengeHub(ctx);
   if(screen === 'cards') return cardHub(ctx);

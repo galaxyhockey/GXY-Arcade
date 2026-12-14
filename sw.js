@@ -1,6 +1,6 @@
 // GXY Arcade service worker: precache the arcade so it installs and plays offline.
 // Bump VERSION whenever you change files so players get the update.
-const VERSION='arcade-v111';
+const VERSION='arcade-v112';
 const CORE=[
 './','index.html','manifest.webmanifest',
 'assets/aero-news.css',
@@ -48,7 +48,7 @@ const CORE=[
 'games/price-history.js',
 'store.html',
 'store/store-core.js',
-'games/gateway-city-crime.html','games/youfl27.html','games/youfl27/game.js','games/youfl27/gameday.js','games/youfl27/story.js','games/youfl27/world.js','games/youfl27/playbook.js','games/youfl27/net.js','games/youfl27/stadium.js','games/youfl27/audio.js','games/youfl27/franchise.js','games/youfl27/pro.js','games/youfl27/extra.js','assets/logos/youfl-net-mark.png','assets/logos/youfl-net-word.png','games/youfl27/teams.js','covers/youfl27.svg','assets/nexus.js',
+'games/gateway-city-crime.html','games/youfl27.html','games/youfl27/game.js','games/youfl27/gameday.js','games/youfl27/story.js','games/youfl27/rtd.js','games/youfl27/show.js','games/youfl27/world.js','games/youfl27/playbook.js','games/youfl27/net.js','games/youfl27/stadium.js','games/youfl27/audio.js','games/youfl27/franchise.js','games/youfl27/pro.js','games/youfl27/extra.js','assets/logos/youfl-net-mark.png','assets/logos/youfl-net-word.png','games/youfl27/teams.js','covers/youfl27.svg','assets/nexus.js',
 'games/gcc/core.js',
 'games/gcc/world.js',
 'games/gcc/entities.js',

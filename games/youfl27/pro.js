@@ -1,5 +1,6 @@
 /* YOUFL '27 Be a Pro: create one player and play only him, season after season. Runs on the Franchise league engine. */
 import { TEAMS } from './teams.js';
+import { roadToDraft } from './rtd.js';
 import { newLeague, rosterFor, teamOvr, myGame, recordResult, finishWeek, standings, roundName, save, load, salaryFor, aiDraftPick, draftPlayer, finishDraft, startFA, newSeason, expiring, resign, onClock, WEEKS, addNews } from './franchise.js';
 
 const KEY = 'y27_pro';
@@ -36,15 +37,19 @@ export function proHub(ctx){
       <div class="card"><h3>Position</h3><div class="calls">${POSS.map(([k, , n, d]) => `<button class="call ${pos === k ? 'sig' : ''}" data-p="${k}"><i>${k}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
       <div class="card"><h3>Your team</h3><div class="grid">${TEAMS.map((t, i) => `<button class="tm ${team === i ? 'on' : ''}" style="--c:${t.color}" data-i="${i}"><img class="lg" src="${LOGO(t)}" alt=""><b>${t.abbr}</b><small>${esc(t.city)}</small></button>`).join('')}</div></div>
       <p class="hint">You start as a 22-year-old rookie, rated 66 with superstar potential. Game grades earn XP that raises your rating. The team plays without you when you are off the field.</p>
-      <button class="go" id="pGo">⭐ Start my career</button></div>`;
+      <div class="btns"><button class="go" id="pRtd">🎓 Road to the Draft</button><button class="go ghost" id="pGo">⭐ Skip ahead: start as a rookie on my team</button></div>
+      <p class="hint">Road to the Draft: play your bowl game's big moments, test at the Combine, interview with teams, then find out who drafts you. Your draft stock sets your starting rating. (Your team pick above is ignored: the draft decides.)</p></div>`;
       wireBack(); const nm = el.querySelector('#pName'); nm.oninput = () => name = nm.value; const nu = el.querySelector('#pNum'); nu.oninput = () => num = clamp(+nu.value || 0, 0, 99);
       el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pos = b.dataset.p; draw(); });
       el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { team = +b.dataset.i; draw(); });
-      el.querySelector('#pGo').onclick = () => { if(!name.trim()) return alert('Give your player a name.');
-        const L = newLeague(team, { q:5, diff:'pro' }), id = L.nextId++;
-        L.players[id] = { id, n:name.trim(), pos, age:22, ovr:66, pot:96, t:team, num, sal:1.2, yrs:4, pro:true };
-        C = { L, id, pos, role:POSS.find(p => p[0] === pos)[1], xp:0, season:{ g:0, gr:[], st:{} }, career:{ g:0, st:{} }, log:[], awards:[], seasons:[] };
-        addNews(L, `${name.trim()} signs his rookie deal with the ${T(team).name}.`); persist(); hub(); };
+      const career = (t, o = {}) => { const L = newLeague(t, { q:5, diff:'pro' }), id = L.nextId++;
+        L.players[id] = { id, n:name.trim(), pos, age:22, ovr:o.ovr || 66, pot:o.pot || 96, t, num, sal:o.sal || 1.2, yrs:4, pro:true };
+        C = { L, id, pos, role:POSS.find(p => p[0] === pos)[1], xp:0, season:{ g:0, gr:[], st:{} }, career:{ g:0, st:{} }, log:[], awards:[], seasons:[], draft:o.pick ? o : null };
+        addNews(L, o.pick ? `${name.trim()} (${o.college}) signs his rookie deal after going #${o.pick} overall.` : `${name.trim()} signs his rookie deal with the ${T(t).name}.`);
+        if(window.GXY && o.pick) try{ GXY.event('youfl27', 'drafted'); if(o.round === 1) GXY.event('youfl27', 'firstround'); }catch(e){}
+        persist(); hub(); };
+      el.querySelector('#pGo').onclick = () => { if(!name.trim()) return alert('Give your player a name.'); career(team); };
+      el.querySelector('#pRtd').onclick = () => { if(!name.trim()) return alert('Give your player a name.'); roadToDraft(ctx, { name:name.trim(), pos }, o => career(o.team, o)); };
     };
     draw();
   }
@@ -82,7 +87,7 @@ export function proHub(ctx){
     const L = C.L, p = me(), S = standings(L), g = myGame(L), r = S[L.me];
     const opp = g ? (g.h === L.me ? g.a : g.h) : null, avg = C.season.gr.length ? Math.round(C.season.gr.reduce((a, b) => a + b, 0) / C.season.gr.length) : '–';
     el.innerHTML = `<div class="mbox fr">${head('Be a Pro', 1)}
-      <div class="card next"><img src="${LOGO(T(L.me))}" alt=""><div><small>${esc(C.pos)} · #${p.num} · AGE ${p.age} · ${esc(T(L.me).city)} ${esc(T(L.me).name)}</small><b>${esc(p.n)}</b><span>Overall <b style="display:inline;font-size:20px">${Math.round(p.ovr)}</b> · XP ${C.xp} · $${p.sal}M × ${p.yrs}y</span></div></div>
+      <div class="card next"><img src="${LOGO(T(L.me))}" alt=""><div><small>${esc(C.pos)} · #${p.num} · AGE ${p.age} · ${esc(T(L.me).city)} ${esc(T(L.me).name)}</small><b>${esc(p.n)}</b><span>Overall <b style="display:inline;font-size:20px">${Math.round(p.ovr)}</b> · XP ${C.xp} · $${p.sal}M × ${p.yrs}y${C.draft ? ` · Drafted R${C.draft.round} #${C.draft.pick} out of ${esc(C.draft.college)}` : ''}</span></div></div>
       ${last ? `<div class="card"><b>Last game grade: ${last.gr}</b> · +${last.xp} XP${last.up > 0 ? ` · <span class="ok">Overall +${last.up}!</span>` : ''}</div>` : ''}
       <div class="two"><div class="card"><h3>${L.season} ${L.phase === 'playoffs' ? 'Playoffs' : `Week ${L.week + 1} of ${WEEKS}`} · team ${r.w}-${r.l}${r.t ? '-' + r.t : ''}</h3>
         ${g ? `<p>Next: ${g.h === L.me ? 'vs' : '@'} <img class="s" src="${LOGO(T(opp))}" alt="">${esc(T(opp).city)} ${esc(T(opp).name)} (OVR ${teamOvr(L, opp)})</p>` : `<p>${L.phase === 'playoffs' ? 'Your team is out. The playoffs finish without you.' : 'Bye week.'}</p>`}
