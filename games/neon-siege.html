@@ -185,6 +185,7 @@ window.GXY_REGION_RULES['neon-siege'] = {
         <div class="controls" style="margin-bottom:.6rem;">
           <button class="btn speed-btn on" id="spd1" onclick="setSpeed(1)">1×</button>
           <button class="btn speed-btn" id="spd2" onclick="setSpeed(2)">2×</button>
+          <button class="btn speed-btn" id="spd3" onclick="setSpeed(3)">3×</button>
           <button class="btn" id="pauseBtn" onclick="togglePause()">⏸</button>
         </div>
         <button class="btn gold wave-btn" id="waveBtn" onclick="startWave()">▶ Start Wave 1</button>
@@ -337,7 +338,7 @@ function update(dt){
   // move enemies along path
   for(const e of G.enemies){
     if(e.dead||e.reached) continue;
-    if(e.slowT>0){ e.slowT-=dt; e.speed=e.baseSpeed*0.55; } else e.speed=e.baseSpeed;
+    if(e.slowT>0){ e.slowT-=dt; e.speed=e.baseSpeed*(e.slowMul||0.55); } else e.speed=e.baseSpeed;
     const target=G.path[e.seg+1];
     if(!target){ e.reached=true; continue; }
     const px=e.x||G.path[0].x, py=e.y||G.path[0].y;
@@ -354,14 +355,9 @@ function update(dt){
 
   // towers fire
   for(const t of G.towers){
-    t.cd-=dt;
+    t.cd-=dt*(G.overT>0?2:1);
     if(t.cd>0) continue;
-    // find target: furthest along path within range
-    let best=null,bestSeg=-1;
-    for(const e of G.enemies){
-      if(e.dead||e.reached) continue;
-      if(dist(t.x,t.y,e.x,e.y)<=t.range){ if(e.seg>bestSeg){ bestSeg=e.seg; best=e; } }
-    }
+    const best=pickTarget(t);
     if(best){
       t.cd=t.rate;
       fireTower(t,best);
@@ -392,6 +388,16 @@ function update(dt){
     waveComplete();
   }
 }
+function progress(e){ const n=G.path[e.seg+1]; return e.seg*1e5-(n?dist(e.x,e.y,n.x,n.y):0); }
+function pickTarget(t){
+  let best=null,bv=-Infinity; const m=t.aim||'first';
+  for(const e of G.enemies){
+    if(e.dead||e.reached||dist(t.x,t.y,e.x,e.y)>t.range) continue;
+    const v=m==='last'?-progress(e):m==='strong'?e.hp:m==='close'?-dist(t.x,t.y,e.x,e.y):progress(e);
+    if(v>bv){ bv=v; best=e; }
+  }
+  return best;
+}
 function totalWaveTime(){ return G._waveT||0; }
 
 function fireTower(t,target){
@@ -411,7 +417,7 @@ function fireTower(t,target){
 function hitEnemy(e,src){
   if(e.dead) return;
   e.hp-=src.dmg;
-  if(src.slow){ e.slowT=1.2; }
+  if(src.slow){ e.slowT=1.2; e.slowMul=src.slowMul||(src.src&&src.src.slowMul)||0.55; }
   if(src.splash){
     for(const o of G.enemies){ if(o===e||o.dead)continue; if(dist(e.x,e.y,o.x,o.y)<src.splash*TILE){ o.hp-=src.dmg*0.5; if(o.slow)o.slowT=1.0; checkKill(o,src); } }
     spawnEffect(e.x,e.y,src.color,src.splash*TILE);
@@ -572,7 +578,7 @@ function waveComplete(){
 }
 
 /* ---------- controls ---------- */
-function setSpeed(s){ G.speed=s; $('#spd1').classList.toggle('on',s===1); $('#spd2').classList.toggle('on',s===2); }
+function setSpeed(s){ G.speed=s; [1,2,3].forEach(k=>$('#spd'+k).classList.toggle('on',s===k)); }
 function togglePause(){ G.paused=!G.paused; $('#pauseBtn').textContent=G.paused?'▶':'⏸'; }
 
 /* ---------- input ---------- */
@@ -678,6 +684,7 @@ window.gxyLoadLeaderboard=async function(){
 <script src="../assets/gxy.js"></script>
 <script src="../assets/gxy-hooks.js"></script>
 <script src="neon-dark.js"></script>
+<script src="neon-overdrive.js"></script>
 <script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
 </body>
 </html>

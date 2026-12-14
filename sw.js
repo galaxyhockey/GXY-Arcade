@@ -1,6 +1,6 @@
 // GXY Arcade service worker: precache the arcade so it installs and plays offline.
 // Bump VERSION whenever you change files so players get the update.
-const VERSION='arcade-v107';
+const VERSION='arcade-v108';
 const CORE=[
 './','index.html','manifest.webmanifest',
 'assets/aero-news.css',
@@ -39,7 +39,7 @@ const CORE=[
 'covers/airport-empire.svg',
 'games/trivia-extra.js','games/trivia-dlc.js','games/airport-storm.js','games/smw-retro.js','games/smw-disaster.js','games/smw-store.js','games/smw-products.js','games/smw-people.js','games/smw-rivals2.js','games/smw-superstore.js','games/smw-goals.js','games/election-night.html','games/en-history.js','games/daily-words.js','games/tech-empire-v2.html','games/game-studio.html','games/music-mogul.html','games/party-invaders.html','covers/party-invaders.svg','covers/music-mogul.svg','covers/game-studio.svg','covers/election-night.svg','assets/election/gnn.png','games/smw-qp.js','games/tech-dlc.js','games/neon-dark.js','games/transit-dlc.js','games/tv-cable.js','dlc/cartoon-classics/questions.js','dlc/sports-legends/questions.js',
 'games/daily-battle.js',
-'games/neon-extra.js',
+'games/neon-extra.js','games/neon-overdrive.js',
 'games/hockey-extra.js','games/hockey-live.js','games/sports-online.js',
 'games/football-extra.js','games/football-online.js',
 'games/tech-extra.js',

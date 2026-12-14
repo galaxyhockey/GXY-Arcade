@@ -81,6 +81,11 @@
     A('neon-siege','ns-5','🛡️','Holding the Line','Clear wave 5 in Neon Siege',50,'neon-siege.wave',5),
     A('neon-siege','ns-15','⚡','Grid Guardian','Clear wave 15 in Neon Siege',150,'neon-siege.wave',15,'frame-neon'),
     A('neon-siege','ns-30','👾','Unbreakable','Clear wave 30 in Neon Siege',300,'neon-siege.wave',30,'av-5'),
+    A('neon-siege','ns-sector','🎯','Sector Secured','Clear Sector 1 of the Neon Siege campaign',50,'neon-siege.sectormax',1),
+    A('neon-siege','ns-sector12','🏁','Grid Liberated','Clear all 12 Neon Siege sectors',300,'neon-siege.sectormax',12),
+    A('neon-siege','ns-stars','⭐','Perfect Defender','Earn all 36 stars in the Neon Siege campaign',300,'neon-siege.starsmax',36),
+    A('neon-siege','ns-spec','🧬','Specialist','Specialize 10 Neon Siege towers',75,'neon-siege.spec',10),
+    A('neon-siege','ns-strike','☄️','Orbital Delivery','Destroy 25 enemies with Orbital Strikes',75,'neon-siege.strike',25),
     A('price-guess','pg-bull','🎯','Bullseye','Guess a price within 5%',50,'price-guess.bullseye',1),
     A('price-guess','pg-4k','🛒','Bargain Hunter','Score 4,000+ in a Price Guess Daily 5',150,'price-guess.daily',4000,'av-9'),
     A('gxy-daily','dw-solve','🔤','Wordsmith','Solve the Daily Word',25,'gxy-daily.solve',1),
@@ -188,7 +193,7 @@
     A('arcade','ach48','🥇','Trophy Master','Unlock 48 achievements',3500,'arcade.achs',48),
     A('arcade','achall','🏆','Trophy Legend','Unlock every achievement',5000,'arcade.achs',0),
   ];
-  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds|achs|layoutmax|capsmax|happymax|commmax|fansmax|scenmax)$/;
+  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds|achs|layoutmax|capsmax|happymax|commmax|fansmax|scenmax|sectormax|starsmax)$/;
   const META = ACH.filter(a => a.stat === 'arcade.achs');
   META.find(a => a.id === 'achall').at = ACH.length - META.length;
   const achCount = () => { const g = get('gxy_ach', {}); return ACH.filter(a => a.stat !== 'arcade.achs' && g[a.id]).length; };
