@@ -129,8 +129,15 @@
     A('brand-clicker-27','bc-events','🎪','Limited Edition','Collect 5 Event brands',100,'brand-clicker-27.events',5),
     A('brand-clicker-27','bc-curator','🏛️','Curator','Collect 150 brands for the Brand Museum',300,'brand-clicker-27.collection',150),
     A('gxy-football','fb-league','🛠️','Commissioner','Create a custom YOUFL league',50,'gxy-football.leagues',1),
+    A('arcade','ach16','🥉','Trophy Hunter','Unlock 16 achievements',1000,'arcade.achs',16),
+    A('arcade','ach32','🥈','Trophy Collector','Unlock 32 achievements',2500,'arcade.achs',32),
+    A('arcade','ach48','🥇','Trophy Master','Unlock 48 achievements',3500,'arcade.achs',48),
+    A('arcade','achall','🏆','Trophy Legend','Unlock every achievement',5000,'arcade.achs',0),
   ];
-  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds)$/;
+  const MAX_STATS = /\.(streak|wave|daily|level|unique|terminals|cities|history|review|plus|teams|leagues|free|collection|sets|tier|golds|achs)$/;
+  const META = ACH.filter(a => a.stat === 'arcade.achs');
+  META.find(a => a.id === 'achall').at = ACH.length - META.length;
+  const achCount = () => { const g = get('gxy_ach', {}); return ACH.filter(a => a.stat !== 'arcade.achs' && g[a.id]).length; };
 
   /* ---------------- weekly challenges ---------------- */
   // Three per week, from different games, chosen the same way for everyone by the week number.
@@ -229,6 +236,7 @@
       toast(a.icon, 'Achievement unlocked', a.name);
       if(a.xp) addXP(a.xp, a.name, 'ach:' + a.id);
       if(a.reward) grant(a.reward);
+      if(a.stat !== 'arcade.achs') setTimeout(() => bump('arcade', 'achs', achCount()), 0);
     });
   }
   function event(game, type, val = 1){
@@ -349,6 +357,7 @@
 
   /* ---------------- public API ---------------- */
   { const nx = document.createElement('script'); nx.src = ROOT + 'assets/nexus.js'; nx.defer = true; document.head.appendChild(nx); }   // Nexus Collapse live event
+  setTimeout(() => { try{ bump('arcade', 'achs', achCount()); }catch(e){} }, 1500);
   window.GXY = { ROOT, GAMES, COSMETICS, ACH, event, played, addXP, toast, profile, saveProfile, levelOf, xpFor, owns, grant, weekly, stats,
     achievements:() => get('gxy_ach', {}), wallet, spend, toggleWish, onChange:f => cbs.push(f), cloud, padConnected:() => padOn };
 
