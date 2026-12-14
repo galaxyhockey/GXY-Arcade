@@ -61,6 +61,7 @@ input[type=range]{width:100%;accent-color:var(--brand);}
 </div>
 <script src="trivia-koth.js"></script>
 <script src="trivia-logos.js"></script>
+<script src="trivia-general.js"></script>
 <script>
 const SETS = window.TRIVIA_SETS || [];
 const CATS = [{ id:'tv', name:'TV Trivia', icon:'📺', sets: SETS.map(s=>s.id) }];
@@ -95,7 +96,7 @@ function home(){
   const ds = store.get('tv_daily', {}), played = ds.date === today;
   $('dstreak').textContent = ds.streak ? `🔥 ${ds.streak}-day` : '';
   app().innerHTML = `
-  <div class="card"><h2>🧠 Quiz sets</h2><p class="dim" style="margin-bottom:.6rem">Pick one or more. 📺 TV Trivia and 🏷️ Logo Quiz can be mixed.</p>
+  <div class="card"><h2>🧠 Quiz sets</h2><p class="dim" style="margin-bottom:.6rem">Pick one or more. Any sets can be mixed.</p>
     <div class="grid">${SETS.map(s=>`<button class="tile ${cfg.sets.includes(s.id)?'on':''}" onclick="toggleSet('${s.id}')"><span>${esc(s.show)}</span><b>${esc(s.name.split(': ')[1]||s.name)}</b><span>${s.qs.length} questions</span></button>`).join('')}</div></div>
   <div class="card"><h2>Game mode</h2>
     <div class="grid">
