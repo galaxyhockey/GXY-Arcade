@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The White House · GXY Arcade</title>
+<style>
+:root{--bg:#06090f;--pan:#0e1522;--pan2:#142033;--line:#1f2c44;--tx:#e8edf6;--mut:#8b9ab5;--acc:#facc15;--acc2:#1f5eff;--good:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 600px at 85% -10%,#1f5eff33,transparent),var(--bg);color:var(--tx);font-family:"Segoe UI",Inter,Arial,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--pan2);color:var(--tx);font-weight:650}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}
+.pri{background:linear-gradient(135deg,#eab308,#f97316);border:0;color:#111}.pri:hover{filter:brightness(1.1)}
+.mut{color:var(--mut)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}
+.scr{display:none}.scr.on{display:block}
+#s-title{text-align:center;padding:60px 16px}
+.logo{font:900 54px/1 "Arial Black",Arial;letter-spacing:-.02em}.logo span{color:var(--acc)}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:#0a0f1bcc;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.side .co{font-weight:900;font-size:16px;padding:4px 8px 12px}
+.nav button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;margin:2px 0;color:var(--mut)}
+.nav button.on{background:var(--pan2);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.nav .dot{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:0 7px}
+.main{padding:14px 18px 40px;min-width:0}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:118px}.kpi b{display:block;font-size:17px}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto}}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px}.card h3{margin:0 0 10px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}td{padding:6px;border-bottom:1px solid #152033}
+.bar{height:9px;background:#1a2336;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}
+.meter{margin:7px 0}.meter div{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.decision{border-color:var(--acc);box-shadow:0 0 0 1px #facc1544 inset}
+.opts{display:grid;gap:8px;margin-top:10px}.opts button{text-align:left;padding:10px 12px}.opts small{display:block;color:var(--mut);font-weight:400;margin-top:2px}
+.feed div{font-size:13px;padding:5px 0;border-bottom:1px solid #152033}
+.lg{width:22px;height:22px;vertical-align:middle;margin-right:6px;object-fit:contain}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#1a2336;color:var(--mut);margin:1px}
+.tag.on{background:#14532d;color:#bbf7d0}
+.banner{background:linear-gradient(90deg,#0b1220,#1f5eff);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.banner b{font:900 22px "Arial Black",Arial;display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pan2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9}
+</style>
+<style>:root{--acc:#60a5fa;--acc2:#dc2626}.pri{background:linear-gradient(135deg,#2563eb,#dc2626);color:#fff}.logo span{color:#60a5fa}
+.seats{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}.seats i{width:7px;height:7px;border-radius:50%;display:block}
+.cab{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}</style>
+</head>
+<body>
+<div class="scr on" id="s-title">
+  <a href="../index.html" class="mut" style="text-decoration:none">‹ GXY Arcade</a>
+  <div style="font-size:64px;margin-top:20px">🏛️🇺🇸</div>
+  <div class="logo">THE <span>WHITE HOUSE</span></div>
+  <p class="mut" style="max-width:580px;margin:14px auto 24px;line-height:1.5">You won. Now govern. Pick a cabinet, push bills through Congress, sign executive orders, handle crises and keep the country behind you through the midterms and into re-election. A simulation with made-up people and outcomes: it does not predict or endorse anything real.</p>
+  <div id="titleBtns"></div>
+</div>
+<div class="scr" id="s-game"><div class="app"><aside class="side"><div class="co" id="co">🏛️ The Oval Office</div><div class="nav" id="nav"></div></aside><main class="main"><div class="top" id="top"></div><div id="view"></div></main></div></div>
+<div id="toastM"></div>
+<script>
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const KEY = 'wh_save', ev = (t, v) => { try{ GXY.event('white-house', t, v); }catch(e){} };
+const toast = t => { $('#toastM').innerHTML = `<div class="toast">${t}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => $('#toastM').innerHTML = '', 2800); };
+const PN = { D:'Democratic', R:'Republican', I:'Independent' }, PC = { D:'#2563eb', R:'#dc2626', I:'#ca8a04' };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/* cabinet picks: [name, trait, effect description, mods] */
+const CAB = {
+  chief:['Chief of Staff', [['Marisol Vance', 'Dealmaker', 'Bills get +4 votes', { votes:4 }], ['Grant Holloway', 'Disciplined', '+1 political capital a month', { cap:1 }], ['Tessa Ng', 'Message pro', 'Speeches work 50% better', { speech:.5 }]]],
+  treas:['Treasury', [['Dr. Alan Pryce', 'Growth hawk', 'Economy +0.2 a month', { gdp:.2 }], ['Ruth Calder', 'Budget hawk', 'Deficit shrinks faster', { debt:-.15 }], ['Omar Haddad', 'Jobs first', 'Unemployment falls faster', { job:-.03 }]]],
+  state:['State', [['Elena Morales', 'Diplomat', 'World standing +1 a month', { world:1 }], ['James Whitcombe', 'Hardliner', 'Foreign crises cost less approval', { crisis:.5 }], ['Priya Raman', 'Trade expert', 'Trade deals give +economy', { trade:1 }]]],
+  def:['Defense', [['Gen. Mark Ortega (ret.)', 'Steady hand', 'Security crises go better', { sec:1 }], ['Dana Kirkland', 'Reformer', 'Defense spending costs less', { def:-.3 }], ['Lt. Gen. Sarah Boyd (ret.)', 'Popular hero', '+2 approval at start', { start:2 }]]] };
+/* bills: area, [variant label, lean(+ = your party base likes it), effects] — two neutral options each */
+const BILLS = [
+  ['🏥 Health care', [['Expand public coverage', 'D', { app:2, debt:.4, job:-.05 }], ['Market-based reform with tax credits', 'R', { app:2, debt:.15, gdp:.1 }]]],
+  ['💵 Taxes', [['Raise taxes on top earners', 'D', { debt:-.5, gdp:-.1, app:1 }], ['Across-the-board tax cuts', 'R', { debt:.6, gdp:.3, app:2 }]]],
+  ['🌉 Infrastructure', [['$1.2T roads, rail and broadband', 'D', { debt:.5, job:-.25, gdp:.2, app:3 }], ['Public-private partnerships', 'R', { debt:.15, job:-.1, gdp:.15, app:1 }]]],
+  ['⚡ Energy', [['Clean energy investment', 'D', { debt:.25, world:4, job:-.08, app:1 }], ['Expand domestic drilling', 'R', { gdp:.2, world:-2, gas:-.3, app:1 }]]],
+  ['🛂 Immigration', [['Path to citizenship + border tech', 'D', { app:1, gdp:.1 }], ['Border security first', 'R', { app:1, debt:.1 }]]],
+  ['🎓 Education', [['Free community college', 'D', { debt:.3, app:2 }], ['School choice vouchers', 'R', { debt:.1, app:2 }]]],
+  ['🛡️ Defense', [['Modernize, hold spending flat', 'D', { world:1, app:0 }], ['Big military budget increase', 'R', { debt:.4, world:3, app:1 }]]],
+  ['🏠 Housing', [['Federal housing construction', 'D', { debt:.3, app:2, job:-.05 }], ['Cut zoning red tape (grants to cities)', 'R', { gdp:.1, app:1 }]]],
+  ['🤝 Bipartisan', [['Bipartisan budget deal', 'I', { debt:-.3, app:3, cap:2 }], ['Veterans care package', 'I', { debt:.1, app:3 }]]] ];
+const EOS = [['🌲 Protect a national monument', { app:1, world:1 }, 3], ['💊 Lower drug prices by order', { app:2, gdp:-.05 }, 4], ['🧾 Freeze new regulations', { gdp:.1, app:0 }, 3], ['🚧 Emergency border funding', { app:1, debt:.1 }, 5], ['🏳️ Pardon a nonviolent offender list', { app:1 }, 2], ['📡 Order a cybersecurity review', { world:1 }, 2]];
+/* crises: [title, text, [[label, effects]]] */
+const CRISES = [
+  ['🌀 Major hurricane', 'A Category 4 hurricane hit the Gulf Coast. Towns are underwater.', [['Fly there and pledge full federal aid', { app:4, debt:.2 }], ['Send FEMA, stay in Washington', { app:-1 }], ['Ask Congress for a disaster bill', { app:2, cap:-2, debt:.15 }]]],
+  ['📉 Stock market crash', 'Markets dropped 9% in a day after a big bank collapsed.', [['Bail out the bank', { gdp:.3, app:-4, debt:.4 }], ['Let it fail, protect depositors', { gdp:-.4, app:1 }], ['Calm speech + Treasury backstop', { gdp:.1, app:1, speechy:1 }]]],
+  ['🌍 Border clash overseas', 'Two allies are on the edge of war. Both want your support.', [['Send diplomats now', { world:4, app:1 }, 'dip'], ['Move a carrier group nearby', { world:2, app:1, debt:.05 }, 'sec'], ['Stay out of it', { world:-5 }]]],
+  ['🦠 New virus outbreak', 'A fast-spreading flu strain is showing up in three states.', [['Fund vaccines and testing fast', { app:3, debt:.3, gdp:-.1 }], ['Travel restrictions', { app:1, gdp:-.25 }], ['Wait for more data', { app:-4 }]]],
+  ['🔥 Wildfires', 'Fires are burning across the West. Smoke covers five states.', [['Deploy the National Guard', { app:3, debt:.05 }], ['Fund long-term forest management', { app:1, debt:.1, world:1 }]]],
+  ['🏭 Big strike', 'A national rail strike could shut down shipping.', [['Broker a deal at the table', { app:2, cap:-1, gdp:.05 }], ['Order them back to work', { app:-2, gdp:.1 }]]],
+  ['🕵️ Leak scandal', 'A staffer leaked private memos to reporters. They are embarrassing.', [['Fire the staffer, own it', { app:-1, cap:1 }], ['Deny everything', { app:pick([-5, 1]) }]]],
+  ['⛽ Gas price spike', 'Gas jumped a dollar a gallon in a month.', [['Release the oil reserve', { gas:-.6, app:2 }], ['Pressure producers abroad', { gas:-.3, world:-1 }], ['Explain it is temporary', { app:-2 }]]],
+  ['💻 Cyberattack', 'Hackers shut down a major pipeline\'s computers.', [['Retaliate in cyberspace', { world:1, app:2 }, 'sec'], ['Mandate new security standards', { app:1, gdp:-.05 }]]],
+  ['🎖️ Supreme Court vacancy', 'A justice is retiring. You get to nominate a replacement.', [['A consensus pick', { app:2, cap:2 }], ['A bold pick your base loves', { app:1, cap:-2, base:6 }]]],
+  ['🤝 Trade deal offer', 'A big trading partner offers a new trade agreement.', [['Sign it', { gdp:.25, world:2, app:pick([1, -1]) }, 'trade'], ['Hold out for better terms', { world:-1 }]]],
+  ['🗽 Government shutdown threat', 'Congress cannot agree on a budget. A shutdown starts Friday.', [['Compromise', { app:2, base:-3, cap:-1 }], ['Let it shut down', { app:-5, gdp:-.15 }], ['Stopgap for 30 days', { app:0 }]]] ];
+
+let G = null;
+const save = () => localStorage.setItem(KEY, JSON.stringify(G));
+const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } };
+const enSave = () => { try{ const g = JSON.parse(localStorage.en27_save); return g && g.done && g.won && !g.sim ? g : null; }catch(e){ return null; } };
+function newGame(name, party, from){
+  const ev0 = from && from.ev || 0, coat = ev0 ? clamp((ev0 - 270) / 40, -1, 4) : rnd(0, 2);
+  G = { name, party, m:0, term:1, app:54 + coat, base:72, cap:10, gdp:2.1, job:4.4, inf:3.0, gas:3.40, debt:6.0, world:55,
+    house:Math.round(218 + coat * 3 + rnd(0, 6)), senate:Math.round(50 + coat + rnd(0, 2)), cab:{}, laws:[], tried:[], log:[], inbox:[], mods:{}, eos:[], hist:[], from:!!from, over:false, legacy:0, pending:null };
+  news(`${name} is sworn in as President of the United States.`);
+}
+const news = t => { G.log.unshift(`${MONTHS[G.m % 12]} ${2029 + Math.floor(G.m / 12)} · ${t}`); G.log.length = Math.min(G.log.length, 60); };
+const mod = k => Object.values(G.mods).reduce((s, m) => s + (m[k] || 0), 0);
+function apply(e = {}){
+  if(e.app) G.app = clamp(G.app + e.app * (e.app > 0 ? 1 + mod('speech') * (e.speechy || 0) : 1), 5, 92);
+  if(e.base) G.base = clamp(G.base + e.base, 10, 98);
+  if(e.cap) G.cap = Math.max(0, G.cap + e.cap);
+  if(e.gdp) G.gdp += e.gdp; if(e.job) G.job = clamp(G.job + e.job, 2.5, 14); if(e.debt) G.debt = Math.max(0, G.debt + e.debt * 2 / 3); if(e.gas) G.gas = Math.max(2, G.gas + e.gas);
+  if(e.world) G.world = clamp(G.world + e.world, 0, 100);
+}
+const date = () => `${MONTHS[G.m % 12]} ${2029 + Math.floor(G.m / 12)}`;
+const yourHouse = () => G.house, yourSen = () => G.senate;
+/* ---------- monthly tick ---------- */
+function month(){
+  if(G.inbox.length) return toast('Handle the crisis on your desk first.');
+  G.m++;
+  G.gdp = clamp(G.gdp * .9 + 2.1 * .1 + mod('gdp') * .3 + rnd(-.35, .35), -4, 7);
+  G.job = clamp(G.job + (2.2 - G.gdp) * .04 + mod('job') + rnd(-.08, .08), 2.5, 14);
+  G.inf = clamp(G.inf * .93 + 2.4 * .07 + (G.gdp > 3.5 ? .08 : 0) + (G.gas - 3.4) * .05 + rnd(-.12, .12), -1, 12);
+  G.gas = clamp(G.gas + rnd(-.09, .09) + (3.4 - G.gas) * .04, 2, 7);
+  G.debt = Math.max(0, G.debt * .99 + mod('debt') * .1 + rnd(-.05, .05));
+  G.world = clamp(G.world + mod('world') * .5 + rnd(-.6, .4), 0, 100);
+  G.cap += 2 + mod('cap');
+  // approval drifts toward what the economy, partisanship and honeymoon allow
+  const econ = 43 + (G.gdp - 2) * 3.2 - (G.job - 4.4) * 3 - (G.inf - 2.5) * 2.4 - (G.gas - 3.4) * 2.5 + (G.world - 50) / 12 + (G.base - 70) / 5;
+  const honey = Math.max(0, 6 - G.m) * .8;
+  G.app = clamp(G.app * .85 + (econ + honey) * .15 + rnd(-.8, .8), 5, 92);
+  G.hist.push(Math.round(G.app));
+  if(Math.random() < .4){ const c = pick(CRISES); G.inbox.push(CRISES.indexOf(c)); }
+  const mo = G.m % 48;
+  if(mo === 22) midterms();
+  if(mo === 0 && G.m) election();
+  if(G.pending && --G.pending.wait <= 0) voteBill();
+}
+function midterms(){
+  const swing = (G.app - 50) * .55 - 4 + rnd(-3, 3);           // the president's party usually loses seats
+  const dh = Math.round(swing * 1.4), ds = Math.round(swing / 4);
+  G.house = clamp(G.house + dh, 150, 290); G.senate = clamp(G.senate + ds, 38, 64);
+  news(`🗳️ Midterms: your party ${dh >= 0 ? 'gains' : 'loses'} ${Math.abs(dh)} House seats and ${ds >= 0 ? 'gains' : 'loses'} ${Math.abs(ds)} in the Senate.`); ev('midterms', 1);
+  G.flash = { t:'Midterm results', b:`House: <b>${G.house}</b> of 435 (${G.house >= 218 ? 'majority ✅' : 'minority ❌'}) · Senate: <b>${G.senate}</b> of 100 (${G.senate >= 50 ? 'control ✅' : 'minority ❌'})` };
+}
+function election(){
+  const chance = clamp(.5 + (G.app - 47) * .035, .05, .95), won = G.term === 1 && Math.random() < chance;
+  G.legacy += Math.round(G.app / 5) + G.laws.length * 3;
+  if(G.term === 2){ G.over = 'termed'; news('🏁 Two terms complete. You leave office.'); ev('twoterms', 1); finish(); return; }
+  if(won){ G.term = 2; const sw = (G.app - 48) * .4; G.house = clamp(Math.round(G.house + sw), 150, 290); G.senate = clamp(Math.round(G.senate + sw / 5), 38, 64);
+    news('🎉 You win re-election! A second term begins.'); ev('reelected', 1); G.flash = { t:'🎉 Re-elected!', b:`Approval ${Math.round(G.app)}%. Four more years.` }; G.app = Math.min(92, G.app + 4); G.cap += 6; }
+  else { G.over = 'lost'; news('😞 You lose your re-election bid.'); finish(); }
+}
+function finish(){ const best = JSON.parse(localStorage.wh_best || '0'); if(G.legacy > best) localStorage.wh_best = G.legacy; }
+/* ---------- bills ---------- */
+function votesFor(b){
+  const lean = b.lean, mine = lean === G.party || lean === 'I', cross = lean === 'I' ? 35 : mine ? 4 : -30;
+  const house = clamp(Math.round(G.house * (mine ? .97 : .7) + (435 - G.house) * (cross + 10) / 100 + mod('votes') * 3 + (G.app - 50) * 1.2 + rnd(-8, 8)), 0, 435);
+  const sen = clamp(Math.round(G.senate * (mine ? .96 : .7) + (100 - G.senate) * (cross + 10) / 100 + mod('votes') * .6 + (G.app - 50) * .25 + rnd(-2, 2)), 0, 100);
+  return { house, sen };
+}
+function propose(i, k){
+  const [area, vs] = BILLS[i], [n, lean, eff] = vs[k], cost = 6;
+  if(G.pending) return toast('One bill at a time. Congress is still debating.');
+  if(G.cap < cost) return toast(`You need ${cost} political capital.`);
+  G.cap -= cost; G.tried.push(i); G.pending = { i, k, n, area, lean, eff, wait:2, whip:0 }; news(`📜 You send "${n}" to Congress.`);
+}
+function whip(kind){
+  const p = G.pending; if(!p) return;
+  const c = { call:[2, 3], tour:[3, 1], deal:[4, 7] }[kind]; if(G.cap < c[0]) return toast('Not enough political capital.');
+  G.cap -= c[0]; p.whip += c[1]; if(kind === 'tour'){ apply({ app:1.5, speechy:1 }); } if(kind === 'deal') apply({ base:-2 });
+  toast({ call:'📞 You worked the phones.', tour:'🚌 You took it on the road. Approval up.', deal:'🤝 You traded favors. Your base grumbles.' }[kind]);
+}
+function voteBill(){
+  const p = G.pending; G.pending = null; const v = votesFor(p); v.house += p.whip * 3; v.sen += Math.round(p.whip * .6);
+  const passed = v.house >= 218 && v.sen >= 60;
+  if(passed){ G.laws.push({ n:p.n, area:p.area, m:G.m }); apply(p.eff); apply({ base:p.lean === G.party ? 3 : p.lean === 'I' ? 0 : -3 });
+    news(`✅ "${p.n}" passes (House ${Math.min(v.house, 435)}-${435 - Math.min(v.house, 435)}, Senate ${Math.min(v.sen, 100)}-${100 - Math.min(v.sen, 100)}). You sign it into law.`); ev('laws', 1);
+    G.flash = { t:'✍️ Signed into law', b:`${esc(p.n)}<br>House ${Math.min(v.house, 435)} · Senate ${Math.min(v.sen, 100)}` }; }
+  else { apply({ app:-1 }); news(`❌ "${p.n}" fails (House ${Math.min(v.house, 435)}, Senate ${Math.min(v.sen, 100)} — needed 218 and 60).`);
+    G.flash = { t:'❌ The bill failed', b:`House ${Math.min(v.house, 435)} of 218 needed · Senate ${Math.min(v.sen, 100)} of 60 needed` }; }
+}
+function eo(i){ const [n, e, c] = EOS[i]; if(G.cap < c) return toast(`Needs ${c} capital.`); if(G.eos.includes(i)) return; G.cap -= c; G.eos.push(i); apply(e); apply({ base:1 }); news(`🖊️ Executive order: ${n.slice(2)}.`); ev('eos', 1); }
+function speech(kind){ if(G.spoke === G.m) return toast('One big speech a month.'); G.spoke = G.m;
+  const e = { oval:{ app:rnd(-.8, 1.6), speechy:1 }, rally:{ base:4, app:rnd(-1, 1) }, presser:{ app:rnd(-2.5, 3.5), cap:1 } }[kind]; apply(e);
+  toast({ oval:'📺 Address from the Oval Office', rally:'📣 Rally with your base', presser:'🎤 Press conference' }[kind] + ` · approval ${e.app >= 0 ? '+' : ''}${(e.app || 0).toFixed(1)}`); }
+
+/* ---------- UI ---------- */
+let tab = 'oval';
+const NAV = [['oval', '🏛️', 'Oval Office'], ['congress', '📜', 'Congress'], ['eo', '🖊️', 'Executive orders'], ['cabinet', '👥', 'Cabinet'], ['econ', '📈', 'Economy'], ['record', '📚', 'Record']];
+function meter(n, v, c, s){ return `<div class="meter"><div><span>${n}</span><b>${s ?? Math.round(v)}</b></div><div class="bar"><i style="width:${clamp(v, 0, 100)}%;background:${c}"></i></div></div>`; }
+function render(){
+  $('#co').innerHTML = `🏛️ President ${esc(G.name.split(' ').slice(-1)[0])}`;
+  $('#nav').innerHTML = NAV.map(([k, ic, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${ic} ${n}${k === 'oval' && G.inbox.length ? `<span class="dot">${G.inbox.length}</span>` : ''}</button>`).join('') + `<button data-act="quit" style="margin-top:20px">⏏ Main menu</button>`;
+  const left = 48 - (G.m % 48), toMid = (22 - G.m % 48 + 48) % 48;
+  $('#top').innerHTML = `<div class="kpi"><span>Date</span><b>${date()}</b></div><div class="kpi"><span>Approval</span><b class="${G.app < 45 ? 'bad' : 'good'}">${Math.round(G.app)}%</b></div><div class="kpi"><span>Capital</span><b>${G.cap}</b></div>
+    <div class="kpi"><span>Term ${G.term}</span><b>${left} mo left</b></div><div class="kpi"><span>${toMid && G.m % 48 < 22 ? 'Midterms in' : 'Next'}</span><b>${G.m % 48 < 22 ? toMid + ' mo' : G.term === 1 ? 'Re-election' : 'Final term'}</b></div>`;
+  $('#view').innerHTML = G.over ? overView() : ({ oval, congress, eo:eoV, cabinet, econ, record })[tab]();
+}
+function overView(){ return `<div class="card decision"><h3>${G.over === 'termed' ? '🏁 Two full terms' : '😞 Defeated for re-election'}</h3><p>${esc(G.name)} served ${G.term} term${G.term > 1 ? 's' : ''}, signed <b>${G.laws.length}</b> laws and left with <b>${Math.round(G.app)}%</b> approval.</p><p>Legacy score: <b>${G.legacy}</b> · best ever ${localStorage.wh_best || G.legacy}</p><p class="small mut">Historians' verdict: ${G.legacy >= 60 ? 'one of the greats' : G.legacy >= 35 ? 'a solid presidency' : 'a forgettable term'}.</p><button class="pri" data-act="new">New presidency</button></div>${record()}`; }
+function oval(){
+  if(Object.keys(G.cab).length < 4) return cabinet();
+  const c = G.inbox[0] != null ? CRISES[G.inbox[0]] : null;
+  const flash = G.flash ? `<div class="banner" style="background:linear-gradient(90deg,#0b1220,#2563eb)"><small>BREAKING</small><b>${G.flash.t}</b><div>${G.flash.b}</div></div>` : '';
+  return `${flash}<div class="grid g2"><div>${c ? `<div class="card decision"><h3>🚨 ${c[0]}</h3><p>${c[1]}</p><div class="opts">${c[2].map((o, k) => `<button data-act="crisis" data-k="${k}"><b>${o[0]}</b><small>${effTxt(o[1])}</small></button>`).join('')}</div></div>`
+    : `<div class="card"><h3>📅 ${date()}</h3><p class="mut">${G.pending ? `"${esc(G.pending.n)}" is in Congress. Vote in ${G.pending.wait} month${G.pending.wait > 1 ? 's' : ''}.` : 'No bill in Congress right now. Send one from the Congress tab.'}</p><button class="pri" data-act="month">▶ Next month</button></div>`}
+    <div class="card" style="margin-top:12px"><h3>🎙️ Speak to the nation <span class="small mut">(once a month)</span></h3><div class="opts"><button data-act="speech" data-k="oval"><b>📺 Oval Office address</b><small>Safe approval boost</small></button><button data-act="speech" data-k="rally"><b>📣 Rally your base</b><small>Base support up, may turn off others</small></button><button data-act="speech" data-k="presser"><b>🎤 Press conference</b><small>Risky: could go great or badly. +1 capital</small></button></div></div></div>
+    <div class="card"><h3>The country</h3>${meter('Approval', G.app, '#60a5fa', Math.round(G.app) + '%')}${meter('Your base', G.base, PC[G.party], Math.round(G.base) + '%')}${meter('World standing', G.world, '#22c55e')}
+      <p>📈 GDP growth <b>${G.gdp.toFixed(1)}%</b> · 👷 Unemployment <b>${G.job.toFixed(1)}%</b><br>🛒 Inflation <b>${G.inf.toFixed(1)}%</b> · ⛽ Gas <b>$${G.gas.toFixed(2)}</b> · 💸 Deficit <b>$${(G.debt / 3).toFixed(2)}T</b></p>
+      <h3>Approval</h3>${spark()}</div></div>
+    <div class="card" style="margin-top:12px"><h3>📰 News</h3><div class="feed">${G.log.slice(0, 12).map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`;
+}
+function spark(){ const h = G.hist.slice(-36); if(h.length < 2) return '<p class="small mut">Builds up month by month.</p>';
+  const w = 300, pts = h.map((v, i) => `${(i / (h.length - 1)) * w},${60 - (v - 20) * .9}`).join(' ');
+  return `<svg viewBox="0 0 ${w} 62" style="width:100%;height:70px"><line x1="0" x2="${w}" y1="${60 - 30 * .9}" y2="${60 - 30 * .9}" stroke="#334155" stroke-dasharray="4"/><polyline fill="none" stroke="#60a5fa" stroke-width="2.5" points="${pts}"/></svg><div class="small mut">Dashed line = 50%</div>`; }
+const effTxt = e => Object.entries(e).filter(([k]) => k !== 'speechy').map(([k, v]) => { const good = k === 'debt' || k === 'job' || k === 'gas' ? v < 0 : v > 0;
+  return `<span class="tag ${good ? 'on' : ''}">${{ app:'Approval', base:'Base', cap:'Capital', gdp:'Growth', job:'Jobless', debt:'Deficit', gas:'Gas', world:'World' }[k]} ${v > 0 ? '+' : ''}${Math.round(v * 100) / 100}</span>`; }).join(' ');
+function seats(n, tot, c){ return `<div class="seats">${Array.from({ length:tot }, (_, i) => `<i style="background:${i < n ? c : '#334155'}"></i>`).join('')}</div>`; }
+function congress(){
+  const p = G.pending, house = G.house >= 218, sen = G.senate >= 50;
+  return `<div class="grid g2"><div class="card"><h3>🏛️ House: ${G.house} of 435 are your party ${house ? '✅' : '❌'}</h3>${seats(Math.round(G.house / 5), 87, PC[G.party])}<h3 style="margin-top:12px">🏦 Senate: ${G.senate} of 100 ${sen ? '✅' : '❌'}</h3>${seats(G.senate, 100, PC[G.party])}<p class="small mut">A bill needs 218 House votes and 60 in the Senate. Cross-party bills pick up votes from the other side.</p></div>
+    <div class="card ${p ? 'decision' : ''}"><h3>${p ? `📜 In debate: ${esc(p.n)}` : 'No bill in debate'}</h3>${p ? `<p>Vote in <b>${p.wait}</b> month${p.wait > 1 ? 's' : ''}. Whip count (estimate): House ~${Math.min(435, votesFor(p).house + p.whip * 3)}, Senate ~${Math.min(100, votesFor(p).sen + Math.round(p.whip * .6))}</p>
+      <div class="opts"><button data-act="whip" data-k="call"><b>📞 Work the phones</b><small>2 capital · a few more votes</small></button><button data-act="whip" data-k="tour"><b>🚌 Sell it on the road</b><small>3 capital · approval up</small></button><button data-act="whip" data-k="deal"><b>🤝 Make a deal across the aisle</b><small>4 capital · many votes, your base grumbles</small></button></div>` : '<p class="mut">Pick a bill below. It costs 6 capital to send one to Congress.</p>'}</div></div>
+    <div class="card" style="margin-top:12px"><h3>📋 Your agenda</h3><p class="small mut">Each area has two approaches. Your party's base likes its own approach; the other side's approach can win cross-party votes but costs base support.</p>
+    ${BILLS.map(([area, vs], i) => { const law = G.laws.find(l => l.area === area); return `<div style="padding:8px 0;border-bottom:1px solid #152033"><b>${area}</b> ${law ? `<span class="tag on">✅ ${esc(law.n)}</span>` : vs.map(([n, lean, e], k) => `<button data-act="bill" data-i="${i}" data-k="${k}" ${p ? 'disabled' : ''} style="margin:4px 4px 0 0"><span style="color:${PC[lean]}">●</span> ${n} <span class="small mut">${effTxt(e)}</span></button>`).join('')}</div>`; }).join('')}</div>`;
+}
+function eoV(){ return `<div class="card"><h3>🖊️ Executive orders</h3><p class="small mut">Quick actions that skip Congress. They cost capital, and each can be used once.</p><div class="opts">${EOS.map(([n, e, c], i) => `<button data-act="eo" data-i="${i}" ${G.eos.includes(i) ? 'disabled' : ''}><b>${n}</b> ${G.eos.includes(i) ? '✅ Signed' : `· ${c} capital`}<small>${effTxt(e)}</small></button>`).join('')}</div></div>`; }
+function cabinet(){ const all = Object.keys(G.cab).length === 4;
+  return `<div class="card ${all ? '' : 'decision'}"><h3>👥 ${all ? 'Your cabinet' : 'Choose your cabinet (the Senate confirms them)'}</h3>${Object.entries(CAB).map(([k, [role, opts]]) => `<h3 style="margin-top:12px">${role}</h3><div class="cab">${opts.map((o, i) => `<button data-act="cab" data-k="${k}" data-i="${i}" class="${G.cab[k] === i ? 'pri' : ''}" ${G.cab[k] != null && G.cab[k] !== i ? 'disabled' : ''}><b>${o[0]}</b><small>${o[1]}: ${o[2]}</small></button>`).join('')}</div>`).join('')}
+    ${all ? '' : '<p class="small mut">Pick one per department. Each gives your presidency a different strength.</p>'}</div>`; }
+function econ(){ return `<div class="grid g2"><div class="card"><h3>📈 Economy</h3>${meter('GDP growth', (G.gdp + 4) * 9, '#22c55e', G.gdp.toFixed(1) + '%')}${meter('Unemployment', G.job * 7, '#ef4444', G.job.toFixed(1) + '%')}${meter('Inflation', G.inf * 8, '#f97316', G.inf.toFixed(1) + '%')}${meter('Gas price', G.gas * 13, '#eab308', '$' + G.gas.toFixed(2))}<p class="small mut">The economy is the biggest driver of approval. Laws and your Treasury Secretary push it, but luck matters too.</p></div>
+  <div class="card"><h3>💸 Budget</h3><p>Yearly deficit: <b>$${(G.debt / 3).toFixed(2)} trillion</b></p><p class="small mut">Spending bills grow it; tax increases and budget deals shrink it.</p><h3>🌍 World</h3>${meter('Standing abroad', G.world, '#22c55e')}</div></div>`; }
+function record(){ return `<div class="card" style="margin-top:12px"><h3>📚 Laws signed (${G.laws.length})</h3>${G.laws.map(l => `<p>✍️ ${esc(l.n)} <span class="small mut">${MONTHS[l.m % 12]} ${2029 + Math.floor(l.m / 12)}</span></p>`).join('') || '<p class="mut">None yet.</p>'}<h3>Executive orders (${G.eos.length})</h3>${G.eos.map(i => `<p>🖊️ ${EOS[i][0]}</p>`).join('') || '<p class="mut">None yet.</p>'}</div>`; }
+
+function act(a, d){
+  G.flash = a === 'month' ? null : G.flash;
+  if(a === 'quit'){ save(); return title(); }
+  if(a === 'new'){ localStorage.removeItem(KEY); G = null; return title(); }
+  if(a === 'month') month();
+  if(a === 'crisis'){ const c = CRISES[G.inbox.shift()], o = c[2][+d.k]; const e = { ...o[1] };
+    if(o[2] && mod(o[2])) e.app = (e.app || 0) + 2; if(c[0].includes('Border') || c[0].includes('Cyber')) e.app = (e.app || 0) * (1 - mod('crisis')) + mod('crisis') * 2;
+    apply(e); news(`${c[0]}: ${o[0]}.`); ev('crises', 1); }
+  if(a === 'bill') propose(+d.i, +d.k);
+  if(a === 'whip') whip(d.k);
+  if(a === 'eo') eo(+d.i);
+  if(a === 'speech') speech(d.k);
+  if(a === 'cab'){ if(G.cab[d.k] == null){ const o = CAB[d.k][1][+d.i]; G.cab[d.k] = +d.i; G.mods[d.k] = o[3]; if(o[3].start) apply({ app:o[3].start }); news(`👥 ${o[0]} is confirmed as ${CAB[d.k][0]}.`); } if(Object.keys(G.cab).length === 4) tab = 'oval'; }
+  if(!G) return; save(); render();
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-tab],[data-act]'); if(!t || t.disabled) return; if(t.dataset.tab){ tab = t.dataset.tab; render(); } else if(G) act(t.dataset.act, t.dataset); });
+function title(){
+  $('#s-title').classList.add('on'); $('#s-game').classList.remove('on'); const s = load(), en = enSave();
+  $('#titleBtns').innerHTML = `${s && !s.over ? `<button class="pri" data-t="cont">▶ Continue · ${esc(s.name)} · ${MONTHS[s.m % 12]} ${2029 + Math.floor(s.m / 12)}</button><br><br>` : ''}
+    ${en ? `<button class="pri" data-t="en">🇺🇸 Govern as ${esc(en.me.n)} (your Election Night '27 winner)</button><br><br>` : ''}
+    <div class="card" style="max-width:520px;margin:0 auto;text-align:left"><h3>New president</h3><input id="nm" placeholder="Your name" maxlength="28" style="font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0a0f1b;color:var(--tx);width:100%"><div class="opts" style="grid-template-columns:1fr 1fr 1fr">${['D', 'R', 'I'].map(p => `<button data-t="p${p}"><span style="color:${PC[p]}">●</span> ${PN[p]}</button>`).join('')}</div></div>`;
+  $('#titleBtns').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t;
+    if(t === 'cont') G = s; else if(t === 'en') newGame(en.me.n, en.me.p === 'R' ? 'R' : en.me.p === 'D' ? 'D' : 'I', en);
+    else { newGame(($('#nm').value || '').trim() || 'Alex Morgan', t[1]); }
+    save(); $('#s-title').classList.remove('on'); $('#s-game').classList.add('on'); tab = 'oval'; render(); });
+}
+window.WH = { get G(){ return G; }, act };
+title();
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('white-house'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>

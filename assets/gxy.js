@@ -11,7 +11,7 @@
 
   const GAMES = {
     'supermarket-wars':'Supermarket Wars', 'transit-tycoon':'Transit Tycoon', 'airport-empire':'Airport Empire', 'tv-battles':'TV Battles',
-    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27", 'election-night':"Election Night '27", 'game-studio':'Game Studio', 'music-mogul':'Music Mogul', 'party-invaders':'Party Invaders',
+    'gxy-tech-empire':'Technology Empire', 'neon-siege':'Neon Siege', 'gxy-hockey':'GXY Hockey', 'gxy-football':'YOUFL Football', 'youfl27':"YOUFL '27", 'election-night':"Election Night '27", 'game-studio':'Game Studio', 'music-mogul':'Music Mogul', 'commissioner':'The Commissioner', 'white-house':'The White House', 'retail-99':'Retail 99', 'party-invaders':'Party Invaders',
     'trivia':'GXY Trivia', 'brand-clicker-27':"Brand Clicker '27", 'price-guess':'Price Guess', 'gxy-daily':'Daily Word', 'arcade':'GXY Arcade' };
 
   /* ---------------- cosmetics ---------------- */
@@ -144,6 +144,19 @@
     A('music-mogul','mm-plat','💿','Platinum','Get a Platinum certification',100,'music-mogul.platinum',1),
     A('music-mogul','mm-award','🏆','Award Night','Win a GXY Music Award',100,'music-mogul.award',1),
     A('music-mogul','mm-stadium','🏟️','Stadium Status','Send an artist on a stadium tour',150,'music-mogul.stadium',1),
+    A('commissioner','cm-dec','📥','Tough Call','Make your first ruling as Commissioner',25,'commissioner.decisions',1),
+    A('commissioner','cm-5','📜','Rule Maker','Have 5 rule changes in effect',100,'commissioner.rules',5),
+    A('commissioner','cm-exp','🌎','Expansion Era','Add expansion teams to the league',75,'commissioner.expansion',1),
+    A('commissioner','cm-10','🏛️','Decade in Charge','Run the league for 10 seasons',200,'commissioner.seasons',10),
+    A('white-house','wh-law','✍️','Signed Into Law','Sign your first law',25,'white-house.laws',1),
+    A('white-house','wh-10law','📚','Busy Congress','Sign 10 laws',150,'white-house.laws',10),
+    A('white-house','wh-re','🎉','Four More Years','Win re-election',150,'white-house.reelected',1),
+    A('white-house','wh-two','🏁','Two Full Terms','Finish two full terms',200,'white-house.twoterms',1),
+    A('retail-99','r99-sale','💵','First Sale','Ring up your first customer in Retail 99',25,'retail-99.sold',1),
+    A('retail-99','r99-500','🛒','Busy Store','Sell 500 items',150,'retail-99.sold',500),
+    A('retail-99','r99-y2k','🎆','Survived Y2K','Keep your store open into the year 2000',75,'retail-99.y2k',1),
+    A('retail-99','r99-upsell','👍','Good Salesman','Talk 10 shoppers into something else',75,'retail-99.upsell',10),
+    A('retail-99','r99-decade','📲','Whole Decade','Reach 2009 with your store',250,'retail-99.decade',1),
     A('tv-battles','tvb-plus','🚀','Streaming Mogul','Reach 3 million GXY+ subscribers',150,'tv-battles.plus',3000000),
     A('supermarket-wars','smw-recess','📉','Recession Proof','Make it through a recession',100,'supermarket-wars.survived',1),
     A('supermarket-wars','smw-walkin','🏪','Grand Opening','Walk into one of your stores',25,'supermarket-wars.walkin',1),

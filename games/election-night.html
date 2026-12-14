@@ -638,7 +638,7 @@ function winner(){
   if(G.exact) ev('replays'); if(G.sandbox) ev('sandbox');
   if(G.sim){ ev('simwatched'); return setTimeout(() => modal(`<h2>📺 ${esc(w.n)} wins</h2><p>${esc(G.me.n)} ${me} · ${esc(G.op.n)} ${op} electoral votes (called states).</p><p class="note">Simulated result. Not a prediction.</p><div class="pick"><button class="go" onclick="closeModal();startSim()">Run another night</button><button onclick="closeModal();show('s-title')">Menu</button></div>`), 1500); }
   if(mine){ ev('wins'); if(G.hist) ev('histwins'); if(me >= 400) ev('landslide'); if(me - op <= 10) ev('nailbiter'); if(N.dbFinal && N.dbFinal.sMe >= 51 && N.dbFinal.hMe >= 218) ev('trifecta'); }
-  G.done = true; saveGame(); $('contBtn').style.display = 'none';
+  G.done = true; G.won = mine; G.ev = me; saveGame(); $('contBtn').style.display = 'none';
   setTimeout(() => modal(mine ? `<h2>🎉 You won the presidency!</h2><p>${me} electoral votes.</p><h3>Victory speech</h3>
     <div class="pick" style="flex-direction:column">${['“Tonight, America chose to move forward together. To those who voted for me and those who didn’t: I will be your president too.”', '“They said we couldn’t do it. They were wrong. Tomorrow, we get to work.”', '“This victory belongs to the volunteers who knocked on every door. Thank you.”'].map(t => `<button onclick="speech(this)">${t}</button>`).join('')}</div>`
     : `<h2>Concession</h2><p>${esc(G.op.n)} won with ${op} electoral votes.</p><h3>Your concession speech</h3>

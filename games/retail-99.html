@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retail 99 · GXY Arcade</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#fff}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.pill{position:absolute;background:#0b1020cc;border:2px solid #ffd23f;border-radius:12px;padding:6px 12px;font-weight:800;text-shadow:0 1px 0 #000}
+#clock{top:12px;left:12px;font-size:18px}#money{top:12px;right:12px;font-size:20px;color:#7CFC8A}
+#rep{top:56px;right:12px;font-size:13px}#carry{bottom:16px;left:50%;transform:translateX(-50%);display:none}
+#prompt{position:absolute;top:58%;left:50%;transform:translateX(-50%);font-size:15px;background:#000a;border-radius:10px;padding:6px 12px;display:none}
+#cross{position:absolute;top:50%;left:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}
+#float{position:absolute;inset:0}
+.fl{position:absolute;font-weight:900;font-size:22px;color:#7CFC8A;text-shadow:0 2px 0 #000;animation:up 1.2s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+#ticker{position:absolute;bottom:0;left:0;right:0;background:#1a0f3a;border-top:2px solid #ff4fd8;font-size:13px;padding:4px 10px;white-space:nowrap;overflow:hidden}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#3b1a6b,#0a0520 70%);z-index:5;text-align:center;padding:20px}
+.logo{font:900 86px/0.9 "Arial Black",Arial;letter-spacing:-2px;background:linear-gradient(180deg,#fff 0 40%,#ff4fd8 60%,#7b2ff7);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ff4fd8aa);transform:skew(-8deg)}
+.logo b{color:#ffd23f;-webkit-text-fill-color:#ffd23f}
+.btn{font:800 18px "Trebuchet MS",Arial;padding:12px 26px;border-radius:12px;border:3px solid #ffd23f;background:#ff4fd8;color:#fff;cursor:pointer;margin:6px;box-shadow:0 5px 0 #7b2ff7}
+.btn.g{background:#1d1140}.btn:hover{filter:brightness(1.1)}
+.keys{opacity:.8;font-size:14px;line-height:1.6;margin-top:16px}
+/* Win98-style office PC */
+#pc{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:6}
+.win{width:min(860px,96vw);max-height:90vh;background:#c3c3c3;color:#000;border:2px solid;border-color:#fff #404040 #404040 #fff;font:13px "MS Sans Serif",Tahoma,Arial;display:flex;flex-direction:column}
+.tb{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:bold;padding:4px 6px;display:flex;justify-content:space-between;align-items:center}
+.tb button,.w98{font:13px Tahoma,Arial;background:#c3c3c3;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:3px 10px;cursor:pointer;color:#000}
+.w98:active{border-color:#404040 #fff #fff #404040}.w98:disabled{color:#808080}
+.tabs{display:flex;gap:2px;padding:6px 6px 0}.tabs .w98.on{background:#fff;font-weight:bold}
+.body{background:#fff;margin:0 6px 6px;border:2px solid;border-color:#404040 #fff #fff #404040;padding:10px;overflow:auto;flex:1}
+.body table{width:100%;border-collapse:collapse}.body td,.body th{border-bottom:1px solid #ddd;padding:5px;text-align:left}
+.body h4{margin:4px 0 8px}
+.new{background:#ffd23f;font-weight:bold;padding:0 4px;font-size:11px}
+/* day summary */
+#sum{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000a;z-index:7}
+.card{background:#1d1140;border:3px solid #ffd23f;border-radius:16px;padding:22px 28px;min-width:340px;max-width:92vw}
+.card h2{margin:0 0 8px;color:#ffd23f}.card p{margin:5px 0}
+#menuBtn{position:absolute;top:100px;right:12px;pointer-events:auto;font-size:12px}
+</style>
+</head>
+<body>
+<div id="title">
+  <a href="../index.html" style="position:absolute;top:14px;left:16px;color:#fff;opacity:.7">‹ GXY Arcade</a>
+  <div class="logo">RETAIL<b>99</b></div>
+  <p style="max-width:560px;opacity:.9;line-height:1.5">It's January 1999. You just opened a tiny electronics store at the mall. Stock the shelves, help shoppers find what they want, ring them up, and keep up as VCRs give way to DVDs, MP3 players, flat screens and smartphones.</p>
+  <div id="tBtns"></div>
+  <div class="keys">🖱️ Click to look around · <b>WASD</b> move · <b>Shift</b> run · <b>E</b> interact · <b>R</b> ring up + offer a warranty · <b>Esc</b> free the mouse<br>Desktop only: needs a keyboard and mouse.</div>
+</div>
+<div id="hud"><div id="cross"></div><div id="clock" class="pill"></div><div id="money" class="pill"></div><div id="rep" class="pill"></div><div id="carry" class="pill"></div><div id="prompt"></div><div id="float"></div><div id="ticker"></div></div>
+<div id="pc"><div class="win"><div class="tb"><span>💾 STORE.EXE · Back Office</span><button id="pcX">✕</button></div><div class="tabs" id="pcTabs"></div><div class="body" id="pcBody"></div></div></div>
+<div id="sum"><div class="card" id="sumC"></div></div>
+<script type="module">
+import * as THREE from 'three';
+const $ = s => document.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const ev = (t, v) => { try{ GXY.event('retail-99', t, v); }catch(e){} };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const KEY = 'r99_save';
+/* ---------- catalog (generic products, no brands) ---------- */
+// id, name, emoji, group, from(month), fade(month or 999), cost, price, color
+const P = [
+  ['crt', 'CRT Television', '📺', 'tv', 0, 84, 180, 299, '#2b6cb0'], ['vcr', 'VCR', '📼', 'video', 0, 48, 60, 99, '#4a5568'], ['dvd', 'DVD Player', '📀', 'video', 0, 999, 220, 329, '#805ad5'],
+  ['pc', 'Desktop PC', '🖥️', 'comp', 0, 999, 800, 1199, '#c7c2a8'], ['cons', 'Game Console', '🎮', 'games', 0, 80, 110, 149, '#2f855a'], ['disc', 'Portable CD Player', '💿', 'music', 0, 54, 40, 69, '#d69e2e'],
+  ['cam', 'Camcorder', '📹', 'camera', 0, 96, 300, 449, '#1a202c'], ['cell', 'Cell Phone', '📱', 'phone', 0, 108, 80, 129, '#e53e3e'], ['digi', 'Digital Camera', '📷', 'camera', 14, 999, 220, 329, '#319795'],
+  ['lap', 'Laptop', '💻', 'comp', 26, 999, 1000, 1399, '#718096'], ['mp3', 'MP3 Player', '🎧', 'music', 32, 999, 160, 249, '#ed64a6'], ['flat', 'Flat-Screen TV', '🖼️', 'tv', 62, 999, 1400, 1899, '#1a365d'],
+  ['hdc', 'HD Game Console', '🕹️', 'games', 82, 999, 280, 399, '#276749'], ['smart', 'Smartphone', '📲', 'phone', 102, 999, 380, 549, '#2d3748'] ].map(([id, n, e, g, from, fade, cost, price, col]) => ({ id, n, e, g, from, fade, cost, price, col }));
+const byId = id => P.find(p => p.id === id);
+const age = (p, m) => m - p.from;
+const costOf = (p, m) => Math.round(p.cost * Math.max(.35, 1 - Math.max(0, age(p, m)) * .011));
+const priceOf = (p, m) => Math.round(p.price * Math.max(.38, 1 - Math.max(0, age(p, m)) * .0105));
+function demand(p, m){ if(m < p.from) return 0; let d = Math.min(1, .35 + age(p, m) / 18); if(m > p.fade) d *= Math.max(.04, 1 - (m - p.fade) / 26); return d; }
+const NEWS = { 0:'Happy New Year 1999! Everyone is talking about the Y2K bug.', 11:'Y2K panic: shoppers want new PCs before the year 2000.', 12:'The year 2000 arrives. The computers did not melt down.', 14:'Digital cameras land on shelves. No more film!', 26:'Laptops get light enough to carry around.', 32:'MP3 players arrive: 1,000 songs in your pocket.', 48:'DVD players now outsell VCRs.', 54:'Portable CD players are fading. Everyone wants MP3s.', 62:'Flat-screen TVs arrive. Pricey, but stunning.', 82:'HD game consoles launch to huge lines.', 84:'Nobody wants a big boxy CRT TV anymore.', 102:'Smartphones arrive. Phones will never be the same.', 120:'It is 2009. You survived a whole decade of tech!' };
+const UPG = [['neon', '🌈 Neon window sign', 1500, 'More shoppers walk in'], ['arcade', '🕹️ Arcade cabinet by the door', 2500, 'Kids drag their parents in'], ['tvwall', '📺 Demo TV wall', 4000, 'TVs and video players sell better'],
+  ['side', '🗄️ Two extra shelf units', 6000, 'Room for 8 products'], ['carpet', '✨ New carpet + lighting', 3000, 'Reputation grows faster'], ['music', '🎵 In-store radio', 800, 'Shoppers stay patient longer']];
+/* ---------- state ---------- */
+let S;
+function fresh(){ return { money:5000, rep:30, m:0, best:0, days:0, sold:0, upg:{}, staff:{ cashier:false, stocker:false },
+  shelves:[{ p:'crt', st:6, mk:1 }, { p:'vcr', st:6, mk:1 }, { p:'cons', st:6, mk:1 }, { p:'disc', st:6, mk:1 }, { p:null, st:0, mk:1 }, { p:null, st:0, mk:1 }, { p:null, st:0, mk:1 }, { p:null, st:0, mk:1 }],
+  pallet:[{ p:'cell', n:4 }, { p:'dvd', n:4 }], orders:[] }; }
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+/* ---------- three.js scene ---------- */
+const R = new THREE.WebGLRenderer({ antialias:true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1230'); scene.fog = new THREE.Fog('#1a1230', 30, 60);
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 120); cam.rotation.order = 'YXZ';
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if(rep){ t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
+const M = (o) => new THREE.MeshStandardMaterial(o);
+const box = (w, h, d, mat, x, y, z, parent = scene, shadow = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
+// 90s confetti carpet
+const carpet = tex(512, 512, (g, w, h) => { g.fillStyle = '#2a1b4a'; g.fillRect(0, 0, w, h); const cols = ['#00d1c1', '#ff4fd8', '#ffd23f', '#5b8cff', '#7CFC8A'];
+  for(let i = 0; i < 260; i++){ g.save(); g.translate(Math.random() * w, Math.random() * h); g.rotate(Math.random() * 6); g.strokeStyle = g.fillStyle = pick(cols); g.lineWidth = 4;
+    const k = Math.random(); if(k < .35){ g.beginPath(); g.arc(0, 0, 6, 0, 6.3); g.stroke(); } else if(k < .7){ g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(0, -10, 10, 0); g.stroke(); } else { g.beginPath(); g.moveTo(0, -7); g.lineTo(7, 6); g.lineTo(-7, 6); g.closePath(); g.fill(); } g.restore(); } }, [6, 4]);
+const tile = tex(256, 256, (g, w, h) => { g.fillStyle = '#e9e4d8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9c2b2'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); g.fillStyle = '#d9d2c2'; for(let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }, [8, 6]);
+const wallT = tex(256, 256, (g, w, h) => { g.fillStyle = '#f2ead8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7b2ff7'; g.fillRect(0, 150, w, 18); g.fillStyle = '#00d1c1'; g.fillRect(0, 172, w, 8); g.fillStyle = '#3b2a5a'; g.fillRect(0, 196, w, 60); }, [8, 1]);
+const W = 24, D = 16, H = 4.2;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M({ map:carpet, roughness:.95 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const lot = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), M({ color:'#3a3a40', roughness:1 })); lot.rotation.x = -Math.PI / 2; lot.position.set(0, -.01, D / 2 + 15); scene.add(lot);
+for(let i = -5; i <= 5; i++) box(.15, .01, 4, M({ color:'#ddd' }), i * 3, 0, D / 2 + 10, scene, false);
+const tileFloor = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), M({ map:tile })); tileFloor.rotation.x = -Math.PI / 2; tileFloor.position.set(0, .005, D / 2 - 1.5); tileFloor.receiveShadow = true; scene.add(tileFloor);
+const wallM = M({ map:wallT, roughness:.9 }), ceilM = M({ color:'#b8b2a6', roughness:1 });
+box(W, H, .3, wallM, 0, H / 2, -D / 2); box(.3, H, D, wallM, -W / 2, H / 2, 0); box(.3, H, D, wallM, W / 2, H / 2, 0);
+box(W / 2 - 2, H, .3, wallM, -W / 4 - 1, H / 2, D / 2); box(W / 2 - 2, H, .3, wallM, W / 4 + 1, H / 2, D / 2); box(4, 1.2, .3, wallM, 0, H - .6, D / 2);
+const ceil = box(W, .2, D, ceilM, 0, H + .1, 0, scene, false);
+// front windows (glass) with the evening sky behind
+const glass = M({ color:'#9ad', transparent:true, opacity:.18, roughness:.05, metalness:.2 });
+for(const x of [-7, 7]){ box(6, 2.4, .05, glass, x, 1.6, D / 2 + .18, scene, false); }
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(90, 30), new THREE.MeshBasicMaterial({ color:'#7ec8ff', fog:false })); sky.position.set(0, 10, D / 2 + 30); sky.rotation.y = Math.PI; scene.add(sky);
+// fluorescent panels + lights
+const hemi = new THREE.HemisphereLight('#fff6e0', '#3b2a5a', .7); scene.add(hemi);
+const panelM = new THREE.MeshStandardMaterial({ color:'#fff', emissive:'#fff8e8', emissiveIntensity:1.4 });
+for(const x of [-8, 0, 8]) for(const z of [-4, 2]){ box(2.4, .05, .6, panelM, x, H - .02, z, scene, false); const L = new THREE.PointLight('#fff4dd', 14, 13, 1.6); L.position.set(x, H - .4, z); scene.add(L); }
+const sun = new THREE.DirectionalLight('#ffe9c4', .7); sun.position.set(-6, 12, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left:-14, right:14, top:12, bottom:-12 }); scene.add(sun);
+// neon store sign over the back wall
+const neonT = tex(1024, 200, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = 'italic 900 130px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff4fd8'; g.shadowBlur = 30; g.fillStyle = '#ffb3f0'; g.fillText('RETAIL', w * .38, h / 2); g.shadowColor = '#ffd23f'; g.fillStyle = '#fff2a8'; g.fillText('99', w * .8, h / 2); });
+const neon = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.2), new THREE.MeshBasicMaterial({ map:neonT, transparent:true })); neon.position.set(0, 3.35, -D / 2 + .17); scene.add(neon);
+const neonL = new THREE.PointLight('#ff4fd8', 6, 8); neonL.position.set(0, 3.2, -D / 2 + 1); scene.add(neonL);
+// labels / signs
+const label = (txt, bg, fg = '#fff', w = 512, h = 128) => tex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `900 ${h * .5}px Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 4); });
+const sign = (txt, bg, x, y, z, ry = 0, w = 2.4, h = .5) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map:label(txt, bg), emissive:'#fff', emissiveIntensity:.25, emissiveMap:label(txt, bg) })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
+/* ---------- shelves ---------- */
+const SPOTS = [[-9.5, -6.9, 0], [-5.8, -6.9, 0], [5.8, -6.9, 0], [9.5, -6.9, 0], [-2.2, -1.2, 0], [2.2, -1.2, 0], [-11.4, 0, Math.PI / 2], [11.4, 0, -Math.PI / 2]];
+const frameM = M({ color:'#e8e8ef', metalness:.4, roughness:.4 }), backM = M({ color:'#5b2ab0', roughness:.7 });
+const boxTex = {}; const boxMat = id => boxTex[id] || (boxTex[id] = (() => { const p = byId(id); const t = tex(256, 256, (g, w, h) => { g.fillStyle = p.col; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3'; g.fillRect(0, 0, w, 60); g.font = '110px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.e, w / 2, h / 2 + 18); g.fillStyle = '#fff'; g.font = 'bold 30px Arial'; g.fillText(p.n.toUpperCase().slice(0, 14), w / 2, 32); }); return M({ map:t, roughness:.6 }); })());
+const shelves = SPOTS.map(([x, z, ry], i) => {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  box(3.2, 2.2, .12, backM, 0, 1.1, -.45, g); for(const sx of [-1.6, 1.6]) box(.08, 2.3, 1, frameM, sx, 1.15, 0, g);
+  for(const y of [.15, .85, 1.55]) box(3.2, .06, 1, frameM, 0, y, 0, g);
+  const boxes = []; for(let r = 0; r < 3; r++) for(let c = 0; c < 4; c++){ const b = box(.6, .5, .55, frameM, -1.1 + c * .73, .45 + r * .7, .05, g); b.visible = false; boxes.push(b); }
+  const head = new THREE.Mesh(new THREE.PlaneGeometry(3, .5), M({ color:'#222' })); head.position.set(0, 2.5, -.38); g.add(head);
+  const front = new THREE.Vector3(0, 0, 1.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z));
+  return { g, boxes, head, front, i, ry };
+});
+/* counter, PC desk, pallet, door, arcade, tv wall */
+const woodM = M({ color:'#8b5a2b', roughness:.6 }), topM = M({ color:'#ff4fd8', roughness:.3 });
+box(3.6, 1, .8, woodM, 8, .5, 5.2); box(3.8, .08, 1, topM, 8, 1.04, 5.2);
+const register = box(.5, .35, .4, M({ color:'#333' }), 8, 1.25, 5.3); box(.45, .3, .05, M({ color:'#0f0', emissive:'#0a0', emissiveIntensity:.8 }), 8, 1.45, 5.08);
+sign('CHECKOUT', '#00a99d', 8, 3.3, 5.2, 0, 2.2, .45);
+box(1.8, .8, .8, woodM, -6, .4, 6.6); const crtPC = box(.6, .5, .5, M({ color:'#e8e2c8' }), -6, 1.05, 6.6);
+const pcScreenT = tex(256, 192, (g, w, h) => { g.fillStyle = '#008080'; g.fillRect(0, 0, w, h); g.fillStyle = '#c3c3c3'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#fff'; g.font = 'bold 22px Tahoma'; g.fillText('STORE.EXE', 60, 90); });
+const pcScreen = new THREE.Mesh(new THREE.PlaneGeometry(.46, .34), new THREE.MeshBasicMaterial({ map:pcScreenT })); pcScreen.position.set(-6, 1.07, 6.34); pcScreen.rotation.y = Math.PI; scene.add(pcScreen);
+sign('BACK OFFICE', '#3b2a5a', -6, 2.2, 7.8, Math.PI, 2, .4);
+const pallet = new THREE.Group(); pallet.position.set(-10, 0, 6); scene.add(pallet); box(1.6, .15, 1.6, woodM, 0, .08, 0, pallet);
+sign('DELIVERIES', '#b7791f', -10, 2.4, 7.8, Math.PI, 2, .4);
+const palletBoxes = []; for(let i = 0; i < 8; i++){ const b = box(.7, .55, .7, M({ color:'#c8a165', roughness:.9 }), (i % 2) * .75 - .37, .45 + Math.floor(i / 2) % 2 * .56, Math.floor(i / 4) * .75 - .37, pallet); b.visible = false; palletBoxes.push(b); }
+const doorM = glass; const doors = [box(1.95, 2.8, .06, doorM, -1, 1.4, D / 2, scene, false), box(1.95, 2.8, .06, doorM, 1, 1.4, D / 2, scene, false)];
+// arcade + tv wall (upgrades)
+const arcade = new THREE.Group(); arcade.position.set(-3.2, 0, 6.8); arcade.rotation.y = Math.PI; scene.add(arcade);
+box(.9, 1.9, .8, M({ color:'#1d1140' }), 0, .95, 0, arcade); const arcScr = new THREE.Mesh(new THREE.PlaneGeometry(.7, .5), new THREE.MeshBasicMaterial({ color:'#ff4fd8' })); arcScr.position.set(0, 1.45, .41); arcade.add(arcScr); arcade.visible = false;
+const tvCanvas = document.createElement('canvas'); tvCanvas.width = 128; tvCanvas.height = 96; const tvT = new THREE.CanvasTexture(tvCanvas); tvT.colorSpace = THREE.SRGBColorSpace;
+const tvWall = new THREE.Group(); scene.add(tvWall); for(let i = 0; i < 6; i++){ const x = -10.5 + (i % 3) * 1.2, y = 2.75 + Math.floor(i / 3) * .85; box(1.1, .78, .5, M({ color:'#222' }), -W / 2 + .45, y, x + 7.5, tvWall, false);
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(.92, .64), new THREE.MeshBasicMaterial({ map:tvT })); s.position.set(-W / 2 + .71, y, x + 7.5); s.rotation.y = Math.PI / 2; tvWall.add(s); } tvWall.visible = false;
+const outsideNeon = sign('OPEN', '#e53e3e', 0, 3.6, D / 2 + .2, Math.PI, 1.4, .45); outsideNeon.visible = false;
+/* ---------- customers ---------- */
+const CUST = []; const skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'], shirts = ['#e53e3e', '#3182ce', '#38a169', '#d69e2e', '#805ad5', '#00a99d', '#ed64a6', '#f6ad55', '#2d3748'];
+const bubbleTex = {}; const bubble = t => bubbleTex[t] || (bubbleTex[t] = tex(128, 128, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 58, 52, 0, 6.3); g.fill(); g.beginPath(); g.moveTo(50, 100); g.lineTo(64, 124); g.lineTo(76, 100); g.fill(); g.font = '62px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 60); }));
+function spawn(){
+  const live = P.filter(p => demand(p, S.m) > 0), tot = live.reduce((s, p) => s + w(p), 0); let r = Math.random() * tot, want = live[0];
+  for(const p of live){ r -= w(p); if(r <= 0){ want = p; break; } }
+  const g = new THREE.Group(), sk = pick(skin), tall = rnd(.9, 1.1);
+  const body = box(.5, .7, .3, M({ color:pick(shirts) }), 0, 1.05 * tall, 0, g); const legs = box(.44, .7, .26, M({ color:pick(['#2c5282', '#1a202c', '#744210', '#4a5568']) }), 0, .35 * tall, 0, g);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.17, 16, 12), M({ color:sk })); head.position.y = 1.6 * tall; head.castShadow = true; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.18, 16, 12, 0, 6.3, 0, 1.4), M({ color:pick(['#1a1a1a', '#5a3825', '#d4a017', '#8b4513', '#999']) })); hair.position.y = 1.63 * tall; g.add(hair);
+  const bub = new THREE.Sprite(new THREE.SpriteMaterial({ map:bubble(want.e), depthTest:false })); bub.scale.set(.55, .55, 1); bub.position.y = 2.15 * tall; g.add(bub);
+  g.position.set(rnd(-.8, .8), 0, D / 2 + 3); scene.add(g);
+  const c = { g, legs, bub, want:want.id, state:'enter', path:[], t:0, patience:rnd(40, 70) * (S.upg.music ? 1.35 : 1), budget:rnd(.15, .6) * (.6 + S.rep / 80), item:null };
+  const sh = shelves.find((s, i) => i < shelfCount() && S.shelves[i].p === want.id) || shelves[Math.floor(Math.random() * shelfCount())];
+  c.target = sh; c.path = [new THREE.Vector3(c.g.position.x, 0, D / 2 - 1), new THREE.Vector3(sh.front.x, 0, 3), sh.front.clone()]; CUST.push(c);
+  function w(p){ let d = demand(p, S.m); if(S.upg.tvwall && (p.g === 'tv' || p.g === 'video')) d *= 1.5; if(S.m >= 9 && S.m <= 11 && p.g === 'comp') d *= 2; return d; }
+}
+const shelfCount = () => S.upg.side ? 8 : 6;
+function say(c, t){ c.bub.material = new THREE.SpriteMaterial({ map:bubble(t), depthTest:false }); }
+function leave(c, mood){ c.state = 'leave'; c.path = [new THREE.Vector3(c.g.position.x, 0, 3), new THREE.Vector3(0, 0, D / 2 - 1), new THREE.Vector3(rnd(-1, 1), 0, D / 2 + 4)];
+  if(mood){ say(c, mood); if(mood === '😠' || mood === '💸'){ S.rep = clamp(S.rep - .8, 0, 100); day.lost++; } } }
+function queueSpot(i){ return new THREE.Vector3(8, 0, 4.2 - i * .9); }
+const queue = [];
+function toQueue(c){ c.state = 'queue'; queue.push(c); say(c, '💵'); c.path = [new THREE.Vector3(c.g.position.x, 0, 3), new THREE.Vector3(8, 0, 3)]; }
+function custTick(c, dt){
+  const tgt = c.path[0];
+  if(tgt){ const d = tgt.clone().sub(c.g.position); d.y = 0; const dist = d.length(), sp = 1.5 * dt;
+    if(dist < .08){ c.path.shift(); } else { c.g.position.add(d.multiplyScalar(Math.min(1, sp / dist))); c.g.rotation.y = Math.atan2(tgt.x - c.g.position.x, tgt.z - c.g.position.z); c.legs.scale.y = 1 + Math.sin(performance.now() / 90) * .05; }
+    return; }
+  c.t += dt;
+  if(c.state === 'enter'){ c.state = 'browse'; c.t = 0; c.g.rotation.y = c.target.ry + Math.PI; }
+  if(c.state === 'browse' && c.t > 2.5){ const i = c.target.i, sh = S.shelves[i], p = byId(c.want);
+    if(sh.p === c.want && sh.st > 0){ if(sh.mk <= 1 + c.budget){ sh.st--; c.item = { id:c.want, mk:sh.mk }; toQueue(c); } else leave(c, '💸'); }
+    else { c.state = 'help'; c.t = 0; say(c, '❓'); } }
+  if(c.state === 'help' && c.t > c.patience * .5) leave(c, '😠');
+  if(c.state === 'queue'){ const qi = queue.indexOf(c), spot = queueSpot(qi); if(c.g.position.distanceTo(spot) > .1) c.path = [spot]; c.g.rotation.y = Math.PI; if(c.t > c.patience * 1.6){ queue.splice(qi, 1); leave(c, '😠'); } }
+  if(c.state === 'leave' && !c.path.length){ scene.remove(c.g); CUST.splice(CUST.indexOf(c), 1); }
+}
+/* ---------- player ---------- */
+const pl = { pos:new THREE.Vector3(0, 1.65, 4), yaw:Math.PI, pitch:0, carry:null };
+const keys = {}; addEventListener('keydown', e => { keys[e.code] = true; if(e.code === 'KeyE') interact(false); if(e.code === 'KeyR') interact(true); }); addEventListener('keyup', e => keys[e.code] = false);
+R.domElement.addEventListener('click', () => { if(running && !uiOpen()) R.domElement.requestPointerLock(); });
+addEventListener('mousemove', e => { if(document.pointerLockElement !== R.domElement) return; pl.yaw -= e.movementX * .0022; pl.pitch = clamp(pl.pitch - e.movementY * .0022, -1.2, 1.2); });
+function blocked(x, z){
+  if(Math.abs(x) > W / 2 - .45 || z < -D / 2 + .45 || z > D / 2 - .45) return true;
+  for(const s of shelves.slice(0, shelfCount())){ const lx = x - s.g.position.x, lz = z - s.g.position.z, c = Math.cos(-s.ry), si = Math.sin(-s.ry), rx = lx * c + lz * si, rz = -lx * si + lz * c; if(Math.abs(rx) < 1.9 && Math.abs(rz) < .85) return true; }
+  for(const [cx, cz, w, d] of [[8, 5.2, 3.8, 1], [-6, 6.6, 1.8, .8], [-10, 6, 1.6, 1.6], [-3.2, 6.8, .9, .8]]) if(Math.abs(x - cx) < w / 2 + .3 && Math.abs(z - cz) < d / 2 + .3) return true;
+  return false;
+}
+function move(dt){
+  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0); if(!f && !s) return;
+  const sp = (keys.ShiftLeft ? 5.2 : 3.2) * dt, fx = -Math.sin(pl.yaw), fz = -Math.cos(pl.yaw), dx = (fx * f + Math.cos(pl.yaw) * s), dz = (fz * f - Math.sin(pl.yaw) * s), n = Math.hypot(dx, dz) || 1;
+  const nx = pl.pos.x + dx / n * sp, nz = pl.pos.z + dz / n * sp; if(!blocked(nx, pl.pos.z)) pl.pos.x = nx; if(!blocked(pl.pos.x, nz)) pl.pos.z = nz;
+}
+/* what is the player looking at? */
+function focus(){
+  const fwd = new THREE.Vector3(-Math.sin(pl.yaw), 0, -Math.cos(pl.yaw)), near = (p, r = 2.2) => { const d = p.clone().sub(pl.pos); d.y = 0; const L = d.length(); return L < r && d.normalize().dot(fwd) > .55 ? L : Infinity; };
+  let best = null, bd = Infinity; const consider = (k, obj, p, r) => { const d = near(p, r); if(d < bd){ bd = d; best = { k, obj }; } };
+  if(!pl.carry) for(const c of CUST) if(c.state === 'help') consider('cust', c, c.g.position, 2.4);
+  if(queue.length) consider('reg', null, new THREE.Vector3(8, 0, 5.2), 2.8);
+  for(const s of shelves.slice(0, shelfCount())) consider('shelf', s, s.front, 2.4);
+  consider('pallet', null, new THREE.Vector3(-10, 0, 6), 2.4); consider('pc', null, new THREE.Vector3(-6, 0, 6.6), 2.2);
+  return best;
+}
+function promptTxt(f){
+  if(!f) return '';
+  if(f.k === 'cust') return `<b>E</b> Help this shopper (wants ${byId(f.obj.want).e} ${byId(f.obj.want).n})`;
+  if(f.k === 'reg') return `<b>E</b> Ring up · <b>R</b> Ring up + offer warranty`;
+  if(f.k === 'pallet') return pl.carry ? 'Your hands are full' : S.pallet.length ? `<b>E</b> Pick up a box (${S.pallet.length} on the pallet)` : 'Pallet is empty. Order stock at the back-office PC';
+  if(f.k === 'pc') return `<b>E</b> Use the back-office PC`;
+  const sh = S.shelves[f.obj.i], p = sh.p && byId(sh.p);
+  if(pl.carry) return (!sh.p || sh.p === pl.carry.p) && sh.st < 12 ? `<b>E</b> Stock ${byId(pl.carry.p).n}` : `This shelf holds ${p ? p.n : '—'}. Empty it first in the PC`;
+  return p ? `${p.e} ${p.n} · ${sh.st}/12 · $${Math.round(priceOf(p, S.m) * sh.mk)}` : 'Empty shelf: carry a box here';
+}
+function interact(warranty){
+  if(!running || uiOpen()) return; const f = focus(); if(!f) return;
+  if(f.k === 'pc'){ document.exitPointerLock(); openPC(); return; }
+  if(f.k === 'reg'){ ring(queue[0], warranty, true); return; }
+  if(f.k === 'pallet'){ if(pl.carry || !S.pallet.length) return; const want = S.pallet.findIndex(b => S.shelves.some((s, i) => i < shelfCount() && s.p === b.p && s.st < 12)); pl.carry = S.pallet.splice(Math.max(0, want), 1)[0]; sfx(330, .05); return; }
+  if(f.k === 'shelf' && pl.carry){ const sh = S.shelves[f.obj.i]; if(sh.p && sh.p !== pl.carry.p) return; sh.p = pl.carry.p; const n = Math.min(12 - sh.st, pl.carry.n); sh.st += n; pl.carry.n -= n; if(pl.carry.n <= 0) pl.carry = null; sfx(520, .05); return; }
+  if(f.k === 'cust') helpMenu(f.obj);
+}
+function ring(c, warranty, byPlayer){
+  if(!c) return; queue.shift(); const p = byId(c.item.id), price = Math.round(priceOf(p, S.m) * c.item.mk); let w = 0;
+  if(warranty){ if(Math.random() < .45) w = Math.round(price * .12); else S.rep = clamp(S.rep - .4, 0, 100); }
+  S.money += price + w; day.rev += price + w; day.profit += price - costOf(p, S.m) + w; day.served++; S.sold++; S.rep = clamp(S.rep + .5 * (S.upg.carpet ? 1.5 : 1), 0, 100);
+  floatTxt(`+$${price + w}${w ? ' 🛡️' : ''}`); sfx(880, .08); setTimeout(() => sfx(1320, .1), 90); ev('sold', 1); if(w) ev('warranty', 1);
+  leave(c, '😊');
+}
+const REL = { tv:['tv', 'video'], video:['video', 'tv'], music:['music'], phone:['phone'], comp:['comp'], games:['games'], camera:['camera'] };
+let helping = null;
+function helpMenu(c){
+  document.exitPointerLock(); helping = c; const want = byId(c.want);
+  const opts = S.shelves.map((s, i) => ({ s, i })).filter(({ s, i }) => i < shelfCount() && s.p && s.st > 0);
+  $('#sumC').innerHTML = `<h2>${want.e} "Do you have a ${want.n}?"</h2><p>Recommend something on your shelves instead:</p>${opts.map(({ s, i }) => { const p = byId(s.p); return `<button class="btn g" data-rec="${i}" style="display:block;width:100%;text-align:left">${p.e} ${p.n} · $${Math.round(priceOf(p, S.m) * s.mk)}</button>`; }).join('') || '<p>Nothing is in stock!</p>'}
+    <button class="btn" data-rec="-1">Sorry, we're out</button>`;
+  $('#sum').style.display = 'flex';
+  $('#sumC').querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { const i = +b.dataset.rec; $('#sum').style.display = 'none'; helping = null;
+    if(i < 0){ c.state = 'leave'; leave(c, '🙁'); return; }
+    const s = S.shelves[i], p = byId(s.p), same = p.id === c.want, rel = (REL[want.g] || []).includes(p.g), ok = same ? .95 : rel ? (p.from > want.from ? .75 : .55) : .12;
+    if(s.st > 0 && Math.random() < ok && s.mk <= 1 + c.budget + .1){ s.st--; c.item = { id:p.id, mk:s.mk }; S.rep = clamp(S.rep + (rel && !same ? 1 : .3), 0, 100); toQueue(c); floatTxt('👍 Sold them on it!'); if(!same) ev('upsell', 1); }
+    else leave(c, '🙁'); R.domElement.requestPointerLock(); });
+}
+/* ---------- day loop ---------- */
+let running = false, clockMin = 9 * 60, spawnT = 0, day = null, staffT = 0, stockT = 0;
+const uiOpen = () => $('#pc').style.display === 'flex' || $('#sum').style.display === 'flex';
+function startDay(){
+  day = { rev:0, profit:0, served:0, lost:0 }; clockMin = 9 * 60; spawnT = 2;
+  for(const o of S.orders) S.pallet.push(o); S.orders = [];
+  const news = NEWS[S.m]; $('#ticker').textContent = `📰 ${MON[S.m % 12]} ${1999 + Math.floor(S.m / 12)} · ${news || pick(['Mall foot traffic is steady this month.', 'Shoppers are hunting for deals.', 'A rival store opened across town.', 'Back-to-school crowds are coming.'])}`;
+  arcade.visible = !!S.upg.arcade; tvWall.visible = !!S.upg.tvwall; outsideNeon.visible = !!S.upg.neon;
+  for(let i = 0; i < 8; i++) shelves[i].g.visible = i < shelfCount();
+  running = true; $('#hud').style.display = 'block';
+}
+function endDay(){
+  running = false; document.exitPointerLock(); for(const c of [...CUST]){ scene.remove(c.g); } CUST.length = 0; queue.length = 0;
+  const rent = 400 + S.m * 6 + (S.upg.side ? 200 : 0), wages = (S.staff.cashier ? 70 : 0) + (S.staff.stocker ? 60 : 0);
+  S.money -= rent + wages; S.days++; S.m++; S.best = Math.max(S.best, S.money);
+  if(pl.carry){ S.pallet.push(pl.carry); pl.carry = null; }
+  ev('days', 1); if(S.m >= 12) ev('y2k', 1); if(S.m >= 120) ev('decade', 1); if(S.money >= 100000) ev('rich', 1);
+  const broke = S.money < -3000;
+  $('#sumC').innerHTML = `<h2>${broke ? '💀 Out of business' : `🌙 Closing time · ${MON[(S.m - 1) % 12]} ${1999 + Math.floor((S.m - 1) / 12)}`}</h2>
+    <p>🛒 Shoppers served: <b>${day.served}</b> · walked out: <b>${day.lost}</b></p><p>💵 Sales: <b>$${day.rev.toLocaleString()}</b> · profit on goods: <b>$${day.profit.toLocaleString()}</b></p><p>🏠 Rent: −$${rent} · 👥 Wages: −$${wages}</p>
+    <p>Bank: <b style="color:${S.money < 0 ? '#ff7a7a' : '#7CFC8A'}">$${Math.round(S.money).toLocaleString()}</b> · Reputation ${Math.round(S.rep)}</p>
+    <p style="opacity:.75;font-size:13px">Each day in the store is one month. Next up: ${MON[S.m % 12]} ${1999 + Math.floor(S.m / 12)}.</p>
+    ${broke ? `<button class="btn" id="again">Start over</button>` : `<button class="btn" id="nextD">▶ Open the store</button> <button class="btn g" id="nextPC">💾 Back office first</button>`}`;
+  $('#sum').style.display = 'flex';
+  if(broke){ localStorage.removeItem(KEY); $('#again').onclick = () => { S = fresh(); $('#sum').style.display = 'none'; save(); startDay(); }; return; }
+  save(); $('#nextD').onclick = () => { $('#sum').style.display = 'none'; startDay(); }; $('#nextPC').onclick = () => { $('#sum').style.display = 'none'; startDay(); openPC(); };
+}
+/* ---------- back office PC ---------- */
+let pcTab = 'order';
+function openPC(){ $('#pc').style.display = 'flex'; drawPC(); sfx(440, .04); }
+$('#pcX').onclick = () => { $('#pc').style.display = 'none'; save(); };
+function drawPC(){
+  const tabs = [['order', '📦 Order stock'], ['shelves', '🗄️ Shelves & prices'], ['staff', '👥 Staff'], ['upg', '🛠️ Store upgrades'], ['stats', '📊 Stats']];
+  $('#pcTabs').innerHTML = tabs.map(([k, n]) => `<button class="w98 ${pcTab === k ? 'on' : ''}" data-pt="${k}">${n}</button>`).join('');
+  let h = '';
+  if(pcTab === 'order'){ const live = P.filter(p => S.m >= p.from); h = `<h4>Order a case of 4 · arrives on the pallet tomorrow morning · Bank: $${Math.round(S.money).toLocaleString()}</h4><table><tr><th>Product</th><th>Demand</th><th>Cost each</th><th>Sells for</th><th></th></tr>${live.map(p => { const d = demand(p, S.m);
+      return `<tr><td>${p.e} ${p.n} ${age(p, S.m) < 3 ? '<span class="new">NEW!</span>' : ''}</td><td>${'█'.repeat(Math.max(1, Math.round(d * 5)))}${d < .3 ? ' fading' : ''}</td><td>$${costOf(p, S.m)}</td><td>$${priceOf(p, S.m)}</td><td><button class="w98" data-ord="${p.id}" ${S.money < costOf(p, S.m) * 4 ? 'disabled' : ''}>Buy 4 · $${costOf(p, S.m) * 4}</button></td></tr>`; }).join('')}</table>
+    <p>On order: ${S.orders.map(o => byId(o.p).e).join(' ') || 'nothing'} · On the pallet: ${S.pallet.map(o => byId(o.p).e).join(' ') || 'nothing'}</p>`; }
+  if(pcTab === 'shelves') h = `<h4>Set prices. Markup 1.0× = the normal price. Higher markup = more profit but fewer buyers.</h4><table><tr><th>Shelf</th><th>Product</th><th>Stock</th><th>Price</th><th></th></tr>${S.shelves.slice(0, shelfCount()).map((s, i) => { const p = s.p && byId(s.p);
+      return `<tr><td>#${i + 1}</td><td>${p ? p.e + ' ' + p.n : '<i>empty</i>'}</td><td>${s.st}/12</td><td>${p ? `$${Math.round(priceOf(p, S.m) * s.mk)} (${s.mk.toFixed(1)}×)` : ''}</td><td>${p ? `<button class="w98" data-mk="${i}" data-d="-0.1">−</button> <button class="w98" data-mk="${i}" data-d="0.1">+</button> <button class="w98" data-clr="${i}">${s.st ? 'Pull stock to pallet' : 'Free shelf'}</button>` : ''}</td></tr>`; }).join('')}</table><p>To put a new product on a shelf, free it here, then carry a box to it.</p>`;
+  if(pcTab === 'staff') h = `<h4>Hire help (paid every day)</h4><table><tr><td>🧑‍💼 <b>Cashier</b> · rings up shoppers automatically</td><td>$70/day</td><td><button class="w98" data-st="cashier">${S.staff.cashier ? 'Fire' : 'Hire'}</button></td></tr><tr><td>📦 <b>Stock clerk</b> · moves boxes from the pallet to matching shelves</td><td>$60/day</td><td><button class="w98" data-st="stocker">${S.staff.stocker ? 'Fire' : 'Hire'}</button></td></tr></table>`;
+  if(pcTab === 'upg') h = `<h4>Upgrades · Bank: $${Math.round(S.money).toLocaleString()}</h4><table>${UPG.map(([k, n, c, d]) => `<tr><td><b>${n}</b><br><small>${d}</small></td><td>$${c.toLocaleString()}</td><td>${S.upg[k] ? '✅ Owned' : `<button class="w98" data-up="${k}" ${S.money < c ? 'disabled' : ''}>Buy</button>`}</td></tr>`).join('')}</table>`;
+  if(pcTab === 'stats') h = `<h4>Store history</h4><p>Open since January 1999 · ${S.days} days (months) · ${S.sold} items sold</p><p>Reputation: ${Math.round(S.rep)}/100 · Best bank balance: $${Math.round(S.best).toLocaleString()}</p><p>Tip: tech changes fast. Watch for <span class="new">NEW!</span> products and dump fading ones before they rot on the shelf.</p><button class="w98" id="quitT">Save and quit to title</button>`;
+  $('#pcBody').innerHTML = h;
+  $('#pcTabs').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { pcTab = b.dataset.pt; drawPC(); });
+  $('#pcBody').querySelectorAll('[data-ord]').forEach(b => b.onclick = () => { const p = byId(b.dataset.ord), c = costOf(p, S.m) * 4; if(S.money < c) return; S.money -= c; S.orders.push({ p:p.id, n:4 }); sfx(600, .04); drawPC(); });
+  $('#pcBody').querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const s = S.shelves[+b.dataset.mk]; s.mk = clamp(Math.round((s.mk + +b.dataset.d) * 10) / 10, .7, 2); drawPC(); });
+  $('#pcBody').querySelectorAll('[data-clr]').forEach(b => b.onclick = () => { const s = S.shelves[+b.dataset.clr]; if(s.st) S.pallet.push({ p:s.p, n:s.st }); s.p = null; s.st = 0; s.mk = 1; drawPC(); });
+  $('#pcBody').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { S.staff[b.dataset.st] = !S.staff[b.dataset.st]; drawPC(); });
+  $('#pcBody').querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const u = UPG.find(x => x[0] === b.dataset.up); if(S.money < u[2]) return; S.money -= u[2]; S.upg[u[0]] = true; ev('upgrades', 1); startVisuals(); drawPC(); });
+  const q = $('#quitT'); if(q) q.onclick = () => { save(); location.reload(); };
+}
+function startVisuals(){ arcade.visible = !!S.upg.arcade; tvWall.visible = !!S.upg.tvwall; outsideNeon.visible = !!S.upg.neon; for(let i = 0; i < 8; i++) shelves[i].g.visible = i < shelfCount(); }
+/* ---------- fx ---------- */
+let AC; function sfx(f, d){ try{ AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = .05; g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d + .1); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .12); }catch(e){} }
+function floatTxt(t){ const d = document.createElement('div'); d.className = 'fl'; d.textContent = t; d.style.left = '50%'; d.style.top = '44%'; $('#float').appendChild(d); setTimeout(() => d.remove(), 1200); }
+function drawTV(t){ const g = tvCanvas.getContext('2d'), k = Math.floor(t / 2500) % 3;
+  if(k === 0){ ['#fff', '#ff0', '#0ff', '#0f0', '#f0f', '#f00', '#00f'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 18.3, 0, 18.3, 96); }); }
+  else if(k === 1){ const im = g.createImageData(128, 96); for(let i = 0; i < im.data.length; i += 4){ const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); }
+  else { g.fillStyle = '#001a66'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#ffd23f'; g.font = 'bold 22px Arial'; g.fillText('DVD', 30 + Math.sin(t / 700) * 25, 50 + Math.cos(t / 900) * 25); }
+  tvT.needsUpdate = true; }
+/* ---------- main loop ---------- */
+let last = performance.now();
+function loop(now, manual){
+  if(!manual) requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if(running && !uiOpen()){
+    move(dt); clockMin += dt * 3;            // 1 real second = 3 store minutes · 9:00 to 21:00 = 4 minutes
+    spawnT -= dt; const rate = (7 - S.rep / 25) / (1 + (S.upg.neon ? .25 : 0) + (S.upg.arcade ? .2 : 0));
+    if(spawnT <= 0 && clockMin < 20.5 * 60){ spawnT = rnd(rate * .6, rate * 1.3); if(CUST.length < 14) spawn(); }
+    for(const c of [...CUST]) custTick(c, dt);
+    if(S.staff.cashier && queue.length && (staffT += dt) > 3.5){ staffT = 0; ring(queue[0], false, false); }
+    if(S.staff.stocker && (stockT += dt) > 6){ stockT = 0; const bi = S.pallet.findIndex(b => S.shelves.some((s, i) => i < shelfCount() && s.p === b.p && s.st < 12));
+      if(bi >= 0){ const b = S.pallet[bi], s = S.shelves.find((s, i) => i < shelfCount() && s.p === b.p && s.st < 12), n = Math.min(12 - s.st, b.n); s.st += n; b.n -= n; if(b.n <= 0) S.pallet.splice(bi, 1); } }
+    if(clockMin >= 21 * 60 && !CUST.some(c => c.state !== 'leave')) endDay();
+    else if(clockMin >= 21 * 60 + 30) endDay();
+    if(clockMin >= 21 * 60) for(const c of CUST) if(c.state === 'browse' || c.state === 'help'){ leave(c); }
+  }
+  // world visuals
+  cam.position.copy(pl.pos); cam.rotation.set(pl.pitch, pl.yaw, 0);
+  if(S){ shelves.forEach((s, i) => { const sh = S.shelves[i]; s.boxes.forEach((b, k) => { b.visible = !!sh.p && k < sh.st; if(sh.p && b.material !== boxMat(sh.p)) b.material = boxMat(sh.p); });
+      const key = sh.p || '-'; if(s.head.userData.k !== key){ s.head.userData.k = key; const p = sh.p && byId(sh.p); s.head.material = new THREE.MeshStandardMaterial({ map:label(p ? `${p.e} ${p.n}` : 'EMPTY', p ? p.col : '#333'), emissive:'#fff', emissiveIntensity:.15 }); } });
+    palletBoxes.forEach((b, i) => b.visible = i < S.pallet.length);
+    const tday = clamp((clockMin - 9 * 60) / (12 * 60), 0, 1); sky.material.color.set(new THREE.Color('#7ec8ff').lerp(new THREE.Color('#ff8a5c'), clamp(tday * 1.6 - .6, 0, 1)).lerp(new THREE.Color('#1a1040'), clamp(tday * 2 - 1.3, 0, 1)));
+    const open = CUST.some(c => c.g.position.z > D / 2 - 2.2 && c.g.position.z < D / 2 + 2); doors[0].position.x += ((open ? -2.6 : -1) - doors[0].position.x) * .15; doors[1].position.x += ((open ? 2.6 : 1) - doors[1].position.x) * .15;
+    if(tvWall.visible) drawTV(now); if(arcade.visible) arcScr.material.color.setHSL((now / 3000) % 1, .9, .55);
+    neonL.intensity = 6 + Math.sin(now / 200) * .6 * (Math.random() < .02 ? 4 : 1);
+    if(running){ const h = Math.floor(clockMin / 60), mm = Math.floor(clockMin % 60); $('#clock').textContent = `🕘 ${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'} · ${MON[S.m % 12]} ${1999 + Math.floor(S.m / 12)}`;
+      $('#money').textContent = `$${Math.round(S.money).toLocaleString()}`; $('#rep').textContent = `⭐ Rep ${Math.round(S.rep)} · 🧍 ${queue.length} in line`;
+      const f = focus(), pt = promptTxt(f); $('#prompt').style.display = pt ? 'block' : 'none'; $('#prompt').innerHTML = pt;
+      $('#carry').style.display = pl.carry ? 'block' : 'none'; if(pl.carry) $('#carry').textContent = `📦 Carrying: ${byId(pl.carry.p).e} ${byId(pl.carry.p).n} ×${pl.carry.n}`; } }
+  R.render(scene, cam);
+}
+/* ---------- title ---------- */
+function title(){ let s = null; try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  $('#tBtns').innerHTML = `${s ? `<button class="btn" id="cont">▶ Continue · ${MON[s.m % 12]} ${1999 + Math.floor(s.m / 12)}</button>` : ''}<button class="btn ${s ? 'g' : ''}" id="newG">🛒 New store</button>`;
+  const go = st => { S = st; $('#title').style.display = 'none'; startVisuals(); startDay(); R.domElement.requestPointerLock(); };
+  if(s) $('#cont').onclick = () => go(s); $('#newG').onclick = () => { if(s && !confirm('Start a new store? Your old save will be replaced.')) return; const f = fresh(); localStorage.setItem(KEY, JSON.stringify(f)); go(f); }; }
+window.R99 = { get S(){ return S; }, tick:(n = 1) => { for(let i = 0; i < n; i++){ last -= 50; loop(last + 50, true); } }, CUST, queue, ring, spawn, endDay, pl, interact };
+title(); requestAnimationFrame(loop);
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('retail-99'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>

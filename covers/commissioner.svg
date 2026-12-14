@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f5eff"/><stop offset=".55" stop-color="#0b1220"/><stop offset="1" stop-color="#854d0e"/></linearGradient></defs>
+<rect width="300" height="400" fill="url(#g)"/>
+<circle cx="150" cy="215" r="70" fill="#facc15"/><rect x="105" y="190" width="90" height="56" rx="4" fill="#0b1220"/><polygon points="100,190 150,160 200,190" fill="#0b1220"/><rect x="115" y="198" width="10" height="44" fill="#facc15"/><rect x="145" y="198" width="10" height="44" fill="#facc15"/><rect x="175" y="198" width="10" height="44" fill="#facc15"/>
+<text x="150" y="78" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="34" fill="#fff">THE</text>
+<text x="150" y="118" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="34" fill="#facc15">COMMISSIONER</text>
+<rect x="50" y="318" width="200" height="34" rx="6" fill="#facc15"/><text x="150" y="341" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#111">RUN THE WHOLE LEAGUE</text>
+</svg>

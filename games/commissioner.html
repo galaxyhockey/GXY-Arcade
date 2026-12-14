@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Commissioner · GXY Arcade</title>
+<style>
+:root{--bg:#06090f;--pan:#0e1522;--pan2:#142033;--line:#1f2c44;--tx:#e8edf6;--mut:#8b9ab5;--acc:#facc15;--acc2:#1f5eff;--good:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1100px 600px at 85% -10%,#1f5eff33,transparent),var(--bg);color:var(--tx);font-family:"Segoe UI",Inter,Arial,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--pan2);color:var(--tx);font-weight:650}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}
+.pri{background:linear-gradient(135deg,#eab308,#f97316);border:0;color:#111}.pri:hover{filter:brightness(1.1)}
+.mut{color:var(--mut)}.small{font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}
+.scr{display:none}.scr.on{display:block}
+#s-title{text-align:center;padding:60px 16px}
+.logo{font:900 54px/1 "Arial Black",Arial;letter-spacing:-.02em}.logo span{color:var(--acc)}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+.side{background:#0a0f1bcc;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.side .co{font-weight:900;font-size:16px;padding:4px 8px 12px}
+.nav button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;margin:2px 0;color:var(--mut)}
+.nav button.on{background:var(--pan2);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.nav .dot{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:11px;padding:0 7px}
+.main{padding:14px 18px 40px;min-width:0}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:118px}.kpi b{display:block;font-size:17px}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto}}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px}.card h3{margin:0 0 10px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}td{padding:6px;border-bottom:1px solid #152033}
+.bar{height:9px;background:#1a2336;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}
+.meter{margin:7px 0}.meter div{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.decision{border-color:var(--acc);box-shadow:0 0 0 1px #facc1544 inset}
+.opts{display:grid;gap:8px;margin-top:10px}.opts button{text-align:left;padding:10px 12px}.opts small{display:block;color:var(--mut);font-weight:400;margin-top:2px}
+.feed div{font-size:13px;padding:5px 0;border-bottom:1px solid #152033}
+.lg{width:22px;height:22px;vertical-align:middle;margin-right:6px;object-fit:contain}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#1a2336;color:var(--mut);margin:1px}
+.tag.on{background:#14532d;color:#bbf7d0}
+.banner{background:linear-gradient(90deg,#0b1220,#1f5eff);border-radius:14px;padding:14px 18px;margin-bottom:12px}
+.banner b{font:900 22px "Arial Black",Arial;display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pan2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:9}
+</style>
+</head>
+<body>
+<div class="scr on" id="s-title">
+  <a href="../index.html" class="mut" style="text-decoration:none">‹ GXY Arcade</a>
+  <div style="font-size:64px;margin-top:20px">🏛️🏈</div>
+  <div class="logo">THE <span>COMMISSIONER</span></div>
+  <p class="mut" style="max-width:560px;margin:14px auto 24px;line-height:1.5">Run the whole YOUFL. Sign TV deals, change the rules, discipline players, negotiate with the union, add expansion teams and keep 32 owners happy enough not to fire you. A simulation: every team, network and person is made up.</p>
+  <div id="titleBtns"></div>
+</div>
+<div class="scr" id="s-game"><div class="app"><aside class="side"><div class="co">🏛️ Commissioner</div><div class="nav" id="nav"></div></aside><main class="main"><div class="top" id="top"></div><div id="view"></div></main></div></div>
+<div id="toastM"></div>
+<script type="module">
+import { TEAMS as YT } from './youfl27/teams.js';
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const B = v => '$' + (v >= 1 ? v.toFixed(2) + 'B' : Math.round(v * 1000) + 'M');
+const KEY = 'cm_save', ev = (t, v) => { try{ GXY.event('commissioner', t, v); }catch(e){} };
+const toast = t => { $('#toastM').innerHTML = `<div class="toast">${t}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => $('#toastM').innerHTML = '', 2600); };
+const LOGO = t => t.logo ? `../assets/logos/icons/${t.logo}.png` : null;
+const badge = t => LOGO(t) ? `<img class="lg" src="${LOGO(t)}" alt="">` : `<span class="lg" style="display:inline-block;background:${t.color};border-radius:50%;text-align:center;font-size:12px;line-height:22px">${t.abbr[0]}</span>`;
+
+/* ---------- content ---------- */
+const NETS = [['GSN', 'GXY Sports Network', 1.0, 1.0], ['NBX', 'Northstar Broadcasting', .9, 1.15], ['STRM', 'Streamly (streaming)', 1.25, .7], ['ATV', 'Apex TV', .95, .95], ['OWN', 'YOUFL Network (your own)', .55, .8]];
+const RULES = [
+  ['otboth', 'Both teams get an overtime possession', 'Fans love fairness in OT.', { fans:4, owners:1 }],
+  ['po14', 'Expand the playoffs to 14 teams', 'More playoff games, more TV money.', { money:.35, fans:3, integrity:-2 }],
+  ['g18', '18-game regular season', 'Big money, but the players hate it.', { money:.6, union:-14, owners:5 }],
+  ['kick', 'New kickoff safety rules', 'Fewer high-speed collisions.', { union:6, integrity:3, fans:-2 }],
+  ['piReview', 'Replay review for pass interference', 'Fixes blown calls, slows the game.', { integrity:6, fans:-1 }],
+  ['hipdrop', 'Ban the hip-drop tackle', 'Player safety first.', { union:5, owners:-1 }],
+  ['flex', 'Flex scheduling for prime time', 'Best games get the best slots.', { money:.15, fans:3, owners:2 }],
+  ['roster', 'Expand game-day rosters to 55', 'More jobs for players, more cost for owners.', { union:7, owners:-4 }],
+  ['global', 'Global Series: regular-season games abroad', 'Grow the sport worldwide.', { money:.2, fans:2, union:-3 }],
+  ['fourth', '4th-and-15 instead of onside kicks', 'A wild new comeback option.', { fans:3, integrity:-2 }],
+  ['taunt', 'Relax the celebration rules', 'Let the players have fun.', { fans:4, union:3, integrity:-1 }],
+  ['guaranteed', 'Guaranteed rookie contracts', 'Rookies get paid no matter what.', { union:8, owners:-6 }] ];
+const CITIES = [['Toronto', 'Tundra', '#b91c1c'], ['Mexico City', 'Aztecas', '#047857'], ['London', 'Monarchs', '#1e3a8a'], ['Oklahoma City', 'Storm', '#ea580c'], ['Orlando', 'Thunder', '#7c3aed'], ['Columbus', 'Ironclads', '#64748b'], ['Honolulu', 'Waves', '#0891b2'], ['Vancouver', 'Orcas', '#0f766e']];
+/* decision cards: [title, text(team), [[label, note, effects]]]  effects: fans owners union integrity money */
+const EVENTS = [
+  ['Failed drug test', t => `${t.city} star running back tested positive for a banned substance. The union says the test lab made mistakes.`,
+    [['4-game suspension', 'The standard penalty.', { integrity:3, union:-2 }], ['10-game suspension', 'Send a message.', { integrity:5, union:-8, fans:-2 }], ['Throw it out (lab error)', 'Side with the union.', { union:6, integrity:-6 }]]],
+  ['Sideline spying scandal', t => `The ${t.name} were caught filming another team's signals from the sideline.`,
+    [['Huge fine + 1st-round pick', 'Maximum punishment.', { integrity:8, owners:-4, money:.01 }], ['Fine only', 'Keep it quiet.', { integrity:-3, owners:2, money:.005 }], ['Suspend the head coach for a season', 'Punish the people responsible.', { integrity:6, owners:-2 }]]],
+  ['Blown call decides a game', t => `A missed penalty in the final seconds cost ${t.city} a win. Fans are furious.`,
+    [['Public apology + review the officials', 'Own it.', { integrity:4, fans:2 }], ['Defend the referees', 'Officials are human.', { integrity:-4, fans:-4, owners:1 }], ['Promise a rule change', 'Adds pass interference review to the next owners\' vote.', { fans:3 }, 'pi']]],
+  ['Stadium funding fight', t => `The ${t.name}' owner wants $900M in public money for a new stadium and is hinting at a move.`,
+    [['Back the owner publicly', 'Owners love it, fans in town do not.', { owners:6, fans:-4 }], ['Stay neutral', 'Let the city decide.', {}], ['Offer a league loan', 'Costs the league money.', { owners:4, money:-.3, fans:2 }]]],
+  ['Sportsbook sponsorship', () => 'A betting company offers $250M a year to be the league\'s official sportsbook.',
+    [['Take the deal', 'Money now, integrity questions later.', { money:.25, integrity:-7, owners:3 }], ['Turn it down', 'Protect the game.', { integrity:4, owners:-3 }], ['Take it with strict rules', 'Half the money, fewer worries.', { money:.12, integrity:-2 }]]],
+  ['Concussion study', () => 'A new study links repeated head hits to long-term injury. Reporters want an answer.',
+    [['New safety protocol', 'Spotters can pull players from games.', { union:7, integrity:4, fans:-1, money:-.05 }], ['Fund more research', 'Buy time.', { integrity:1, money:-.03 }], ['Downplay it', 'Fans and players notice.', { integrity:-8, union:-6 }]]],
+  ['Streaming exclusive', () => 'Streamly wants one playoff game a year exclusively on its app for $120M.',
+    [['Sell it', 'Fans without the app are upset.', { money:.12, fans:-4 }], ['Keep every game on free TV', 'Fans approve.', { fans:3, owners:-2 }]]],
+  ['Owner\'s rant goes viral', t => `The ${t.name}' owner insulted fans in a leaked recording.`,
+    [['Fine + suspend him a year', 'Firm but fair.', { integrity:5, fans:3, owners:-3 }], ['Push him to sell the team', 'Bold. The other owners get nervous.', { integrity:8, fans:6, owners:-10 }], ['Let it blow over', 'Fans do not forget.', { fans:-6, integrity:-4, owners:2 }]]],
+  ['Snowstorm', t => `A blizzard is heading straight for ${t.city} on game day.`,
+    [['Postpone to Monday', 'Safe, but TV partners are annoyed.', { integrity:2, money:-.02 }], ['Play in the snow', 'Classic football or a disaster?', { fans:pick([4, -3]) }]]],
+  ['Holdout drama', t => `${t.city}'s all-pro receiver skipped camp and wants the league to step in.`,
+    [['Stay out of it', 'It is between the team and player.', { owners:2, union:-2 }], ['Mediate a deal', 'Players appreciate it.', { union:4, owners:-1 }]]],
+  ['Ticket prices', () => 'Average ticket prices hit a record high. Fans are complaining.',
+    [['Cap ticket increases', 'Fans love it, owners lose money.', { fans:6, owners:-6 }], ['Let the market decide', 'Owners approve.', { fans:-4, owners:4, money:.05 }]]],
+  ['Thursday night games', () => 'Networks want a Thursday game every week. Players hate short rest.',
+    [['Add Thursday games', 'More money, more injuries.', { money:.2, union:-6 }], ['No Thursdays', 'Players thank you.', { union:5, owners:-3 }]]],
+  ['Referee lockout', () => 'The referees\' contract ran out. They want a raise.',
+    [['Pay them', 'Costs money, keeps the game clean.', { money:-.04, integrity:3 }], ['Use replacement refs', 'Could get ugly.', { integrity:-9, fans:-4, money:.02 }]]],
+  ['Halftime show pick', () => 'The championship halftime show needs a headliner. Pick an act.',
+    [['🎤 Nova Kingdom (pop superstar)', 'Huge ratings.', { fans:5, money:.03 }], ['🎸 The Static Hearts (rock legends)', 'Older fans love it.', { fans:2 }], ['🎧 DJ Orbit (cheaper)', 'Saves money, mixed reviews.', { money:.02, fans:-1 }]]],
+  ['Charity cleats', () => 'Players want to wear custom cleats for causes they care about.',
+    [['Allow them all season', 'Players and fans love it.', { union:5, fans:2 }], ['One week only', 'Middle ground.', { union:2 }], ['Uniform rules are rules', 'Players are annoyed.', { union:-5, integrity:1 }]]],
+  ['Fantasy football boom', () => 'A fantasy app wants official data rights for $80M a year.',
+    [['Sell the data', 'Easy money.', { money:.08, fans:2 }], ['Build our own app', 'Costs now, pays later.', { money:-.05, fans:3 }]]],
+  ['Relocation request', t => `The ${t.name} want to move out of ${t.city}. Their stadium is old and attendance is down.`,
+    [['Approve the move', 'Fans in town are crushed.', { owners:5, fans:-7, money:.1 }, 'move'], ['Block it', 'Fans cheer, the owner sulks.', { fans:5, owners:-6 }]]],
+  ['Player safety lawsuit', () => 'Former players are suing the league over long-term injuries.',
+    [['Settle for $750M', 'Expensive but ends it.', { money:-.75, union:6, integrity:5 }], ['Fight it in court', 'Cheaper now, risky later.', { integrity:-6, union:-7 }]]] ];
+
+/* ---------- state ---------- */
+let G = null;
+const save = () => localStorage.setItem(KEY, JSON.stringify(G));
+const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } };
+function newGame(name){
+  const teams = YT.map((t, i) => ({ id:i, city:t.city, name:t.name, abbr:t.abbr, color:t.color, logo:t.logo, str:rnd(40, 90), mkt:rnd(.6, 1.4), mood:60 + rnd(-10, 10), w:0, l:0, titles:0 }));
+  G = { name, season:2027, week:0, phase:'off', step:0, teams, rev:12.4, fans:55, owners:62, union:55, integrity:60, cap:255, share:50,
+    rules:[], tv:{ net:'GSN', per:6.2, ends:2029 }, cba:{ ends:2028, split:48 }, inbox:[], log:[], champs:[], seasons:0, legacy:0, lockout:0, proposals:[], expTeams:0, piPromise:false, over:false };
+  news(`${name} is sworn in as YOUFL Commissioner.`); offseasonStart();
+}
+const news = t => { G.log.unshift(`${G.season} ${G.phase === 'season' ? 'Wk ' + (G.week + 1) : G.phase === 'po' ? 'Playoffs' : 'Offseason'} · ${t}`); G.log.length = Math.min(G.log.length, 60); };
+function apply(e = {}){
+  for(const k of ['fans', 'owners', 'union', 'integrity']) if(e[k]) G[k] = clamp(G[k] + e[k], 0, 100);
+  if(e.money) G.rev = Math.max(1, G.rev + e.money);
+}
+const balance = () => { const s = G.teams.map(t => t.str), m = s.reduce((a, b) => a + b, 0) / s.length; return clamp(Math.round(100 - Math.sqrt(s.reduce((a, b) => a + (b - m) ** 2, 0) / s.length) * 3.2), 0, 100); };
+const approval = () => Math.round(G.owners * .5 + G.fans * .2 + G.integrity * .15 + G.union * .15);
+
+/* ---------- offseason agenda ---------- */
+const AGENDA = ['Owners\' meeting: rule votes', 'Business: TV, labor and expansion', 'Salary cap and revenue sharing', 'Vote of confidence'];
+function offseasonStart(){
+  G.phase = 'off'; G.step = 0;
+  const avail = RULES.filter(r => !G.rules.includes(r[0]));
+  G.proposals = avail.sort(() => Math.random() - .5).slice(0, 3).map(r => r[0]);
+  if(G.piPromise && !G.rules.includes('piReview') && !G.proposals.includes('piReview')) G.proposals[0] = 'piReview';
+  G.voted = [];
+  G.biz = [];
+  if(G.season >= G.tv.ends) G.biz.push('tv');
+  if(G.season >= G.cba.ends) G.biz.push('cba');
+  if(G.season % 3 === 1 || Math.random() < .3) G.biz.push('exp');
+}
+function voteRule(id){
+  const r = RULES.find(x => x[0] === id), eff = r[3];
+  const lean = (eff.owners || 0) * 1.4 + (eff.money || 0) * 20 + (G.owners - 50) * .25 + (G.integrity - 50) * .05;
+  const yes = clamp(Math.round(20 + lean + rnd(-5, 5)), 0, G.teams.length), need = Math.ceil(G.teams.length * .75);
+  G.voted.push(id);
+  if(yes >= need){ G.rules.push(id); apply(eff); news(`✅ Owners pass "${r[1]}" ${yes}-${G.teams.length - yes}.`); toast(`✅ Passed ${yes}-${G.teams.length - yes}`); if(G.rules.length >= 5) ev('rules', G.rules.length); }
+  else { apply({ owners:-1 }); news(`❌ "${r[1]}" fails, ${yes}-${G.teams.length - yes} (needed ${need}).`); toast(`❌ Failed ${yes}-${G.teams.length - yes} (needed ${need})`); }
+  if(id === 'piReview') G.piPromise = false;
+}
+function tvOffers(){
+  const base = 5.5 + G.fans / 18 + G.teams.length / 32;
+  return NETS.map(([k, n, mult, reach]) => ({ k, n, years:pick([4, 5, 6, 8]), per:Math.round(base * mult * rnd(.9, 1.12) * 100) / 100, reach }));
+}
+function signTV(o){
+  G.tv = { net:o.k, per:o.per, ends:G.season + o.years, reach:o.reach }; apply({ fans:Math.round((o.reach - 1) * 20), owners:o.per > G.tv.per ? 4 : 0 });
+  news(`📺 New TV deal: ${o.n}, ${o.years} years at ${B(o.per)} a season.`); if(o.per >= 10) ev('tv10', 1); G.biz = G.biz.filter(x => x !== 'tv'); G.tvOff = null;
+}
+function cba(split, len){
+  const happy = (split - 48) * 3 + (len === 17 ? 2 : -10) + (G.union - 50) * .2 + rnd(-6, 6);
+  if(happy < -6){ G.lockout = Math.ceil(rnd(2, 6)); apply({ fans:-10, owners:-4, union:-5 }); news(`🔒 Talks collapse. The players are locked out. ${G.lockout} weeks of the season will be lost.`); ev('lockout', 1); }
+  else { apply({ union:(split - 48) * 2 + 3, owners:(48 - split) * 2 + 2 }); news(`🤝 New 5-year labor deal: players get ${split}% of revenue.`); }
+  if(len === 18 && !G.rules.includes('g18')) G.rules.push('g18');
+  G.cba = { ends:G.season + 5, split }; G.biz = G.biz.filter(x => x !== 'cba');
+}
+function expand(ci){
+  const c = CITIES.filter(x => !G.teams.some(t => t.city === x[0]));
+  const picks = [c[ci], c.find((x, i) => i !== ci)];
+  for(const [city, name, color] of picks){ G.teams.push({ id:G.teams.length, city, name, abbr:city.slice(0, 3).toUpperCase(), color, logo:null, str:35, mkt:1.1, mood:70, w:0, l:0, titles:0, exp:true }); }
+  const fee = 2 * rnd(3.5, 5); G.rev += fee * .1; apply({ owners:8, fans:4 }); G.expTeams += 2; ev('expansion', 1);
+  news(`🌎 Expansion! The ${picks[0][0]} ${picks[0][1]} and ${picks[1][0]} ${picks[1][1]} join the league (fees: ${B(fee)}).`); G.biz = G.biz.filter(x => x !== 'exp');
+}
+function confidence(){
+  const a = approval(), yes = clamp(Math.round(G.teams.length * (a / 100) + rnd(-3, 3) + (G.owners - 50) / 6), 0, G.teams.length);
+  if(G.seasons >= 1 && yes < G.teams.length / 2){ G.over = true; news(`💼 The owners vote ${yes}-${G.teams.length - yes} to remove you. Your time as commissioner is over.`); return; }
+  news(`🗳️ Vote of confidence: ${yes}-${G.teams.length - yes}. You stay in charge.`);
+  startSeason();
+}
+/* ---------- season ---------- */
+const WEEKS = () => G.rules.includes('g18') ? 18 : 17;
+function startSeason(){
+  G.phase = 'season'; G.week = Math.min(G.lockout, WEEKS() - 4); if(G.lockout) news(`🔒 Season starts in week ${G.week + 1} after the lockout.`); G.lockout = 0;
+  // strength drift + revenue sharing pulls teams together
+  const pull = (G.share - 30) / 200;
+  for(const t of G.teams){ t.w = 0; t.l = 0; t.str = clamp(t.str + rnd(-9, 9) + (62 - t.str) * pull, 25, 98); }
+}
+function weekSim(){
+  const ts = G.teams.slice().sort(() => Math.random() - .5);
+  for(let i = 0; i + 1 < ts.length; i += 2){ const a = ts[i], b = ts[i + 1], pa = 1 / (1 + Math.exp((b.str - a.str) / 12)); (Math.random() < pa ? (a.w++, b.l++) : (b.w++, a.l++)); }
+  const tv = G.tv.per / WEEKS(), gate = G.teams.reduce((s, t) => s + t.mkt, 0) * .004 * (G.fans / 60);
+  G.rev = Math.round((G.rev * .96 + (tv + gate) * 4 * .04 * 4) * 100) / 100;   // revenue trends toward TV + gate run rate
+  G.fans = clamp(G.fans + (G.integrity - 55) / 60 + (balance() - 60) / 80 + rnd(-.6, .6), 0, 100);
+  for(const t of G.teams) t.mood = clamp(t.mood + (t.w > t.l ? .4 : -.3) + (G.share > 60 && t.mkt > 1.1 ? -.4 : 0), 0, 100);
+  G.owners = clamp(G.owners * .97 + (G.teams.reduce((s, t) => s + t.mood, 0) / G.teams.length) * .03, 0, 100);
+  if(Math.random() < .55){ const e = pick(EVENTS), t = pick(G.teams); G.inbox.push({ e:EVENTS.indexOf(e), t:t.id, txt:e[1](t) }); }
+  G.week++;
+  if(G.week >= WEEKS()) playoffs();
+}
+function playoffs(){
+  G.phase = 'po'; const n = G.rules.includes('po14') ? 14 : 12;
+  let field = G.teams.slice().sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.str - a.str).slice(0, n);
+  const rounds = []; let byes = field.slice(0, n === 14 ? 2 : 4), rest = field.slice(byes.length);
+  const game = (a, b) => { const pa = 1 / (1 + Math.exp((b.str - a.str) / 12)); return Math.random() < pa ? a : b; };
+  let alive = [...byes];
+  { const w = []; for(let i = 0; i < rest.length / 2; i++) w.push(game(rest[i], rest[rest.length - 1 - i])); rounds.push(w.map(t => t.abbr)); alive = alive.concat(w); }
+  while(alive.length > 1){ alive.sort((a, b) => (b.w - b.l) - (a.w - a.l)); const w = []; for(let i = 0; i < alive.length / 2; i++) w.push(game(alive[i], alive[alive.length - 1 - i])); rounds.push(w.map(t => t.abbr)); alive = w; }
+  const champ = alive[0]; champ.titles++;
+  const fin = rounds[rounds.length - 2] || [];
+  G.champs.unshift({ season:G.season, t:champ.id, rec:`${champ.w}-${champ.l}` });
+  apply({ fans:2, money:.05 * (n / 12) }); G.seasons++; G.legacy += Math.round(approval() / 10);
+  news(`🏆 The ${champ.city} ${champ.name} win the ${G.season} YOUFL Championship!`); ev('seasons', G.seasons);
+  G.season++; offseasonStart(); G.lastChamp = { t:champ.id, rounds };
+}
+
+/* ---------- UI ---------- */
+let tab = 'office';
+const NAV = [['office', '🏛️', 'League Office'], ['inbox', '📥', 'Decisions'], ['stand', '📊', 'Standings'], ['rules', '📜', 'Rulebook'], ['biz', '💼', 'Business'], ['owners', '👔', 'Owners'], ['hist', '🏆', 'History']];
+function meter(n, v, c){ return `<div class="meter"><div><span>${n}</span><b>${Math.round(v)}</b></div><div class="bar"><i style="width:${v}%;background:${c}"></i></div></div>`; }
+function render(){
+  if(!G) return;
+  $('#nav').innerHTML = NAV.map(([k, ic, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${ic} ${n}${k === 'inbox' && G.inbox.length ? `<span class="dot">${G.inbox.length}</span>` : ''}</button>`).join('') + `<button data-act="quit" style="margin-top:20px">⏏ Main menu</button>`;
+  $('#top').innerHTML = `<div class="kpi"><span>Season</span><b>${G.season}</b></div><div class="kpi"><span>${G.phase === 'off' ? 'Offseason' : G.phase === 'season' ? 'Week' : 'Playoffs'}</span><b>${G.phase === 'season' ? `${G.week + 1} / ${WEEKS()}` : G.phase === 'off' ? `${G.step + 1} / ${AGENDA.length}` : '—'}</b></div>
+    <div class="kpi"><span>Revenue / yr</span><b>${B(G.rev)}</b></div><div class="kpi"><span>Approval</span><b class="${approval() < 45 ? 'bad' : 'good'}">${approval()}%</b></div><div class="kpi"><span>Teams</span><b>${G.teams.length}</b></div><div class="kpi"><span>Legacy</span><b>${G.legacy}</b></div>`;
+  $('#view').innerHTML = G.over ? overView() : ({ office, inbox, stand, rules, biz, owners, hist })[tab]();
+}
+function overView(){ return `<div class="card decision"><h3>💼 You have been removed as commissioner</h3><p>${G.seasons} seasons · legacy score <b>${G.legacy}</b> · ${G.rules.length} rule changes · ${G.expTeams} expansion teams.</p><button class="pri" data-act="new">Start a new term</button></div>`; }
+function office(){
+  let main = '';
+  if(G.inbox.length) main = `<div class="card decision"><h3>📥 ${G.inbox.length} decision${G.inbox.length > 1 ? 's' : ''} waiting</h3>${inboxCard(0)}</div>`;
+  else if(G.phase === 'season') main = `<div class="card"><h3>🏈 Week ${G.week + 1}</h3><p class="mut">Run the league one week at a time. Decisions land on your desk as things happen.</p><button class="pri" data-act="week">▶ Play week ${G.week + 1}</button> <button data-act="weeks">⏩ Sim to the next decision</button></div>`;
+  else if(G.phase === 'off') main = agendaCard();
+  const champ = G.lastChamp && G.teams[G.lastChamp.t];
+  return `${champ && G.phase === 'off' && G.step === 0 ? `<div class="banner"><small>${G.season - 1} CHAMPIONS</small><b>${badge(champ)}${esc(champ.city)} ${esc(champ.name)}</b></div>` : ''}
+    <div class="grid g2"><div>${main}</div><div class="card"><h3>League health</h3>${meter('Fan interest', G.fans, '#f97316')}${meter('Owner support', G.owners, '#facc15')}${meter('Players\' union', G.union, '#22c55e')}${meter('Integrity', G.integrity, '#38bdf8')}${meter('Competitive balance', balance(), '#a78bfa')}
+    <p class="small mut">Owners vote on you every offseason. Fall below half and you are out.</p></div></div>
+    <div class="card" style="margin-top:12px"><h3>📰 League wire</h3><div class="feed">${G.log.slice(0, 14).map(l => `<div>${esc(l)}</div>`).join('')}</div></div>`;
+}
+function agendaCard(){
+  const s = G.step, steps = AGENDA.map((a, i) => `<span class="tag ${i < s ? 'on' : ''}">${i < s ? '✓' : i + 1} ${a}</span>`).join(' ');
+  let body = '';
+  if(s === 0){ body = `<p>Put proposals to a vote. A rule needs ¾ of owners. Owners like money and dislike costs.</p>${G.proposals.map(id => { const r = RULES.find(x => x[0] === id), done = G.voted.includes(id);
+    return `<div class="card" style="margin:8px 0;padding:10px"><b>${r[1]}</b><div class="small mut">${r[2]} ${effTxt(r[3])}</div>${done ? `<div class="small">${G.rules.includes(id) ? '✅ Passed' : '❌ Failed'}</div>` : `<button data-act="vote" data-id="${id}" style="margin-top:6px">🗳️ Call the vote</button>`}</div>`; }).join('')}<button class="pri" data-act="step">Next agenda item ›</button>`; }
+  if(s === 1){
+    if(!G.biz.length) body = `<p class="mut">No big business this year. TV runs through ${G.tv.ends}, labor deal through ${G.cba.ends}.</p><button class="pri" data-act="step">Next agenda item ›</button>`;
+    else if(G.biz[0] === 'tv'){ G.tvOff = G.tvOff || tvOffers(); body = `<h3>📺 TV rights are up</h3><p class="small mut">Current: ${G.tv.net} at ${B(G.tv.per)}/yr. Reach changes fan interest.</p>${G.tvOff.map((o, i) => `<div class="card" style="margin:6px 0;padding:10px"><b>${o.n}</b> · ${o.years} years · <b>${B(o.per)}/yr</b> · reach ${o.reach >= 1.1 ? 'huge' : o.reach >= .95 ? 'big' : 'small'} <button data-act="tv" data-i="${i}">Sign</button></div>`).join('')}`; }
+    else if(G.biz[0] === 'cba'){ body = `<h3>🤝 Labor deal expires</h3><p>The union wants a bigger share. Owners want an 18-game season. Push too hard and there will be a lockout.</p>
+      <div class="opts">${[[50, 17, 'Players 50%, 17 games', 'Union happy'], [48, 17, 'Players 48%, 17 games', 'Balanced'], [47, 18, 'Players 47%, 18 games', 'Owners happy, lockout risk'], [45, 18, 'Players 45%, 18 games', 'Very likely lockout']].map(([s, l, n, d]) => `<button data-act="cba" data-s="${s}" data-l="${l}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>`; }
+    else if(G.biz[0] === 'exp'){ const c = CITIES.filter(x => !G.teams.some(t => t.city === x[0]));
+      body = c.length >= 2 && G.teams.length < 40 ? `<h3>🌎 Expansion bids</h3><p>Cities want in. Adding two teams brings big fees, but new teams start weak.</p><div class="opts">${c.slice(0, 4).map((x, i) => `<button data-act="exp" data-i="${i}"><b>${x[0]} ${x[1]}</b><small>+ a second city to keep the schedule even</small></button>`).join('')}<button data-act="noexp"><b>Not now</b><small>Keep the league at ${G.teams.length}</small></button></div>` : `<p class="mut">No expansion candidates.</p><button data-act="noexp">Continue</button>`; }
+  }
+  if(s === 2) body = `<p>Set the salary cap and how much money big-market teams share with small ones. More sharing = more parity, but rich owners get grumpy.</p>
+    <p>Salary cap: <b>$${G.cap}M</b> <button data-act="cap" data-d="-10">−10</button> <button data-act="cap" data-d="10">+10</button> <span class="small mut">(higher pleases the union, costs owners)</span></p>
+    <p>Revenue sharing: <b>${G.share}%</b> <button data-act="share" data-d="-10">−10</button> <button data-act="share" data-d="10">+10</button></p><button class="pri" data-act="step">Lock it in ›</button>`;
+  if(s === 3) body = `<p>Your approval is <b>${approval()}%</b>. The owners vote now. You need half of them.</p><button class="pri" data-act="conf">🗳️ Hold the vote and start the ${G.season} season</button>`;
+  return `<div class="card decision"><h3>📋 Offseason agenda</h3><div style="margin-bottom:10px">${steps}</div>${body}</div>`;
+}
+const effTxt = e => Object.entries(e).map(([k, v]) => `<span class="tag ${v > 0 ? 'on' : ''}">${{ fans:'Fans', owners:'Owners', union:'Union', integrity:'Integrity', money:'Money' }[k]} ${v > 0 ? '+' : ''}${k === 'money' ? B(v) : v}</span>`).join(' ');
+function inboxCard(i){ const d = G.inbox[i], e = EVENTS[d.e];
+  return `<div style="margin-bottom:12px"><b style="font-size:16px">${esc(e[0])}</b><p>${esc(d.txt)}</p><div class="opts">${e[2].map((o, k) => `<button data-act="dec" data-k="${k}"><b>${esc(o[0])}</b><small>${esc(o[1])} ${effTxt(o[2])}</small></button>`).join('')}</div></div>`; }
+function inbox(){ return G.inbox.length ? `<div class="card decision">${inboxCard(0)}</div>${G.inbox.length > 1 ? `<p class="mut">${G.inbox.length - 1} more after this one.</p>` : ''}` : `<div class="card"><p class="mut">Your desk is clear.</p></div>`; }
+function stand(){ const ts = G.teams.slice().sort((a, b) => (b.w - b.l) - (a.w - a.l) || b.str - a.str);
+  return `<div class="card"><h3>${G.season} standings</h3><table><tr><th>#</th><th>Team</th><th>W-L</th><th>Strength</th><th>Titles</th></tr>${ts.map((t, i) => `<tr><td>${i + 1}</td><td>${badge(t)}${esc(t.city)} ${esc(t.name)}${t.exp ? ' <span class="tag">expansion</span>' : ''}</td><td>${t.w}-${t.l}</td><td><div class="bar" style="width:90px"><i style="width:${t.str}%;background:#38bdf8"></i></div></td><td>${t.titles ? '🏆'.repeat(Math.min(t.titles, 5)) : ''}</td></tr>`).join('')}</table></div>`; }
+function rules(){ return `<div class="card"><h3>📜 Rule changes in effect</h3>${G.rules.length ? G.rules.map(id => { const r = RULES.find(x => x[0] === id); return `<p>✅ <b>${r[1]}</b> <span class="small mut">${r[2]}</span></p>`; }).join('') : '<p class="mut">The original rulebook. Propose changes at the offseason owners\' meeting.</p>'}</div>
+  <div class="card" style="margin-top:12px"><h3>Not yet adopted</h3>${RULES.filter(r => !G.rules.includes(r[0])).map(r => `<p class="mut">${r[1]} · ${effTxt(r[3])}</p>`).join('')}</div>`; }
+function biz(){ return `<div class="grid g2"><div class="card"><h3>📺 Television</h3><p>${esc(NETS.find(n => n[0] === G.tv.net)[1])}</p><p><b>${B(G.tv.per)}</b> a season, through ${G.tv.ends}</p></div>
+  <div class="card"><h3>🤝 Labor deal</h3><p>Players get <b>${G.cba.split}%</b> of revenue</p><p>Expires after the ${G.cba.ends - 1} season</p></div>
+  <div class="card"><h3>💰 Finances</h3><p>League revenue: <b>${B(G.rev)}</b> a year</p><p>Salary cap: $${G.cap}M · Revenue sharing ${G.share}%</p></div>
+  <div class="card"><h3>📤 Export</h3><p class="small mut">Save your league's rules and teams as a file to keep or share.</p><button data-act="export">Download league file</button></div></div>`; }
+function owners(){ return `<div class="card"><h3>👔 Owner moods</h3><table><tr><th>Team</th><th>Market</th><th>Mood</th></tr>${G.teams.slice().sort((a, b) => a.mood - b.mood).map(t => `<tr><td>${badge(t)}${esc(t.city)} ${esc(t.name)}</td><td>${t.mkt > 1.15 ? 'Big' : t.mkt < .85 ? 'Small' : 'Mid'}</td><td>${t.mood >= 65 ? '😀' : t.mood >= 45 ? '😐' : '😠'} ${Math.round(t.mood)}</td></tr>`).join('')}</table></div>`; }
+function hist(){ return `<div class="card"><h3>🏆 Champions</h3>${G.champs.length ? `<table>${G.champs.map(c => `<tr><td>${c.season}</td><td>${badge(G.teams[c.t])}${esc(G.teams[c.t].city)} ${esc(G.teams[c.t].name)}</td><td>${c.rec}</td></tr>`).join('')}</table>` : '<p class="mut">The first season has not finished yet.</p>'}</div>`; }
+
+function act(a, d){
+  if(a === 'quit'){ save(); return title(); }
+  if(a === 'new'){ localStorage.removeItem(KEY); G = null; return title(); }
+  if(a === 'week'){ weekSim(); }
+  if(a === 'weeks'){ let n = 0; while(G.phase === 'season' && !G.inbox.length && n++ < 20) weekSim(); }
+  if(a === 'dec'){ const x = G.inbox.shift(), e = EVENTS[x.e], o = e[2][+d.k]; apply(o[2]); if(o[3] === 'pi') G.piPromise = true;
+    if(o[3] === 'move'){ const t = G.teams[x.t], c = CITIES.find(c => !G.teams.some(q => q.city === c[0])); if(c){ news(`🚚 The ${t.name} move from ${t.city} to ${c[0]}.`); t.city = c[0]; t.mkt += .2; } }
+    news(`${e[0]}: ${o[0]}.`); ev('decisions', 1); }
+  if(a === 'vote') voteRule(d.id);
+  if(a === 'step'){ G.step++; if(G.step === 1) G.tvOff = null; }
+  if(a === 'tv') signTV(G.tvOff[+d.i]);
+  if(a === 'cba') cba(+d.s, +d.l);
+  if(a === 'exp') expand(+d.i);
+  if(a === 'noexp') G.biz = G.biz.filter(x => x !== 'exp');
+  if(a === 'cap'){ const v = +d.d; G.cap = clamp(G.cap + v, 200, 340); apply({ union:v > 0 ? 2 : -2, owners:v > 0 ? -2 : 2 }); }
+  if(a === 'share'){ const v = +d.d; G.share = clamp(G.share + v, 20, 80); apply({ owners:v > 0 ? -3 : 2 }); for(const t of G.teams) if(t.mkt > 1.1) t.mood = clamp(t.mood - v / 3, 0, 100); }
+  if(a === 'conf'){ confidence(); }
+  if(a === 'export'){ const b = new Blob([JSON.stringify({ league:'YOUFL', season:G.season, rules:G.rules, teams:G.teams.map(t => ({ city:t.city, name:t.name, abbr:t.abbr, color:t.color })) }, null, 2)], { type:'application/json' });
+    const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = `commissioner-${G.season}.json`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  save(); render();
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-tab],[data-act]'); if(!t) return; if(t.dataset.tab){ tab = t.dataset.tab; render(); } else act(t.dataset.act, t.dataset); });
+function title(){
+  $('#s-title').classList.add('on'); $('#s-game').classList.remove('on'); const s = load();
+  $('#titleBtns').innerHTML = `${s && !s.over ? `<button class="pri" data-t="cont">▶ Continue · ${s.season} · ${esc(s.name)}</button> ` : ''}<button ${s && !s.over ? '' : 'class="pri"'} data-t="new">🏛️ New term</button>`;
+  $('#titleBtns').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if(b.dataset.t === 'cont') G = s; else { const n = prompt('Your name, Commissioner?', 'Commissioner') || 'Commissioner'; newGame(n.slice(0, 24)); save(); }
+    $('#s-title').classList.remove('on'); $('#s-game').classList.add('on'); tab = 'office'; render(); });
+}
+window.CM = { get G(){ return G; }, act, weekSim };
+title();
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('commissioner'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>
