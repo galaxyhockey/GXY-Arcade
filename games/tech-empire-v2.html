@@ -77,30 +77,35 @@ canvas{width:100%;display:block}
 
 <script>
 /* =================== data =================== */
+// Part tiers by year. Ids are cat-year, so adding tiers never breaks saves.
 const CATS = {
-  screen:['🖥️ Screen',[[2000,'Mono LCD'],[2002,'Color LCD'],[2005,'Touch LCD'],[2008,'OLED'],[2010,'HD IPS'],[2013,'1080p AMOLED'],[2017,'120Hz OLED'],[2020,'Foldable OLED'],[2024,'MicroLED'],[2028,'Holo Display']]],
-  chip:['🧠 Chip',[[2000,'200 MHz single-core'],[2003,'600 MHz single-core'],[2006,'Dual-core'],[2009,'Quad-core'],[2012,'64-bit chip'],[2015,'Octa-core'],[2018,'Neural chip'],[2022,'3nm chip'],[2026,'AI core'],[2030,'Quantum co-processor']]],
-  battery:['🔋 Battery',[[2000,'NiMH'],[2003,'Lithium-ion'],[2007,'Lithium-polymer'],[2012,'Fast charging'],[2016,'Wireless charging'],[2021,'Graphene'],[2027,'Solid-state']]],
-  camera:['📷 Camera',[[2002,'VGA camera'],[2005,'2 MP'],[2008,'5 MP'],[2011,'12 MP'],[2015,'Dual lens'],[2018,'Triple lens'],[2022,'Periscope zoom'],[2027,'AI camera']]],
-  storage:['💾 Storage',[[2000,'32 MB'],[2003,'1 GB'],[2007,'16 GB'],[2011,'64 GB'],[2015,'256 GB'],[2020,'1 TB'],[2026,'4 TB']]],
-  body:['🧱 Body',[[2000,'Plastic'],[2006,'Aluminum'],[2010,'Glass'],[2017,'Ceramic'],[2021,'Titanium'],[2027,'Self-healing polymer']]],
-  connect:['📶 Connectivity',[[2000,'Infrared'],[2002,'Bluetooth'],[2004,'Wi-Fi'],[2008,'3G'],[2011,'4G'],[2019,'5G'],[2029,'6G + satellite']]],
-  sensors:['🛰️ Sensors',[[2005,'Accelerometer'],[2008,'GPS'],[2013,'Fingerprint'],[2017,'Face unlock'],[2020,'Health sensors'],[2025,'AR depth']]],
+  screen:['🖥️ Screen',[[2000,'Mono LCD'],[2001,'Backlit LCD'],[2002,'Color LCD'],[2004,'High-res LCD'],[2005,'Touch LCD'],[2007,'Multi-touch'],[2008,'OLED'],[2010,'HD IPS'],[2012,'Ultra-sharp HD'],[2013,'1080p AMOLED'],[2015,'Quad HD'],[2017,'120Hz OLED'],[2019,'Edge-to-edge'],[2020,'Foldable OLED'],[2022,'Always-on LTPO'],[2024,'MicroLED'],[2026,'Rollable'],[2028,'Holo display'],[2031,'Light-field']]],
+  chip:['🧠 Chip',[[2000,'200 MHz single-core'],[2001,'400 MHz single-core'],[2003,'600 MHz single-core'],[2005,'1 GHz single-core'],[2006,'Dual-core'],[2008,'1.5 GHz dual-core'],[2009,'Quad-core'],[2011,'Graphics boost'],[2012,'64-bit chip'],[2014,'Hexa-core'],[2015,'Octa-core'],[2017,'7nm chip'],[2018,'Neural chip'],[2020,'5nm chip'],[2022,'3nm chip'],[2024,'2nm chip'],[2026,'AI core'],[2028,'Photonic chip'],[2030,'Quantum co-processor']]],
+  battery:['🔋 Battery',[[2000,'NiMH'],[2002,'Extended NiMH'],[2003,'Lithium-ion'],[2005,'High-capacity Li-ion'],[2007,'Lithium-polymer'],[2010,'Silicon anode'],[2012,'Fast charging'],[2014,'Quick charge 2'],[2016,'Wireless charging'],[2018,'Reverse wireless'],[2021,'Graphene'],[2024,'Silicon-carbon'],[2027,'Solid-state'],[2030,'Week-long cell']]],
+  camera:['📷 Camera',[[2002,'VGA camera'],[2004,'1.3 MP'],[2005,'2 MP'],[2007,'3 MP autofocus'],[2008,'5 MP'],[2010,'8 MP'],[2011,'12 MP'],[2013,'Optical stabilization'],[2015,'Dual lens'],[2016,'Portrait mode'],[2018,'Triple lens'],[2019,'Night mode'],[2022,'Periscope zoom'],[2024,'1-inch sensor'],[2027,'AI camera'],[2030,'Holographic capture']]],
+  storage:['💾 Storage',[[2000,'32 MB'],[2001,'128 MB'],[2003,'1 GB'],[2005,'4 GB'],[2007,'16 GB'],[2009,'32 GB'],[2011,'64 GB'],[2013,'128 GB'],[2015,'256 GB'],[2017,'512 GB'],[2020,'1 TB'],[2023,'2 TB'],[2026,'4 TB'],[2029,'16 TB']]],
+  body:['🧱 Body',[[2000,'Plastic'],[2003,'Soft-touch plastic'],[2006,'Aluminum'],[2008,'Unibody aluminum'],[2010,'Glass'],[2013,'Water-resistant'],[2015,'Glass and metal'],[2017,'Ceramic'],[2019,'Matte glass'],[2021,'Titanium'],[2024,'Recycled titanium'],[2027,'Self-healing polymer'],[2030,'Shape-memory alloy']]],
+  connect:['📶 Connectivity',[[2000,'Infrared'],[2002,'Bluetooth'],[2003,'2G data'],[2004,'Wi-Fi'],[2006,'Bluetooth 2'],[2008,'3G'],[2010,'Fast Wi-Fi'],[2011,'4G'],[2014,'4G LTE+'],[2016,'NFC'],[2019,'5G'],[2021,'Wi-Fi 6E'],[2024,'5G Advanced'],[2026,'Satellite messaging'],[2029,'6G']]],
+  sensors:['🛰️ Sensors',[[2005,'Accelerometer'],[2007,'Proximity sensor'],[2008,'GPS'],[2010,'Gyroscope'],[2011,'Compass'],[2013,'Fingerprint'],[2014,'Heart-rate'],[2016,'Barometer'],[2017,'Face unlock'],[2019,'Ultrasonic fingerprint'],[2020,'Health sensors'],[2022,'Temperature sensor'],[2025,'AR depth'],[2028,'Blood sugar sensor']]],
+  audio:['🔊 Audio',[[2000,'Mono speaker'],[2003,'Stereo speakers'],[2006,'Noise-cancel mic'],[2009,'Loud speakers'],[2012,'Hi-res audio'],[2015,'Surround tuning'],[2018,'Active noise cancel'],[2021,'Spatial audio'],[2025,'Lossless wireless'],[2029,'3D bone conduction']]],
 };
-const PARTS = [];   // {id, cat, i, year, name, q, cost, rp}
-Object.entries(CATS).forEach(([c, [, list]]) => list.forEach(([y, n], i) => PARTS.push({ id:c + i, cat:c, i, year:y, name:n, q:10 + (y - 2000) * 4, base:8 + i * 7, rp:Math.round(25 + (y - 2000) * 14 + i * 8) })));
+// years of the original V2 tiers, to move old saves (ids like screen3) onto the new ids
+const OLD_TIERS = { screen:[2000,2002,2005,2008,2010,2013,2017,2020,2024,2028], chip:[2000,2003,2006,2009,2012,2015,2018,2022,2026,2030], battery:[2000,2003,2007,2012,2016,2021,2027], camera:[2002,2005,2008,2011,2015,2018,2022,2027], storage:[2000,2003,2007,2011,2015,2020,2026], body:[2000,2006,2010,2017,2021,2027], connect:[2000,2002,2004,2008,2011,2019,2029], sensors:[2005,2008,2013,2017,2020,2025] };
+const migId = id => { const m = /^([a-z]+)(\d+)$/.exec(id || ''); return m && OLD_TIERS[m[1]] ? m[1] + '-' + OLD_TIERS[m[1]][+m[2]] : id; };
+const PARTS = [];   // {id, cat, i, year, name, q, rp}
+Object.entries(CATS).forEach(([c, [, list]]) => list.forEach(([y, n], i) => PARTS.push({ id:c + '-' + y, cat:c, i, year:y, name:n, q:10 + (y - 2000) * 4, base:8 + i * 4, rp:Math.round(15 + (y - 2000) * 7) })));
 const PI = Object.fromEntries(PARTS.map(p => [p.id, p]));
 // [icon, name, first year, categories, base price, cost scale, market: [peak year, peak M units/yr, decline per year after peak]]
 const TYPES = {
-  phone:['📱','Phone',2000,['screen','chip','battery','camera','storage','body','connect','sensors'],150,1,[2015,1400,0]],
-  laptop:['💻','Laptop',2000,['screen','chip','battery','storage','body','connect'],450,1.7,[2011,220,.02]],
-  tv:['📺','TV',2000,['screen','chip','body','connect'],350,2,[2012,230,0]],
+  phone:['📱','Phone',2000,['screen','chip','battery','camera','storage','body','connect','sensors','audio'],150,1,[2015,1400,0]],
+  laptop:['💻','Laptop',2000,['screen','chip','battery','storage','body','connect','audio'],450,1.7,[2011,220,.02]],
+  tv:['📺','TV',2000,['screen','chip','body','connect','audio'],350,2,[2012,230,0]],
   console:['🎮','Game console',2000,['chip','storage','body','connect'],250,1.4,[2010,45,0]],
-  mp3:['🎧','Music player',2001,['storage','battery','body','screen'],120,.5,[2007,200,.3]],
-  tablet:['📲','Tablet',2010,['screen','chip','battery','camera','storage','body','connect'],300,1.2,[2014,230,.04]],
+  mp3:['🎧','Music player',2001,['storage','battery','body','screen','audio'],120,.5,[2007,200,.3]],
+  tablet:['📲','Tablet',2010,['screen','chip','battery','camera','storage','body','connect','audio'],300,1.2,[2014,230,.04]],
   watch:['⌚','Smartwatch',2014,['screen','chip','battery','body','sensors','connect'],200,.6,[2021,110,0]],
-  speaker:['🔊','Smart speaker',2014,['chip','connect','body','sensors'],80,.35,[2020,150,.02]],
-  earbuds:['🎵','Wireless earbuds',2016,['battery','chip','body','connect','sensors'],90,.3,[2023,320,0]],
+  speaker:['🔊','Smart speaker',2014,['chip','connect','body','sensors','audio'],80,.35,[2020,150,.02]],
+  earbuds:['🎵','Wireless earbuds',2016,['battery','chip','body','connect','sensors','audio'],90,.3,[2023,320,0]],
   vr:['🥽','VR headset',2016,['screen','chip','battery','sensors','body'],350,1.3,[2032,60,0]],
   drone:['🚁','Camera drone',2013,['camera','battery','chip','sensors','body','connect'],450,1.5,[2022,8,0],'dlc'],
   glasses:['👓','Smart glasses',2025,['screen','camera','chip','battery','sensors','body'],550,1.4,[2035,120,0],'dlc'],
@@ -134,7 +139,7 @@ let G = null, TAB = 'dash', timer = null, SPEED = 0;
 const yr = () => G.year + G.week / 52;
 const sal = () => Math.round(SALARY * Math.pow(1.03, G.year - 2000));
 const expQ = () => 10 + Math.max(0, yr() - 2002) * 4;   // buyers expect parts about 2 years old
-function partCost(p, scale){ const age = Math.max(0, yr() - p.year); return 22 * scale * (1 + p.i * .18) * Math.pow(.9, age) * (1 - mfgCut()) * (G.shortage > 0 ? 1.35 : 1); }
+function partCost(p, scale){ const age = Math.max(0, yr() - p.year); return 22 * scale * (1 + p.i * .1) * Math.pow(.9, age) * (1 - mfgCut()) * (G.shortage > 0 ? 1.35 : 1); }
 function marketSize(t){   // million units / year, worldwide
   const [ic, n, y0, , , , [py, peak, dec]] = TYPES[t], y = yr();
   if(y < y0) return 0;
@@ -146,7 +151,13 @@ const staffN = () => Object.values(G.staff).reduce((a, b) => a + b, 0);
 const desBonus = () => Math.min(1.6, Math.log2(1 + G.staff.des) * .32);
 const mktBonus = () => Math.min(.6, Math.log(1 + G.staff.mkt) * .12);
 const mfgCut = () => Math.min(.4, Math.log(1 + G.staff.mfg) * .07);
-const rpWeek = () => 1.5 + G.staff.eng * .8 + (G.os ? .5 : 0);
+const LABS = [['🧪 Workbench',0],['🔬 Small lab',2e5],['🏗️ R&D wing',2e6],['🛰️ Research center',2e7],['🚀 Moonshot lab',2e8]];
+const rpWeek = () => (3 + G.staff.eng * 1.3 + (G.os ? 1 : 0)) * (1 + (G.lab || 0) * .5);
+const aheadCost = p => p.year > G.year ? 1.5 : 1;   // researching the future costs more
+const canResearch = p => !G.owned[p.id] && p.year <= G.year + 2 && (p.i === 0 || G.owned[PARTS.find(x => x.cat === p.cat && x.i === p.i - 1).id]);
+function queueR(id){ G.queue = G.queue || []; if(G.research === id || G.queue.includes(id)) return; if(!G.research) G.research = id; else G.queue.push(id); render(); }
+function unqueue(id){ G.queue = (G.queue || []).filter(x => x !== id); render(); }
+function buyLab(){ const n = LABS[(G.lab || 0) + 1]; if(!n) return; if(G.cash < n[1]) return toast('Not enough money.'); G.cash -= n[1]; G.lab = (G.lab || 0) + 1; news(`${n[0]} built! Research is faster.`); toast(n[0] + ' built'); render(); }
 const brand = fans => .04 + .96 * fans / (fans + 4e6);   // how many shoppers know you
 function designStats(d){
   const t = TYPES[d.type], cats = t[3], E = expQ();
@@ -157,7 +168,7 @@ function designStats(d){
   const osB = G.os && ['phone','tablet','watch','tv','speaker','vr','glasses'].includes(d.type) ? Math.max(0, .5 - (yr() - G.os.verYear) * .2) : 0;
   const innov = newest >= Math.floor(yr()) - 1 ? .6 : 0;
   const fair = cost * 1.25 + t[4] * .35 * clamp(q / E, .5, 1.6);
-  const base = 5 + (q / E - 1) * 10 + desBonus() + innov + osB;
+  const base = 5 + clamp((q / E - 1) * 10, -5, 2) + desBonus() + innov + osB;   // being ahead helps, but only so much
   return { q, E, cost, fair, base, innov:innov > 0 };
 }
 function review(d, st){ const val = clamp((st.fair / d.price - 1) * 2.5, -2.5, 1); return clamp(st.base + val + gauss(.35), 1, 10); }
@@ -166,8 +177,8 @@ const appeal = (rev, price, fair) => Math.pow(rev / 10, 3.2) * clamp(Math.pow(fa
 /* =================== new / save =================== */
 function newGame(){
   const name = ($('coName').value || 'Garage Labs').trim().slice(0, 24);
-  const owned = {}; PARTS.filter(p => p.year === 2000).forEach(p => owned[p.id] = 1);
-  G = { name, year:2000, week:0, cash:150000, fans:0, rp:0, owned, research:null, staff:{ eng:1, des:1, mkt:0, mfg:0, sup:0 }, office:0, regions:{ na:1 },
+  const owned = {}; PARTS.filter(p => p.year === 2000).forEach(p => owned[p.id] = 1);   // start with the 2000 basics
+  G = { name, year:2000, week:0, cash:150000, fans:0, rp:0, owned, research:null, queue:[], lab:0, staff:{ eng:1, des:1, mkt:0, mfg:0, sup:0 }, office:0, regions:{ na:1 },
     products:[], dev:[], rivals:RIVALS.map(([n, col], i) => ({ n, col, cash:rnd(2e7, 8e7), skill:rnd(.92, 1.08), fans:rnd(2e5, 1e6), types:shuffle(Object.keys(TYPES).filter(t => !TYPES[t][7])).slice(0, 3 + (i % 3)), next:{}, out:false, prods:[] })),
     os:null, osLicense:false, feed:[], hist:[], awards:[], shortage:0, fad:null, fadW:0, recession:0, unitsYear:0, totalUnits:0, launches:0, bought:0, year0:2000 };
   G.rivals.forEach(r => r.types.forEach(t => r.next[t] = Math.floor(rnd(4, 40))));
@@ -177,7 +188,11 @@ function newGame(){
 }
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 function saveGame(){ if(G) localStorage.tev2_save = JSON.stringify(G); }
-function loadGame(){ try{ G = JSON.parse(localStorage.tev2_save); }catch(e){} if(G) enterGame(); }
+function loadGame(){ try{ G = JSON.parse(localStorage.tev2_save); }catch(e){} if(!G) return;
+  const o = {}; Object.keys(G.owned).forEach(k => o[migId(k)] = 1); PARTS.filter(p => p.year === 2000).forEach(p => o[p.id] = 1); G.owned = o;   // old saves + new 2000 parts
+  G.research = G.research ? migId(G.research) : null; if(G.research && !PI[G.research]) G.research = null; G.queue = G.queue || []; G.lab = G.lab || 0;
+  G.dev.forEach(d => Object.keys(d.parts).forEach(c => d.parts[c] = migId(d.parts[c])));
+  enterGame(); }
 if(localStorage.tev2_save) $('contBtn').style.display = '';
 function enterGame(){ document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 's-game')); setSpeed(0); render(); }
 function news(t){ G.feed.unshift(`${MONTHS[Math.min(11, Math.floor(G.week / 4.34))]} ${G.year}: ${t}`); G.feed = G.feed.slice(0, 60); }
@@ -189,8 +204,9 @@ function tick(){
   G.week++;
   if(G.week >= 52){ G.week = 0; newYear(); }
   // research
-  if(G.research){ G.rp += rpWeek(); const p = PI[G.research]; if(G.rp >= p.rp){ G.rp -= p.rp; G.owned[p.id] = 1; news(`🔬 Research done: ${p.name} (${CATS[p.cat][0].split(' ')[1]}).`); toast('🔬 ' + p.name + ' researched'); G.research = null; } }
-  else G.rp += rpWeek() * .5;
+  G.rp += rpWeek();
+  if(!G.research && G.queue && G.queue.length) G.research = G.queue.shift();
+  if(G.research){ const p = PI[G.research], c = Math.round(p.rp * aheadCost(p)); if(G.rp >= c){ G.rp -= c; G.owned[p.id] = 1; news(`🔬 Research done: ${p.name}${p.year > G.year ? ' (ahead of its time!)' : ''}.`); toast('🔬 ' + p.name + ' researched'); G.research = (G.queue || []).filter(id => !G.owned[id]).shift() || null; if(G.research) G.queue = G.queue.filter(x => x !== G.research); } }
   // development
   G.dev.forEach(d => d.left--);
   G.dev.filter(d => d.left <= 0).forEach(launch); G.dev = G.dev.filter(d => d.left > 0);
@@ -371,7 +387,7 @@ function dash(){
     <div class="grid g2" style="margin-top:12px"><div class="card feed"><h3>📰 News</h3>${G.feed.slice(0, 14).map(t => `<div>${esc(t)}</div>`).join('')}</div>
     <div class="card"><h3>🏢 Company</h3><div>${OFFICES[G.office][0]} · ${staffN()}/${OFFICES[G.office][1]} staff</div><div class="small mut" style="margin:4px 0 10px">Selling in ${Object.keys(G.regions).length} of 6 regions (${Math.round(reach() * 100)}% of the world)</div>
     <div>Units sold, all time: <b>${num(G.totalUnits)}</b></div><div>Launches: <b>${G.launches}</b> · Awards: <b>${G.awards.reduce((a, w) => a + w.n, 0)}</b></div>
-    ${G.research ? `<div style="margin-top:10px" class="small">Researching <b>${PI[G.research].name}</b></div><div class="bar"><i style="width:${Math.min(100, G.rp / PI[G.research].rp * 100)}%"></i></div>` : `<p class="small mut" style="margin-top:10px">🔬 No research running. Points still build up slowly.</p>`}</div></div>`;
+    ${G.research ? `<div style="margin-top:10px" class="small">Researching <b>${PI[G.research].name}</b></div><div class="bar"><i style="width:${Math.min(100, G.rp / PI[G.research].rp * 100)}%"></i></div>` : `<p class="small mut" style="margin-top:10px">🔬 No research running. Points are banking up for later.</p>`}</div></div>`;
 }
 function drawChart(){
   const c = $('chart'); if(!c) return; const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = 150 * devicePixelRatio, x = c.getContext('2d'), d = G.hist.length ? G.hist : [G.cash];
@@ -402,10 +418,14 @@ function design(){
   return h;
 }
 function research(){
-  return `<div class="card"><h3>🔬 Research lab · ${rpWeek().toFixed(1)} points/week</h3><p class="small mut">Parts unlock for research in their year. Hire engineers to research faster.</p>
-    ${G.research ? `<div>Researching <b>${PI[G.research].name}</b>: ${Math.floor(G.rp)} / ${PI[G.research].rp}</div><div class="bar" style="margin:6px 0 4px"><i style="width:${Math.min(100, G.rp / PI[G.research].rp * 100)}%"></i></div>` : ''}</div>
-    ${Object.entries(CATS).map(([c, [n]]) => `<div class="card" style="margin-top:10px"><h3>${n}</h3><div class="tree">${PARTS.filter(p => p.cat === c).map(p => { const own = G.owned[p.id], lock = p.year > G.year, prev = p.i === 0 || G.owned[c + (p.i - 1)], cur = G.research === p.id;
-      return `<div class="node ${own ? 'own' : lock ? 'lock' : ''} ${cur ? 'cur' : ''}"><b>${p.name}</b><div class="small mut">${p.year} · quality ${p.q}</div>${own ? '<div class="small good">✔ Owned</div>' : lock ? `<div class="small">🔒 ${p.year}</div>` : cur ? '<div class="small" style="color:var(--acc)">In progress</div>' : `<button style="margin-top:6px;padding:5px 10px" ${prev ? '' : 'disabled title="Research the one before first"'} onclick="G.research='${p.id}';render()">Research · ${p.rp} pts</button>`}</div>`; }).join('')}</div></div>`).join('')}`;
+  const n = LABS[(G.lab || 0) + 1], cur = G.research && PI[G.research];
+  return `<div class="grid g2"><div class="card"><h3>🔬 ${LABS[G.lab || 0][0]} · ${rpWeek().toFixed(1)} points/week</h3>
+      ${cur ? `<div>Researching <b>${cur.name}</b>: ${Math.floor(G.rp)} / ${Math.round(cur.rp * aheadCost(cur))}</div><div class="bar" style="margin:6px 0 4px"><i style="width:${Math.min(100, G.rp / (cur.rp * aheadCost(cur)) * 100)}%"></i></div>` : `<div class="mut">Nothing in progress. ${Math.floor(G.rp)} points banked.</div>`}
+      ${(G.queue || []).length ? `<div class="small" style="margin-top:8px"><b>Up next:</b> ${G.queue.map(id => `<span class="tag">${PI[id].name} <a href="#" style="color:var(--bad)" onclick="unqueue('${id}');return false">✕</a></span>`).join(' ')}</div>` : '<div class="small mut" style="margin-top:8px">Tip: click several parts to line them up in a queue.</div>'}</div>
+    <div class="card"><h3>🏗️ Upgrade the lab</h3><div class="small mut">Each level adds +50% research speed. Engineers add more.</div>${n ? `<button class="pri" style="margin-top:10px" onclick="buyLab()">Build ${n[0]} · ${money(n[1])}</button>` : '<p class="good">Your lab is maxed out.</p>'}
+      <p class="small mut" style="margin-top:10px">🚀 You can research parts up to <b>2 years before</b> they normally exist, for 50% more points. Devices with future parts get great reviews.</p></div></div>
+    ${Object.entries(CATS).map(([c, [nm]]) => `<div class="card" style="margin-top:10px"><h3>${nm}</h3><div class="tree">${PARTS.filter(p => p.cat === c).map(p => { const own = G.owned[p.id], ok = canResearch(p), lock = !own && p.year > G.year + 2, isCur = G.research === p.id, q = (G.queue || []).includes(p.id), ahead = p.year > G.year;
+      return `<div class="node ${own ? 'own' : lock ? 'lock' : ''} ${isCur || q ? 'cur' : ''}"><b>${p.name}</b><div class="small mut">${p.year} · quality ${p.q}${ahead && !own ? ' · 🚀 future' : ''}</div>${own ? '<div class="small good">✔ Owned</div>' : lock ? `<div class="small">🔒 ${p.year - 2}</div>` : isCur ? '<div class="small" style="color:var(--acc)">In progress</div>' : q ? '<div class="small" style="color:var(--acc)">Queued</div>' : `<button style="margin-top:6px;padding:5px 10px" ${ok ? '' : 'disabled title="Research the one before first"'} onclick="queueR('${p.id}')">${G.research ? 'Queue' : 'Research'} · ${Math.round(p.rp * aheadCost(p))} pts</button>`}</div>`; }).join('')}</div></div>`).join('')}`;
 }
 function products(){
   const list = [...G.products].reverse();
