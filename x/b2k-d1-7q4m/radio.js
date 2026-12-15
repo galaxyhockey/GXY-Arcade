@@ -20,7 +20,7 @@ const STATIONS = [{ id:'z1077', name:'Z107.7', tracks:[ // [file name in the fol
   ["Jimmy Eat World - The Middle (4K Official Music Video).mp3", 'Jimmy Eat World', 'The Middle'],
   ["Lit - My Own Worst Enemy (Official Music Video).mp3", 'Lit', 'My Own Worst Enemy'],
   ["My Chemical Romance - Welcome To The Black Parade [Official Music Video] [HD].mp3", 'My Chemical Romance', 'Welcome to the Black Parade'],
-  ["Nelly Furtado - Promiscuous (Official Music Video) ft. Timbaland.mp3", 'Nelly Furtado ft. Timbaland', 'Promiscuous'],
+  ["Nelly Furtado - Promiscuous (Official Music Video) ft. Timbaland.mp3", 'Nelly Furtado ft. Timbaland', 'Promiscuous', 'off'],
   ["Nirvana - All Apologies (MTV Unplugged).mp3", 'Nirvana', 'All Apologies'],
   ["Nirvana - Come As You Are (Official Music Video).mp3", 'Nirvana', 'Come As You Are'],
   ["Nirvana - Drain You (Audio).mp3", 'Nirvana', 'Drain You'],
@@ -56,7 +56,7 @@ let on = localStorage.b2kRadio !== '0', dir = null, src = null, order = [], at =
 // the remembered music folder lives in the browser's own storage (IndexedDB), never on a server
 const idb = (mode, fn) => new Promise(res => { const o = indexedDB.open('b2k-radio', 1); o.onupgradeneeded = () => o.result.createObjectStore('kv'); o.onerror = () => res(null);
   o.onsuccess = () => { const r = fn(o.result.transaction('kv', mode).objectStore('kv')); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }; });
-const shuffle = () => { const all = st.tracks.map((_, i) => i), cd = (G.cdOnly || []).filter(i => all.includes(i)); order = (cd.length ? cd : all).sort(() => Math.random() - .5); at = -1; };
+const shuffle = () => { const all = st.tracks.map((_, i) => i).filter(i => !st.tracks[i][3]), cd = (G.cdOnly || []).filter(i => all.includes(i)); order = (cd.length ? cd : all).sort(() => Math.random() - .5); at = -1; };
 const url = t => `radio/${st.id}/${encodeURIComponent(t[0])}`;
 const useFiles = list => { files = new Map([...list].map(f => [f.name, f])); src = 'files'; };
 // Streaming from any device: ./radiox/ holds the songs locked with a passcode (AES-256, made by radio/encrypt.js). The passcode is typed once per device and kept in that browser.
