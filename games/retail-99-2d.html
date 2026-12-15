@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retail 99 (2D) · GXY Arcade</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0a0520;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#fff}
+canvas{display:block}#cross{display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script type="module">
+// RETAIL 99 · 2D top-down version. Same store, same rules (retail-99/core.js); this file draws it as pixel art from above.
+import * as C from './retail-99/core.js';
+const { $, clamp, pick, byId, W, D, SPOTS, ST, CUST, queue, pl } = C;
+C.mountUI('<b>WASD</b> / arrow keys move · <b>Shift</b> run · <b>E</b> interact · <b>R</b> ring up + offer a warranty · <b>M</b> radio<br>Plays with a keyboard. · <a href="retail-99.html" style="color:#ffd23f">Play the 3D version</a>');
+const cv = $('#cv'), g = cv.getContext('2d');
+const PX = 16, X0 = -12.6, Z0 = -8.6, VW = 25.2, VH = 21;          // pixel-art buffer: 16 px per metre, store + parking lot
+const buf = document.createElement('canvas'); buf.width = VW * PX; buf.height = VH * PX; const b = buf.getContext('2d'); b.imageSmoothingEnabled = false;
+let sc = 1, ox = 0, oy = 0;
+function fit(){ cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
+  sc = Math.min(cv.width / buf.width, (cv.height - 40 * devicePixelRatio) / buf.height); ox = (cv.width - buf.width * sc) / 2; oy = (cv.height - 30 * devicePixelRatio - buf.height * sc) / 2; }
+addEventListener('resize', fit); fit();
+const bx = x => (x - X0) * PX, bz = z => (z - Z0) * PX;                       // world → buffer pixels
+const sx = x => ox + bx(x) * sc, sy = z => oy + bz(z) * sc;                    // world → screen pixels
+const rect = (x, z, w, d, col) => { b.fillStyle = col; b.fillRect(Math.round(bx(x - w / 2)), Math.round(bz(z - d / 2)), Math.round(w * PX), Math.round(d * PX)); };
+// floor patterns (idea 18)
+const pat = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return b.createPattern(c, 'repeat'); };
+const FLOORP = { confetti:pat(64, 64, (q, w, h) => { q.fillStyle = '#2a1b4a'; q.fillRect(0, 0, w, h); for(let i = 0; i < 26; i++){ q.fillStyle = pick(['#00d1c1', '#ff4fd8', '#ffd23f', '#5b8cff', '#7CFC8A']); q.fillRect(Math.random() * w | 0, Math.random() * h | 0, 2 + (Math.random() * 3 | 0), 2); } }),
+  checker:pat(32, 32, (q) => { for(let i = 0; i < 2; i++) for(let j = 0; j < 2; j++){ q.fillStyle = (i + j) % 2 ? '#151515' : '#e8e8e8'; q.fillRect(i * 16, j * 16, 16, 16); } }),
+  blue:pat(16, 16, (q, w, h) => { q.fillStyle = '#23407a'; q.fillRect(0, 0, w, h); for(let i = 0; i < 20; i++){ q.fillStyle = Math.random() < .5 ? '#2c4d8f' : '#1b3366'; q.fillRect(Math.random() * w | 0, Math.random() * h | 0, 1, 1); } }) };
+const skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'], shirts = ['#e53e3e', '#3182ce', '#38a169', '#d69e2e', '#805ad5', '#00a99d', '#ed64a6', '#f6ad55', '#2d3748'];
+/* ---------- player ---------- */
+const keys = {}; let face = { x:0, z:-1 };
+addEventListener('keydown', e => { keys[e.code] = true; if(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if(e.code === 'KeyE' || e.code === 'Enter' && !C.uiOpen()) C.interact(C.focus(null), false); if(e.code === 'KeyR') C.interact(C.focus(null), true); });
+addEventListener('keyup', e => keys[e.code] = false);
+function move(dt){ const f = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); if(!f && !s){ pl.walk = false; return; }
+  const n = Math.hypot(f, s), sp = (keys.ShiftLeft || keys.ShiftRight ? 5.2 : 3.2) * dt, nx = pl.x + s / n * sp, nz = pl.z + f / n * sp; face = { x:s / n, z:f / n }; pl.walk = true;
+  if(!C.blocked(nx, pl.z)) pl.x = nx; if(!C.blocked(pl.x, nz)) pl.z = nz; }
+Object.assign(C.host, { release(){}, capture(){}, float(t){ C.floatAt(t, (sx(pl.x) / devicePixelRatio) + 'px', (sy(pl.z) / devicePixelRatio - 40) + 'px'); }, visuals(){} });
+/* ---------- drawing ---------- */
+function person(x, z, ry, shirt, sk, hair, small, walk, t){ const s = small ? .62 : 1, bob = walk ? Math.sin(t / 90) * 1.2 : 0, px = Math.round(bx(x)), pz = Math.round(bz(z) + bob);
+  b.fillStyle = '#0005'; b.beginPath(); b.ellipse(px, pz + 6 * s, 7 * s, 3 * s, 0, 0, 7); b.fill();
+  b.fillStyle = shirt; b.fillRect(px - 6 * s, pz - 4 * s, 12 * s, 9 * s);
+  b.fillStyle = sk; b.fillRect(px - 4 * s, pz - 10 * s, 8 * s, 7 * s);
+  b.fillStyle = hair; b.fillRect(px - 4 * s, pz - 11 * s, 8 * s, 3 * s);
+  const fx = Math.sin(ry), fz = Math.cos(ry); b.fillStyle = '#000'; if(fz > -.3){ b.fillRect(px - 2 * s + fx * 2, pz - 7 * s, 1, 1); b.fillRect(px + 1 * s + fx * 2, pz - 7 * s, 1, 1); } }
+function draw(now){
+  const S = C.S; b.clearRect(0, 0, buf.width, buf.height);
+  // outside: sky tint by time of day + parking lot
+  const [h0, h1] = S ? (C.HOURS[S.hours] || C.HOURS.std) : [9, 21], tday = S ? clamp((C.clockMin - h0 * 60) / ((h1 - h0) * 60), 0, 1) : 0;
+  b.fillStyle = '#3a3a40'; b.fillRect(0, bz(D / 2), buf.width, buf.height); b.fillStyle = '#ddd'; for(let i = -5; i <= 5; i++) b.fillRect(bx(i * 3), bz(D / 2 + 8), 2, 4 * PX);
+  b.fillStyle = `rgba(20,10,60,${clamp(tday * 1.6 - .7, 0, .55)})`; b.fillRect(0, bz(D / 2), buf.width, buf.height);
+  if(S && S.rival.on && !S.rival.gone){ rect(9, D / 2 + 11.5, 7, 2.2, '#5a5f6a'); b.fillStyle = '#c53030'; b.fillRect(bx(6), bz(D / 2 + 10.4), 6 * PX, 10); b.fillStyle = '#fff'; b.font = 'bold 8px monospace'; b.fillText('ZAPCITY', bx(7.5), bz(D / 2 + 10.4) + 8); }
+  if(!S) return;
+  // floor + walls
+  b.fillStyle = FLOORP[S.decor.floor] || FLOORP.confetti; b.save(); b.translate(bx(-W / 2), bz(-D / 2)); b.fillRect(0, 0, W * PX, D * PX); b.restore();
+  b.fillStyle = '#e9e4d8'; b.fillRect(bx(-3), bz(D / 2 - 3), 6 * PX, 3 * PX);
+  const wall = C.PAINT[S.decor.paint] || '#f2ead8'; b.fillStyle = '#3b2a5a'; b.fillRect(bx(-W / 2) - 6, bz(-D / 2) - 6, W * PX + 12, 6); b.fillRect(bx(-W / 2) - 6, bz(-D / 2), 6, D * PX); b.fillRect(bx(W / 2), bz(-D / 2), 6, D * PX);
+  b.fillRect(bx(-W / 2) - 6, bz(D / 2), (W / 2 - 2) * PX + 6, 6); b.fillRect(bx(2), bz(D / 2), (W / 2 - 2) * PX + 6, 6);
+  b.fillStyle = wall; b.fillRect(bx(-W / 2), bz(-D / 2), W * PX, 3); b.fillRect(bx(-W / 2), bz(-D / 2), 3, D * PX); b.fillRect(bx(W / 2) - 3, bz(-D / 2), 3, D * PX);
+  b.fillStyle = '#9adbe8aa'; for(const x of [-7, 7]) b.fillRect(bx(x - 3), bz(D / 2) + 1, 6 * PX, 4);
+  const open = CUST.some(c => c.z > D / 2 - 2.2 && c.z < D / 2 + 2); b.fillStyle = '#9adbe8'; const dw = open ? 4 : 30; b.fillRect(bx(-2), bz(D / 2) + 1, dw, 4); b.fillRect(bx(2) - dw, bz(D / 2) + 1, dw, 4);
+  // neon sign on the back wall
+  b.fillStyle = C.season() === 'halloween' ? '#ff8a00' : '#ff4fd8'; b.globalAlpha = .85 + Math.sin(now / 200) * .1; b.fillRect(bx(-3), bz(-D / 2) + 2, 6 * PX, 3); b.globalAlpha = 1;
+  if(S.decor.posters) ['#e53e3e', '#3182ce', '#38a169', '#805ad5', '#dd6b20', '#d53f8c'].forEach((c, i) => { b.fillStyle = c; if(i < 3) b.fillRect(bx(-W / 2) + 1, bz(-5 + i * 2.4 - .45), 3, 14); else b.fillRect(bx(W / 2) - 4, bz(-5 + (i - 3) * 2.4 - .45), 3, 14); });
+  if(S.upg.tvwall){ for(let i = 0; i < 6; i++){ b.fillStyle = '#222'; b.fillRect(bx(-W / 2) + 1, bz(-3 + i * 1.2 - .5), 8, 16); b.fillStyle = `hsl(${(now / 20 + i * 50) % 360},70%,55%)`; b.fillRect(bx(-W / 2) + 3, bz(-3 + i * 1.2 - .5) + 2, 5, 12); } }
+  // shelves
+  for(const i of C.shelfIdx()){ const [x, z, ry] = SPOTS[i], side = Math.abs(ry) > .1, w = side ? 1 : 3.2, d = side ? 3.2 : 1, sh = S.shelves[i], p = sh.p && byId(sh.p);
+    rect(x, z, w + .1, d + .1, i === 8 ? '#1a202c' : '#5b2ab0'); rect(x, z, w - .15, d - .15, '#e8e8ef');
+    if(p) for(let k = 0; k < sh.st; k++){ const col = k % 4, row = Math.floor(k / 4); if(side) rect(x - .25 + row * .25 * (ry > 0 ? 1 : -1), z - 1.2 + col * .8, .2, .6, p.col); else rect(x - 1.2 + col * .8, z - .25 + row * .25, .6, .2, p.col); } }
+  // stations
+  rect(ST.reg.x, ST.reg.z, ST.reg.w, ST.reg.d, '#8b5a2b'); rect(ST.reg.x, ST.reg.z - .1, ST.reg.w, .25, '#ff4fd8'); rect(8, 5.3, .5, .4, '#333'); b.fillStyle = '#0f0'; b.fillRect(bx(7.85), bz(5.12), 5, 2);
+  rect(ST.pc.x, ST.pc.z, ST.pc.w, ST.pc.d, '#8b5a2b'); rect(-6, 6.6, .6, .5, '#e8e2c8'); rect(-6, 6.4, .4, .1, '#008080');
+  rect(ST.pallet.x, ST.pallet.z, 1.6, 1.6, '#a0703c'); for(let i = 0; i < Math.min(8, S.pallet.length); i++) rect(-10.37 + (i % 2) * .75, 5.63 + Math.floor(i / 2) % 2 * .75, .68, .68, i < 4 ? '#c8a165' : '#dcb77d');
+  if(S.upg.arcade){ rect(ST.arcade.x, ST.arcade.z, .9, .8, '#1d1140'); b.fillStyle = `hsl(${(now / 8) % 360},90%,55%)`; b.fillRect(bx(-3.5), bz(6.45), 9, 3); }
+  if(S.upg.used){ rect(ST.used.x, ST.used.z, ST.used.w, ST.used.d, '#8b5a2b'); rect(ST.used.x, ST.used.z, ST.used.w, .2, '#38a169'); for(let i = 0; i < Math.min(4, S.used.length); i++) rect(ST.used.x - .6 + i * .4, ST.used.z, .3, .3, '#c8a165'); }
+  if(S.upg.repair){ rect(ST.repair.x, ST.repair.z, ST.repair.w, ST.repair.d, '#4a5568'); rect(-.6, ST.repair.z, .4, .3, '#ffd23f'); rect(.5, ST.repair.z, .6, .4, '#222'); }
+  if(C.season() === 'halloween') for(const [x, z] of [[-1.2, 6.5], [1.2, 6.5], [6.5, 6.2], [-8.5, 6.8]]){ b.fillStyle = '#dd6b20'; b.beginPath(); b.arc(bx(x), bz(z), 4, 0, 7); b.fill(); b.fillStyle = '#2f855a'; b.fillRect(bx(x) - 1, bz(z) - 5, 2, 2); }
+  if(C.season() === 'xmas'){ b.fillStyle = '#22543d'; b.beginPath(); b.moveTo(bx(-1.6), bz(5.6)); b.lineTo(bx(-.8), bz(7.2)); b.lineTo(bx(-2.4), bz(7.2)); b.fill(); for(let i = 0; i < 46; i++){ b.fillStyle = ['#f00', '#0f0', '#ff0', '#0af'][(i + Math.floor(now / 400)) % 4]; b.fillRect(bx(-W / 2) + 4 + i * 8, bz(-D / 2) + 4, 2, 2); } }
+  // people, sorted back to front
+  const ppl = CUST.map(c => ({ z:c.z, f:() => { const sh = c.type === 'thief' ? '#2d2d33' : c.type === 'nerd' ? '#f7fafc' : shirts[Math.floor(c.look * shirts.length)], sk = skin[Math.floor(c.look * 7) % 5];
+    person(c.x, c.z, c.ry, sh, sk, c.type === 'thief' ? '#2d2d33' : ['#1a1a1a', '#5a3825', '#d4a017', '#8b4513'][Math.floor(c.look * 11) % 4], false, c.walk, now);
+    if(c.kid) person(c.x + .55, c.z + .2, c.ry, shirts[Math.floor(c.look * 13) % 9], sk, '#5a3825', true, c.walk, now + 200); } }));
+  ppl.push({ z:pl.z, f:() => { person(pl.x, pl.z, Math.atan2(face.x, face.z), '#ffd23f', '#f1c27d', '#3b2a1a', false, pl.walk, now); b.fillStyle = '#1d1140'; b.fillRect(Math.round(bx(pl.x)) - 2, Math.round(bz(pl.z)) - 3, 4, 7); } });
+  ppl.sort((a, c) => a.z - c.z).forEach(p => p.f());
+}
+function overlay(now){ const S = C.S; if(!S) return; const r = devicePixelRatio, em = Math.round(16 * sc / 2.2 * r / r);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  // shelf labels
+  g.font = `${Math.max(12, sc * 9)}px serif`; for(const i of C.shelfIdx()){ const sh = S.shelves[i], p = sh.p && byId(sh.p), [x, z] = SPOTS[i]; g.globalAlpha = .9; g.fillText(p ? p.e : '·', sx(x), sy(z)); g.globalAlpha = 1; }
+  g.font = `bold ${Math.max(10, sc * 4.5)}px Trebuchet MS, Arial`; g.fillStyle = '#fff';
+  const tag = (t, x, z, bg) => { const w = g.measureText(t).width + 10 * r; g.fillStyle = bg; g.fillRect(sx(x) - w / 2, sy(z) - 9 * r, w, 18 * r); g.fillStyle = '#fff'; g.fillText(t, sx(x), sy(z)); };
+  tag('CHECKOUT', 8, 6.1, '#00a99d'); tag('BACK OFFICE', -6, 7.4, '#3b2a5a'); tag('DELIVERIES', -10, 7.3, '#b7791f'); if(S.upg.used) tag('USED & TRADE-IN', ST.used.x, ST.used.z + .9, '#38a169'); if(S.upg.repair) tag('REPAIRS', 0, ST.repair.z - .6, '#dd6b20'); if(S.upg.neon) tag('OPEN', 0, D / 2 + .7, '#e53e3e');
+  tag('RETAIL 99', 0, -D / 2 + .5, '#ff4fd8');
+  // bubbles + lines
+  g.font = `${Math.max(14, sc * 7)}px serif`;
+  for(const c of CUST){ const x = sx(c.x), y = sy(c.z) - 16 * sc;
+    if(c.bub){ g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, Math.max(11, sc * 5.4), 0, 7); g.fill(); g.fillStyle = '#000'; g.fillText(c.bub, x, y + 1); }
+    if(c.lineT > 0 && c.line){ g.font = `bold ${Math.max(11, sc * 4.2)}px Trebuchet MS, Arial`; const w = g.measureText(c.line).width + 14 * r; g.fillStyle = '#fffffff0'; g.fillRect(x - w / 2, y - 30 * r - 10 * r, w, 20 * r); g.fillStyle = '#1d1140'; g.fillText(c.line, x, y - 30 * r); g.font = `${Math.max(14, sc * 7)}px serif`; } }
+  // focus highlight
+  const f = C.focus(null); if(f && C.running){ let fx, fz; if(f.k === 'shelf'){ fx = C.FRONT[f.obj].x; fz = C.FRONT[f.obj].z; } else if(f.obj && f.obj.x != null && f.k !== 'used' && f.k !== 'repair'){ fx = f.obj.x; fz = f.obj.z; } else { const s = ST[f.k === 'reg' ? 'reg' : f.k]; if(s){ fx = s.x; fz = s.z; } }
+    if(fx != null){ g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * r; g.setLineDash([6 * r, 4 * r]); g.lineDashOffset = -now / 40; g.beginPath(); g.arc(sx(fx), sy(fz), 1.1 * PX * sc, 0, 7); g.stroke(); g.setLineDash([]); } } }
+/* ---------- main loop ---------- */
+let last = performance.now();
+function loop(now, manual){
+  if(!manual) requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if(C.running && !C.uiOpen()){ move(dt); C.update(dt); }
+  draw(now); g.imageSmoothingEnabled = false; g.fillStyle = '#0a0520'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(buf, ox, oy, buf.width * sc, buf.height * sc); overlay(now);
+  if(C.running){ const S = C.S, ht = C.hudTxt(); $('#clock').textContent = C.clockTxt(); $('#money').textContent = ht.money; $('#rep').textContent = ht.rep;
+    const pt = C.promptTxt(C.focus(null)); $('#prompt').style.display = pt ? 'block' : 'none'; $('#prompt').innerHTML = pt; $('#prompt').style.top = 'auto'; $('#prompt').style.bottom = '64px';
+    $('#carry').style.display = pl.carry ? 'block' : 'none'; if(pl.carry) $('#carry').textContent = `📦 Carrying: ${byId(pl.carry.p).e} ${byId(pl.carry.p).b} ×${pl.carry.n}`; $('#carry').style.bottom = '100px'; } }
+window.R99 = { C, get S(){ return C.S; }, tick:(n = 1) => { for(let i = 0; i < n; i++){ last -= 50; loop(last + 50, true); } }, pl };
+C.title(() => { pl.x = 0; pl.z = 4; });
+requestAnimationFrame(loop);
+</script>
+<script src="../assets/gxy.js"></script>
+<script>try{ GXY.played('retail-99'); }catch(e){}</script>
+<script src="../assets/theme.js" data-root="../" data-no-css="true"></script>
+</body>
+</html>
